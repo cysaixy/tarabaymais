@@ -42,6 +42,7 @@ export function mapCaseStatus(status?: string | null): CaseStatusTL {
   if (upper === "INSPECTED" || upper === "NA_VERIFY" || upper === "NA-VERIFY") return "Na-verify";
   if (upper === "ACTION" || upper === "AKSYON" || upper === "APRUBADO") return "Aksyon";
   if (upper === "RESOLVED") return "Resolved";
+  if (upper === "REJECTED" || upper === "TINANGGIHAN") return "Tinanggihan";
   return "Bago";
 }
 
@@ -201,6 +202,8 @@ export function getStatusChipStyle(status: CaseStatusTL): {
       return { backgroundColor: "#fef3c7", color: "#92400e" };
     case "Resolved":
       return { backgroundColor: "#d9f3e5", color: "#0a6b45" };
+    case "Tinanggihan":
+      return { backgroundColor: "#fde8e8", color: "#9b1c1c" };
     default:
       return { backgroundColor: "#dde8ff", color: "#1b3f9a" };
   }

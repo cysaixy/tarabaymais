@@ -26,6 +26,7 @@ import {
   getCasePipeline,
   updateCaseStatus,
   resolveExpertCase,
+  postCaseMessage,
   type DisasterReport,
   type ExpertCase,
   type CaseStatus,
@@ -80,6 +81,12 @@ import { PinsalaView } from "../../components/pinsala";
 import { KonsultasyonView } from "../../components/konsultasyon";
 import { UlatView } from "../../components/ulat";
 import { AccountsView } from "../../components/accounts";
+import {
+  formatRangeLabel,
+  rangeForPreset,
+  validateRange,
+  type ReportDateRange,
+} from "../../lib/reportDateRange";
 
 // ─── Tab Keys ─────────────────────────────────────────────────────────────────
 export type TabKey =
@@ -147,6 +154,10 @@ export const TechnicianDashboardPage: React.FC = () => {
 
   // ── Export state ──────────────────────────────────────────────────────────
   const [exportType, setExportType] = useState<ExportType>("disaster-claims");
+  // Ulat has its own date range, independent of the top-bar filter.
+  const [reportRange, setReportRange] = useState<ReportDateRange>(() =>
+    rangeForPreset("30d"),
+  );
   const [exporting, setExporting] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
@@ -428,12 +439,17 @@ export const TechnicianDashboardPage: React.FC = () => {
   // ── Filtered Lists ────────────────────────────────────────────────────────
 
   // ── Actions ───────────────────────────────────────────────────────────────
-  const handleUpdateStatus = async (caseId: string, newStatus: CaseStatus) => {
+  const handleUpdateStatus = async (
+    caseId: string,
+    newStatus: CaseStatus,
+    reason?: string,
+  ) => {
     setActionLoading(true);
     try {
       await updateCaseStatus(caseId, {
         caseType: "DISASTER_REPORT",
         status: newStatus,
+        ...(reason ? { reason } : {}),
       });
       toast.success(
         newStatus === "INSPECTED"
@@ -442,11 +458,18 @@ export const TechnicianDashboardPage: React.FC = () => {
             ? "Naka-aksyon na ang kaso. Ihanda ang tulong para sa magsasaka."
             : newStatus === "RESOLVED"
               ? "Nalutas na ang kaso ng pinsala."
-              : "Na-update ang katayuan ng claim.",
+              : newStatus === "REJECTED"
+                ? "Tinanggihan ang claim. Naabisuhan ang magsasaka."
+                : "Na-update ang katayuan ng claim.",
       );
       await fetchPipeline(true);
-    } catch {    
-      toast.error("Hindi na-update ang katayuan. Pakisubukan muli.");
+    } catch (err) {
+      // The server explains refused status changes (e.g. skipping inspection).
+      toast.error(
+        err instanceof Error && err.message
+          ? err.message
+          : "Hindi na-update ang katayuan. Pakisubukan muli.",
+      );
     } finally {
       setActionLoading(false);
     }
@@ -523,6 +546,11 @@ export const TechnicianDashboardPage: React.FC = () => {
   };
 
   const handleExport = async (format: ExportFormat = "xlsx") => {
+    const rangeError = validateRange(reportRange);
+    if (rangeError) {
+      setDownloadError(rangeError);
+      return;
+    }
     setExporting(true);
     setDownloadSuccess(false);
     setDownloadError(null);
@@ -533,8 +561,8 @@ export const TechnicianDashboardPage: React.FC = () => {
       const blob = await downloadAnalyticsReport({
         type: exportType,
         format,
-        startDate: filterDates.from,
-        endDate: filterDates.to,
+        startDate: reportRange.from,
+        endDate: reportRange.to,
         ...(selectedLocation
           ? {
               barangay: selectedLocation.barangay,
@@ -545,7 +573,7 @@ export const TechnicianDashboardPage: React.FC = () => {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `TarabayMais_${exportType}_${filterDates.to}.${format}`;
+      link.download = `TarabayMais_${exportType}_${reportRange.from}_hanggang_${reportRange.to}.${format}`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -817,8 +845,8 @@ export const TechnicianDashboardPage: React.FC = () => {
           }, {});
         const reportDateKey = `${dateParts.year}-${dateParts.month}-${dateParts.day}`;
         if (
-          reportDateKey < filterDates.from ||
-          reportDateKey > filterDates.to
+          reportDateKey < reportRange.from ||
+          reportDateKey > reportRange.to
         ) {
           return false;
         }
@@ -833,7 +861,7 @@ export const TechnicianDashboardPage: React.FC = () => {
         }
         return report.farmId !== "manual-entry";
       }),
-    [disasterReports, filterDates.from, filterDates.to, selectedLocation],
+    [disasterReports, reportRange.from, reportRange.to, selectedLocation],
   );
 
   const reportScope = useMemo(() => {
@@ -849,12 +877,12 @@ export const TechnicianDashboardPage: React.FC = () => {
       barangayLabel: selectedLocation
         ? `${selectedLocation.barangay} · ${selectedLocation.municipality}`
         : "Lahat ng Barangay",
-      rangeLabel:
-        DATE_RANGE_OPTIONS.find((option) => option.key === dateRange)?.label ??
-        "30 araw",
+      rangeLabel: validateRange(reportRange)
+        ? "Walang petsa"
+        : formatRangeLabel(reportRange),
       rowCount,
     };
-  }, [exportType, filteredDisasterReports, selectedLocation, dateRange]);
+  }, [exportType, filteredDisasterReports, selectedLocation, reportRange]);
 
   const distributionRows = useMemo(() => {
     if (!selectedLocation) return barangays;
@@ -1569,6 +1597,9 @@ export const TechnicianDashboardPage: React.FC = () => {
               onVerifyCase={(caseId) => handleUpdateStatus(caseId, "INSPECTED")}
               onActionCase={(caseId) => handleUpdateStatus(caseId, "ACTION")}
               onApproveCase={(caseId) => handleUpdateStatus(caseId, "RESOLVED")}
+              onRejectCase={(caseId, reason) =>
+                handleUpdateStatus(caseId, "REJECTED", reason)
+              }
               isVerifying={actionLoading}
               isApproving={actionLoading}
               selectedLocationKey={selectedRegisteredLocation}
@@ -1586,11 +1617,22 @@ export const TechnicianDashboardPage: React.FC = () => {
               onSendReply={async (caseId, reply) => {
                 setActionLoading(true);
                 try {
-                  await resolveExpertCase(caseId, { recommendation: reply });
-                  toast.success("Naipadala ang rekomendasyon sa magsasaka.");
+                  const current = expertCases.find((c) => c.id === caseId);
+                  if (current?.recommendation?.trim()) {
+                    // Already answered: add a follow-up instead of overwriting
+                    // the original recommendation.
+                    await postCaseMessage("EXPERT_REQUEST", caseId, reply);
+                  } else {
+                    await resolveExpertCase(caseId, { recommendation: reply });
+                  }
+                  toast.success("Naipadala ang sagot sa magsasaka.");
                   await fetchPipeline(true);
-                } catch {
-                  toast.error("Hindi naipadala ang payo. Pakisubukan muli.");
+                } catch (err) {
+                  toast.error(
+                    err instanceof Error && err.message
+                      ? err.message
+                      : "Hindi naipadala ang payo. Pakisubukan muli.",
+                  );
                 } finally {
                   setActionLoading(false);
                 }
@@ -1612,6 +1654,12 @@ export const TechnicianDashboardPage: React.FC = () => {
                 setDownloadError(null);
               }}
               scope={reportScope}
+              reportRange={reportRange}
+              onReportRangeChange={(range) => {
+                setReportRange(range);
+                setDownloadSuccess(false);
+                setDownloadError(null);
+              }}
               onDownload={handleExport}
               isDownloading={exporting}
               downloadSuccess={downloadSuccess}

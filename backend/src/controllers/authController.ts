@@ -177,14 +177,9 @@ export const syncUser = asyncHandler(async (req: Request, res: Response) => {
   }
 
   const uid = req.firebaseUser.uid;
-  const isTechPhone =
-    phone === "+639170000004" ||
-    phone === "09170000004";
-  const tokenRole = isFarmerRegistration
-    ? Role.FARMER
-    : isTechPhone
-      ? Role.TECHNICIAN
-      : ((req.firebaseUser.role as Role) || Role.FARMER);
+  // Self-registration always creates a FARMER. Staff roles are granted later
+  // by an officer, so a phone number or token claim can never self-promote.
+  const tokenRole = Role.FARMER;
 
   const newUser = await prisma.user.create({
     data: {

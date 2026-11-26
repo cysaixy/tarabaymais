@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from "react";
-import type { ExpertCase } from "../../services/case.service";
+import React, { useEffect, useMemo, useState } from "react";
+import { getCaseThread, type ExpertCase } from "../../services/case.service";
 import type { ConsultFilterKey, ConsultationItem } from "./types";
 import { parseLegacyCaseDescription } from "../../lib/parseLegacyCaseDescription";
 import { parseFarmerMessage, parseSubject } from "./messageParser";
@@ -10,6 +10,8 @@ import { MessageList } from "./MessageList";
 import { MaisySuggestion } from "./MaisySuggestion";
 import { ReplyBox } from "./ReplyBox";
 import { KonsultasyonViewSkeleton } from "./KonsultasyonSkeletons";
+import { SearchInput } from "../SearchInput";
+import { matchesSearch } from "../../lib/search";
 
 export interface KonsultasyonViewProps {
   expertCases: ExpertCase[];
@@ -31,6 +33,7 @@ export const KonsultasyonView: React.FC<KonsultasyonViewProps> = ({
   const [activeFilter, setActiveFilter] = useState<ConsultFilterKey>("Lahat");
   const [selectedConsultationId, setSelectedConsultationId] = useState<string | null>(null);
   const [replyInput, setReplyInput] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
 
   // 1. Filter by top bar if location selected
   const casesMatchingLocation = useMemo(() => {
@@ -125,28 +128,46 @@ export const KonsultasyonView: React.FC<KonsultasyonViewProps> = ({
     });
   }, [casesMatchingLocation]);
 
-  // 3. Compute chip counts
+  // 3. Search (name, phone, barangay, subject, message text)
+  const searchedConsultations = useMemo(() => {
+    if (!searchQuery.trim()) return allConsultations;
+    return allConsultations.filter((item) =>
+      matchesSearch(
+        searchQuery,
+        [
+          item.farmerName,
+          item.barangay,
+          item.subject,
+          item.status,
+          ...item.messages.map((m) => m.text),
+        ],
+        [item.phone],
+      ),
+    );
+  }, [allConsultations, searchQuery]);
+
+  // 4. Compute chip counts (reflects the search)
   const chipCounts = useMemo<Record<ConsultFilterKey, number>>(() => {
     const counts: Record<ConsultFilterKey, number> = {
       Bago: 0,
       Sinagot: 0,
-      Lahat: allConsultations.length,
+      Lahat: searchedConsultations.length,
     };
 
-    allConsultations.forEach((item) => {
+    searchedConsultations.forEach((item) => {
       if (counts[item.status] !== undefined) {
         counts[item.status] += 1;
       }
     });
 
     return counts;
-  }, [allConsultations]);
+  }, [searchedConsultations]);
 
-  // 4. Filter according to active chip
+  // 5. Filter according to active chip
   const filteredConsultations = useMemo(() => {
-    if (activeFilter === "Lahat") return allConsultations;
-    return allConsultations.filter((item) => item.status === activeFilter);
-  }, [allConsultations, activeFilter]);
+    if (activeFilter === "Lahat") return searchedConsultations;
+    return searchedConsultations.filter((item) => item.status === activeFilter);
+  }, [searchedConsultations, activeFilter]);
 
   // 5. Select default consultation
   const activeConsultation = useMemo(() => {
@@ -155,10 +176,53 @@ export const KonsultasyonView: React.FC<KonsultasyonViewProps> = ({
     return found || filteredConsultations[0] || null;
   }, [filteredConsultations, selectedConsultationId]);
 
+  // Follow-up messages saved on the server (farmer replies + later staff replies).
+  // Stored with the case id they belong to, so switching cases never shows
+  // another case's follow-ups while the new thread loads.
+  const [thread, setThread] = useState<{
+    caseId: string | null;
+    messages: ConsultationItem["messages"];
+  }>({ caseId: null, messages: [] });
+  const [threadVersion, setThreadVersion] = useState(0);
+  const activeId = activeConsultation?.id ?? null;
+
+  useEffect(() => {
+    if (!activeId) return;
+    let cancelled = false;
+    getCaseThread("EXPERT_REQUEST", activeId)
+      .then(({ messages }) => {
+        if (cancelled) return;
+        setThread({
+          caseId: activeId,
+          messages: messages.map((m) => ({
+            id: m.id,
+            from: m.sender.role === "FARMER" ? "farmer" : "officer",
+            text: m.body,
+            sentAt: m.createdAt,
+          })),
+        });
+      })
+      .catch(() => {
+        // Older backend or offline: show only the original question/answer.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeId, threadVersion]);
+
+  const conversationMessages = useMemo(
+    () => [
+      ...(activeConsultation?.messages ?? []),
+      ...(thread.caseId === activeId ? thread.messages : []),
+    ],
+    [activeConsultation, thread, activeId],
+  );
+
   const handleSend = async () => {
     if (!activeConsultation || !replyInput.trim() || isSendingReply) return;
     await onSendReply(activeConsultation.id, replyInput.trim());
     setReplyInput("");
+    setThreadVersion((v) => v + 1);
   };
 
   return (
@@ -176,6 +240,18 @@ export const KonsultasyonView: React.FC<KonsultasyonViewProps> = ({
           <h1 className="text-[28px] font-extrabold text-[#14213d] tracking-tight leading-none">
             Mga Konsultasyon
           </h1>
+
+          <SearchInput
+            value={searchQuery}
+            onChange={(v) => {
+              setSearchQuery(v);
+              setSelectedConsultationId(null);
+            }}
+            label="Maghanap ng konsultasyon"
+            placeholder="Hanapin: pangalan, telepono, barangay, o tanong"
+            resultLabel={`${searchedConsultations.length} konsultasyong tugma`}
+            className="w-full md:max-w-xl"
+          />
 
           <StatusChips
             selected={activeFilter}
@@ -203,8 +279,21 @@ export const KonsultasyonView: React.FC<KonsultasyonViewProps> = ({
         ) : filteredConsultations.length === 0 ? (
           /* Empty state for filter: Show message in left column, hide right panel */
           <div className="w-full lg:grid lg:grid-cols-12 gap-4 items-start">
-            <div className="lg:col-span-4 w-full bg-white border border-[#dde3d8] rounded-[24px] p-8 text-center text-[#4b5563] text-[15px] font-semibold shadow-xs">
-              Walang konsultasyon sa napiling katayuan.
+            <div className="lg:col-span-4 w-full bg-white border border-[#dde3d8] rounded-[24px] p-8 text-center text-[#4b5563] text-[15px] font-semibold shadow-xs flex flex-col items-center gap-3">
+              {searchQuery.trim() ? (
+                <>
+                  <span>Walang tugma sa “{searchQuery.trim()}”.</span>
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="min-h-11 rounded-xl border-2 border-[#dde3d8] px-4 text-[14px] font-bold text-[#14213d] hover:bg-[#eef3e8] cursor-pointer"
+                  >
+                    Burahin ang hinahanap
+                  </button>
+                </>
+              ) : (
+                "Walang konsultasyon sa napiling katayuan."
+              )}
             </div>
           </div>
         ) : (
@@ -231,7 +320,7 @@ export const KonsultasyonView: React.FC<KonsultasyonViewProps> = ({
                 {/* b) Messages List */}
                 <MessageList
                   subject={activeConsultation.subject}
-                  messages={activeConsultation.messages}
+                  messages={conversationMessages}
                 />
 
                 {/* c) Maisy Suggestion + Reply Box */}

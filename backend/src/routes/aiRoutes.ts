@@ -1,17 +1,40 @@
 import { Router } from "express";
+import { Role } from "@prisma/client";
 import { authenticate } from "../middlewares/authMiddleware";
+import { authorize } from "../middlewares/rbacMiddleware";
 import { upload } from "../middlewares/uploadMiddleware";
-import { scanCropHealth } from "../controllers/aiController";
-import { handleRagChat } from "../controllers/rag.controller";
+import {
+  scanCropHealth,
+  listScansForReview,
+  reviewScan,
+  getAiAccuracy,
+} from "../controllers/aiController";
+import {
+  handleRagChat,
+  getChatHistory,
+  clearChatHistory,
+} from "../controllers/rag.controller";
 
 const router = Router();
 
+// Every AI call needs a synchronized profile (not just a Firebase token),
+// so quota can be counted per user.
 router.use(authenticate);
 
-// Endpoint for farmers/technicians to scan leaf photos
-router.post("/scan", upload.single("image"), scanCropHealth);
+const ALL_ROLES = [Role.FARMER, Role.TECHNICIAN, Role.OFFICER];
+const STAFF = [Role.TECHNICIAN, Role.OFFICER];
 
-// Endpoint for grounded RAG chat
-router.post("/chat", handleRagChat);
+// Leaf photo scan (daily per-user limit: AI_DAILY_SCAN_LIMIT)
+router.post("/scan", authorize(ALL_ROLES), upload.single("image"), scanCropHealth);
+
+// Grounded RAG chat (daily per-user limit: AI_DAILY_CHAT_LIMIT)
+router.post("/chat", authorize(ALL_ROLES), handleRagChat);
+router.get("/chat/history", authorize(ALL_ROLES), getChatHistory);
+router.delete("/chat/history", authorize([Role.FARMER]), clearChatHistory);
+
+// Technician feedback on AI diagnoses
+router.get("/scans/review-queue", authorize(STAFF), listScansForReview);
+router.get("/scans/accuracy", authorize(STAFF), getAiAccuracy);
+router.patch("/scans/:scanId/review", authorize(STAFF), reviewScan);
 
 export default router;

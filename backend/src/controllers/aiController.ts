@@ -1,5 +1,4 @@
 import { Request, Response } from "express";
-import { GoogleGenAI } from "@google/genai";
 import { asyncHandler } from "../utils/asyncHandler";
 import { sendSuccess } from "../utils/apiResponse";
 import { ApiError } from "../utils/ApiError";
@@ -7,18 +6,106 @@ import prisma from "../config/prisma";
 import { Prisma, SeverityLevel } from "@prisma/client";
 import { invalidateAnalyticsCache } from "./analyticsController";
 import { computeScanVerdict } from "../lib/scanVerdict";
+import { AiUnavailableError, generateWithFallback } from "../lib/gemini";
+import { assertScanQuota } from "../lib/aiQuota";
+import { farmScope } from "../lib/jurisdiction";
+import { z } from "zod";
 
-// ── AI client initialization ──────────────────────────────────────────────────
-function getAiClient(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY_RAG || process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    throw new Error("[AI] GEMINI_API_KEY environment variable is not configured");
-  }
-  return new GoogleGenAI({ apiKey });
+// ── Technician review of AI results ───────────────────────────────────────────
+
+const reviewSchema = z
+  .object({
+    reviewStatus: z.enum(["CONFIRMED", "CORRECTED"]),
+    correctedDiagnosis: z.string().trim().max(255).optional(),
+    note: z.string().trim().max(2000).optional(),
+  })
+  .refine(
+    (v) => v.reviewStatus === "CONFIRMED" || !!v.correctedDiagnosis,
+    { message: "correctedDiagnosis is required when CORRECTED", path: ["correctedDiagnosis"] },
+  );
+
+/** Scans a staff member may see: by the farmer's farms in their municipality. */
+function scanScope(user: NonNullable<Request["user"]>): Prisma.PlantScanWhereInput {
+  const scope = farmScope(user);
+  return Object.keys(scope).length === 0 ? {} : { farmer: { farms: { some: scope } } };
 }
 
-const rawModel = process.env.GEMINI_MODEL ?? "gemini-3.8-flash";
-const modelName = rawModel.includes("gemini-2.0") ? "gemini-3.8-flash" : rawModel;
+/** GET /api/v1/ai/scans/review-queue?limit=30 — flagged scans not yet reviewed. */
+export const listScansForReview = asyncHandler(async (req: Request, res: Response) => {
+  const limit = Math.min(Number(req.query["limit"]) || 30, 100);
+  const scans = await prisma.plantScan.findMany({
+    where: { reviewStatus: null, ...scanScope(req.user!) },
+    orderBy: [{ verdict: "asc" }, { createdAt: "desc" }],
+    take: limit,
+    include: {
+      farmer: { select: { id: true, firstName: true, lastName: true } },
+      observation: { select: { id: true, imageUrl: true, title: true } },
+    },
+  });
+  sendSuccess(res, 200, { data: { scans } });
+});
+
+/** PATCH /api/v1/ai/scans/:scanId/review — technician confirms or corrects the AI. */
+export const reviewScan = asyncHandler(async (req: Request, res: Response) => {
+  const parsed = reviewSchema.safeParse(req.body);
+  if (!parsed.success) {
+    throw ApiError.badRequest("Invalid request body", parsed.error.flatten().fieldErrors);
+  }
+  const scanId = req.params["scanId"] as string;
+  const scan = await prisma.plantScan.findFirst({
+    where: { id: scanId, ...scanScope(req.user!) },
+    select: { id: true },
+  });
+  if (!scan) throw ApiError.notFound("Scan not found");
+
+  const updated = await prisma.plantScan.update({
+    where: { id: scanId },
+    data: {
+      reviewStatus: parsed.data.reviewStatus,
+      correctedDiagnosis:
+        parsed.data.reviewStatus === "CORRECTED" ? parsed.data.correctedDiagnosis ?? null : null,
+      reviewNote: parsed.data.note ?? null,
+      reviewedById: req.user!.id,
+      reviewedAt: new Date(),
+    },
+  });
+  sendSuccess(res, 200, { data: { scan: updated } });
+});
+
+/**
+ * GET /api/v1/ai/scans/accuracy — how often technicians agreed with the AI.
+ * Only reviewed scans count, so the number is meaningful only after reviews.
+ */
+export const getAiAccuracy = asyncHandler(async (req: Request, res: Response) => {
+  const scope = scanScope(req.user!);
+  const [confirmed, corrected, pending, topCorrections] = await Promise.all([
+    prisma.plantScan.count({ where: { ...scope, reviewStatus: "CONFIRMED" } }),
+    prisma.plantScan.count({ where: { ...scope, reviewStatus: "CORRECTED" } }),
+    prisma.plantScan.count({ where: { ...scope, reviewStatus: null } }),
+    prisma.plantScan.groupBy({
+      by: ["diagnosis", "correctedDiagnosis"],
+      where: { ...scope, reviewStatus: "CORRECTED" },
+      _count: { _all: true },
+      orderBy: { _count: { id: "desc" } },
+      take: 10,
+    }),
+  ]);
+  const reviewed = confirmed + corrected;
+  sendSuccess(res, 200, {
+    data: {
+      reviewed,
+      confirmed,
+      corrected,
+      pending,
+      accuracy: reviewed > 0 ? Math.round((confirmed / reviewed) * 1000) / 10 : null,
+      topCorrections: topCorrections.map((t) => ({
+        aiSaid: t.diagnosis,
+        technicianSaid: t.correctedDiagnosis,
+        count: t._count._all,
+      })),
+    },
+  });
+});
 
 // ── Diagnosis prompt ──────────────────────────────────────────────────────────
 const DIAGNOSIS_PROMPT = `
@@ -46,6 +133,8 @@ export const scanCropHealth = asyncHandler(
       throw ApiError.badRequest("Image file is required for AI scanning");
     }
 
+    await assertScanQuota(req.user!.id);
+
     const imagePart = {
       inlineData: {
         data: req.file.buffer.toString("base64"),
@@ -53,14 +142,26 @@ export const scanCropHealth = asyncHandler(
       },
     };
 
-    const ai = getAiClient();
-    const response = await ai.models.generateContent({
-      model: modelName,
-      contents: [DIAGNOSIS_PROMPT, imagePart],
-    });
+    let responseText: string;
+    try {
+      const result = await generateWithFallback({ contents: [DIAGNOSIS_PROMPT, imagePart] });
+      responseText = result.text;
+    } catch (error) {
+      if (!(error instanceof AiUnavailableError)) {
+        console.error("[AI] Scan request failed:", error);
+        throw new ApiError(502, "May problema sa AI scanner ngayon. Pakisubukan muli mamaya.", {
+          code: "AI_ERROR",
+        });
+      }
+      console.warn("[AI] Scan failed, all models busy:", error.lastError);
+      throw new ApiError(
+        503,
+        "Maraming gumagamit sa AI scanner ngayon. Pakisubukan muli pagkalipas ng ilang minuto.",
+        { code: "AI_BUSY" },
+      );
+    }
 
-
-    const rawText = response.text?.replace(/```json|```/g, "").trim();
+    const rawText = responseText.replace(/```json|```/g, "").trim();
 
     let diagnosis: unknown;
     try {

@@ -6,6 +6,8 @@ import { sendSuccess } from "../utils/apiResponse";
 import { ApiError } from "../utils/ApiError";
 import { z } from "zod";
 import { invalidateAnalyticsCache } from "./analyticsController";
+import { farmScope } from "../lib/jurisdiction";
+import { computeCycleFinancials } from "../lib/cropFinancials";
 
 // ── Input schemas ─────────────────────────────────────────────────────────────
 
@@ -19,6 +21,10 @@ const createCropCycleSchema = z.object({
 
 const updateStatusSchema = z.object({
   status: z.enum(Object.values(CropStatus) as [CropStatus, ...CropStatus[]]),
+  /** Harvest results — recorded when status is HARVESTED. */
+  harvestedAt: z.string().optional(),
+  yieldKg: z.coerce.number().nonnegative().max(1_000_000).optional(),
+  pricePerKg: z.coerce.number().nonnegative().max(10_000).optional(),
 });
 
 // ── Controllers ───────────────────────────────────────────────────────────────
@@ -103,10 +109,7 @@ export const getFarmCropCycles = asyncHandler(
     const user = req.user!;
 
     const farm = await prisma.farm.findFirst({
-      where: {
-        id: farmId,
-        ...(user.role === Role.FARMER && { farmerId: user.id }),
-      },
+      where: { id: farmId, ...farmScope(user) },
     });
 
     if (!farm) {
@@ -143,9 +146,18 @@ export const updateCropCycleStatus = asyncHandler(
       throw ApiError.notFound("Crop cycle not found or access denied");
     }
 
+    const { status, harvestedAt, yieldKg, pricePerKg } = parseResult.data;
+    const isHarvest = status === CropStatus.HARVESTED;
     const updatedCycle = await prisma.cropCycle.update({
       where: { id },
-      data: { status: parseResult.data.status },
+      data: {
+        status,
+        ...(isHarvest && {
+          harvestedAt: harvestedAt ? new Date(harvestedAt) : new Date(),
+          ...(yieldKg !== undefined && { yieldKg }),
+          ...(pricePerKg !== undefined && { pricePerKg }),
+        }),
+      },
     });
 
     await invalidateAnalyticsCache();
@@ -185,10 +197,7 @@ export const getCropCycleById = asyncHandler(
     const user = req.user!;
 
     const cropCycle = await prisma.cropCycle.findFirst({
-      where: {
-        id,
-        ...(user.role === Role.FARMER && { farm: { farmerId: user.id } }),
-      },
+      where: { id, farm: farmScope(user) },
       include: {
         farm: true,
         activities: { orderBy: { performedAt: "desc" } },
@@ -203,7 +212,14 @@ export const getCropCycleById = asyncHandler(
       throw ApiError.notFound("Crop cycle not found or access denied");
     }
 
-    return sendSuccess(res, 200, { data: { cropCycle } });
+    const financials = computeCycleFinancials({
+      yieldKg: cropCycle.yieldKg != null ? Number(cropCycle.yieldKg) : null,
+      pricePerKg: cropCycle.pricePerKg != null ? Number(cropCycle.pricePerKg) : null,
+      totalCost: cropCycle.activities.reduce((s, a) => s + Number(a.costAmount ?? 0), 0),
+      areaHectares: Number(cropCycle.areaHectares),
+    });
+
+    return sendSuccess(res, 200, { data: { cropCycle, financials } });
   },
 );
 

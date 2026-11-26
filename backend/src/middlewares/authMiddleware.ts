@@ -9,12 +9,6 @@ import {
   normalizePhilippinePhone,
 } from "../utils/phone";
 
-const TECHNICIAN_NUMBERS = new Set([
-  "+639170000004",
-  "09170000004",
-  "639170000004",
-]);
-
 /**
  * `authenticate` — verifies the Firebase Bearer token in every incoming request.
  *
@@ -90,33 +84,17 @@ export const authenticate = async (
       }
     }
 
-    // Auto-provision or promote the designated technician account.
-    if (normalizedPhone && TECHNICIAN_NUMBERS.has(normalizedPhone)) {
-      if (!user) {
-        user = await prisma.user.create({
-          data: {
-            id: decodedToken.uid,
-            firstName: "DA Field",
-            lastName: "Technician",
-            phone: normalizedPhone,
-            role: Role.TECHNICIAN,
-          },
-          include: { farmerProfile: true },
-        });
-      } else if (user.role !== Role.TECHNICIAN) {
-        user = await prisma.user.update({
-          where: { id: user.id },
-          data: { role: Role.TECHNICIAN },
-          include: { farmerProfile: true },
-        });
-      }
+    // Staff roles are granted only by an officer (PATCH /officer/accounts/:id)
+    // or the provisionAdminUser script — never by phone number.
 
-      // Sync custom claims to Firebase token in background
-      auth
-        .setCustomUserClaims(decodedToken.uid, { role: "technician" })
-        .catch((error: unknown) => {
-          console.warn("[Auth] Could not update technician role claim:", error);
-        });
+    if (user?.isSuspended) {
+      sendError(
+        res,
+        403,
+        "Naka-suspend ang account na ito. Makipag-ugnayan sa inyong Municipal Agriculture Office.",
+        { code: "ACCOUNT_SUSPENDED" },
+      );
+      return;
     }
 
     if (

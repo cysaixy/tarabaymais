@@ -22,6 +22,7 @@ import { caseStatusDisplay, CASE_STATUS_TIMELINE } from "../../lib/caseStatus";
 import { parseLegacyCaseDescription } from "../../lib/parseLegacyCaseDescription";
 import { useSyncQueue } from "../../hooks/useSyncQueue";
 import { QUEUE_UPDATED_EVENT } from "../../lib/offlineQueue";
+import { CaseConversation } from "../../components/CaseConversation";
 
 export const FarmerExpertRequestPage: React.FC = () => {
   const navigate = useNavigate();
@@ -492,6 +493,18 @@ export const FarmerExpertRequestPage: React.FC = () => {
                                   </span>
                                 </div>
                               )}
+
+                              {ec.status === "REJECTED" && ec.rejectionReason ? (
+                                <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900">
+                                  <strong className="block mb-0.5">Hindi tinanggap ang kahilingan:</strong>
+                                  {ec.rejectionReason}
+                                </div>
+                              ) : null}
+
+                              <CaseConversation
+                                caseType="EXPERT_REQUEST"
+                                caseId={ec.id}
+                              />
                             </div>
                           )}
                         </div>

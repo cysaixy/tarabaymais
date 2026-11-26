@@ -15,9 +15,12 @@ export interface AccountRow {
   phone: string;
   role: "FARMER" | "TECHNICIAN" | "OFFICER";
   isActive: boolean;
+  isSuspended?: boolean;
+  suspendedReason?: string | null;
   lastActiveAt: string;
   createdAt: string;
   rsbsaNumber: string | null;
+  rsbsaVerified?: boolean;
   farmCount: number;
   municipality: string | null;
   barangay: string | null;
@@ -30,8 +33,11 @@ export interface AccountsResponse {
   inactivityMonths: number;
 }
 
+export type AccountRoleFilter = "farmer" | "technician" | "officer";
+
 export interface AccountsQuery {
   status?: AccountStatusFilter;
+  role?: AccountRoleFilter;
   search?: string;
   page?: number;
   pageSize?: number;
@@ -45,4 +51,25 @@ export const getAccounts = async (
     { params: { role: "farmer", ...params } },
   );
   return data.data;
+};
+
+export interface UpdateAccountPayload {
+  role?: AccountRoleFilter;
+  /** Staff jurisdiction; null = province-wide. */
+  municipality?: string | null;
+  isSuspended?: boolean;
+  reason?: string;
+}
+
+/** PATCH /api/v1/officer/accounts/:userId — OFFICER only. */
+export const updateAccount = async (
+  userId: string,
+  payload: UpdateAccountPayload,
+): Promise<void> => {
+  await api.patch(`/officer/accounts/${userId}`, payload);
+};
+
+/** PATCH /api/v1/officer/accounts/:userId/rsbsa */
+export const setRsbsaVerified = async (userId: string, verified: boolean): Promise<void> => {
+  await api.patch(`/officer/accounts/${userId}/rsbsa`, { verified });
 };

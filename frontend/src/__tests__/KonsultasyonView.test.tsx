@@ -286,3 +286,28 @@ describe("KonsultasyonView Component", () => {
     expect(screen.getByLabelText("Naglo-load ang usapan")).toBeInTheDocument();
   });
 });
+
+describe("KonsultasyonView search", () => {
+  const search = () => screen.getByRole("searchbox", { name: "Maghanap ng konsultasyon" });
+
+  it("finds a farmer by name", () => {
+    render(<KonsultasyonView expertCases={mockExpertCases} onSendReply={vi.fn()} />);
+    fireEvent.change(search(), { target: { value: "maria" } });
+    expect(screen.getAllByRole("tab")[2]).toHaveTextContent("Lahat1");
+  });
+
+  it("finds a farmer by phone number typed in another format", () => {
+    render(<KonsultasyonView expertCases={mockExpertCases} onSendReply={vi.fn()} />);
+    fireEvent.change(search(), { target: { value: "+63928 987" } });
+    expect(screen.getAllByRole("tab")[2]).toHaveTextContent("Lahat1");
+    expect(screen.getByText("1 konsultasyong tugma")).toBeInTheDocument();
+  });
+
+  it("shows an empty state that can be cleared", () => {
+    render(<KonsultasyonView expertCases={mockExpertCases} onSendReply={vi.fn()} />);
+    fireEvent.change(search(), { target: { value: "zzz" } });
+    expect(screen.getByText("Walang tugma sa “zzz”.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Burahin ang hinahanap" }));
+    expect(screen.getAllByRole("tab")[2]).toHaveTextContent("Lahat3");
+  });
+});

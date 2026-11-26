@@ -5,7 +5,7 @@ import {
   getSummaryAnalytics,
   getBarangayDistribution,
 } from "../controllers/analyticsController";
-import { exportAnalyticsReport } from "../controllers/analytics.controller";
+import { exportAnalyticsReport } from "../controllers/analyticsExportController";
 import { Role } from "@prisma/client";
 
 const router = Router();

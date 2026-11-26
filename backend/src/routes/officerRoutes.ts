@@ -10,7 +10,12 @@ import {
   getFarmsGeo,
   getQueue,
 } from "../controllers/officerAnalyticsController";
-import { listAccounts } from "../controllers/accountController";
+import {
+  listAccounts,
+  updateAccount,
+  verifyRsbsa,
+} from "../controllers/accountController";
+import { createAnnouncement } from "../controllers/notificationController";
 import { Role } from "@prisma/client";
 
 const router = Router();
@@ -65,6 +70,21 @@ router.get(
   "/accounts",
   authorize([Role.OFFICER, Role.TECHNICIAN]),
   listAccounts,
+);
+
+// Account administration — OFFICER only (officer is the admin role).
+router.patch("/accounts/:userId", authorize([Role.OFFICER]), updateAccount);
+router.patch(
+  "/accounts/:userId/rsbsa",
+  authorize([Role.OFFICER, Role.TECHNICIAN]),
+  verifyRsbsa,
+);
+
+// Advisories to farmers (push + inbox, SMS when configured)
+router.post(
+  "/announcements",
+  authorize([Role.OFFICER, Role.TECHNICIAN]),
+  createAnnouncement,
 );
 
 export default router;

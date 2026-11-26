@@ -5,6 +5,8 @@ import { ReportScopeChips } from "./ReportScopeChips";
 import { DownloadButtons } from "./DownloadButtons";
 import { FarmDistributionPanel } from "./FarmDistributionPanel";
 import { UlatViewSkeleton } from "./UlatSkeletons";
+import { ReportDateRangePicker } from "./ReportDateRangePicker";
+import { validateRange } from "../../lib/reportDateRange";
 
 export type { UlatViewProps };
 
@@ -12,6 +14,8 @@ export const UlatView: React.FC<UlatViewProps> = ({
   selectedReportType,
   onSelectReportType,
   scope,
+  reportRange,
+  onReportRangeChange,
   onDownload,
   isDownloading,
   downloadSuccess,
@@ -85,7 +89,13 @@ export const UlatView: React.FC<UlatViewProps> = ({
             {/* Divider */}
             <div className="border-t border-[#eef3e8]" aria-hidden="true" />
 
-            {/* Step 2: Scope chips */}
+            {/* Step 2: Date range */}
+            <ReportDateRangePicker value={reportRange} onChange={onReportRangeChange} />
+
+            {/* Divider */}
+            <div className="border-t border-[#eef3e8]" aria-hidden="true" />
+
+            {/* Step 3: Scope chips */}
             <ReportScopeChips
               scope={scope}
               selectedReportType={selectedReportType}
@@ -94,13 +104,14 @@ export const UlatView: React.FC<UlatViewProps> = ({
             {/* Divider */}
             <div className="border-t border-[#eef3e8]" aria-hidden="true" />
 
-            {/* Step 3: Download buttons */}
+            {/* Step 4: Download buttons */}
             <DownloadButtons
               onDownload={onDownload}
               isDownloading={isDownloading}
               downloadSuccess={downloadSuccess}
               downloadError={downloadError}
               rowCount={scope.rowCount}
+              blockedReason={validateRange(reportRange)}
             />
           </article>
 

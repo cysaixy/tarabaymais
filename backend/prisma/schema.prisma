@@ -65,6 +65,20 @@ enum ScanVerdict {
   @@map("scan_verdict")
 }
 
+enum CaseType {
+  EXPERT_REQUEST  @map("expert_request")
+  DISASTER_REPORT @map("disaster_report")
+
+  @@map("case_type")
+}
+
+enum ScanReviewStatus {
+  CONFIRMED @map("confirmed")
+  CORRECTED @map("corrected")
+
+  @@map("scan_review_status")
+}
+
 // ─── Models ───────────────────────────────────────────────────────────────────
 
 model User {
@@ -79,9 +93,20 @@ model User {
   isActive     Boolean  @default(true) @map("is_active")
   /// last authenticated request; refreshed at most once per hour
   lastActiveAt DateTime @default(now()) @map("last_active_at") @db.Timestamptz
+  /// Staff jurisdiction. null = province-wide; set = only farms in this municipality.
+  municipality    String?  @db.VarChar(100)
+  /// Blocked by an officer (e.g. staff who left). Unlike isActive, signing in does not clear it.
+  isSuspended     Boolean  @default(false) @map("is_suspended")
+  suspendedReason String?  @map("suspended_reason") @db.VarChar(255)
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
+  caseEvents        CaseEvent[]
+  caseMessages      CaseMessage[]
+  chatMessages      ChatMessage[]
+  notifications     Notification[]
+  announcements     Announcement[]
+  reviewedScans     PlantScan[]      @relation("ReviewedScans")
   farmerProfile     FarmerProfile?
   farms             Farm[]
   observations      Observation[]
@@ -98,6 +123,9 @@ model FarmerProfile {
   userId            String   @unique @map("user_id") @db.VarChar(128)
   rsbsaNumber       String?  @map("rsbsa_number") @db.VarChar(50)
   preferredLanguage String   @default("filipino") @map("preferred_language") @db.VarChar(20)
+  rsbsaVerified     Boolean   @default(false) @map("rsbsa_verified")
+  rsbsaVerifiedAt   DateTime? @map("rsbsa_verified_at") @db.Timestamptz
+  rsbsaVerifiedById String?   @map("rsbsa_verified_by_id") @db.VarChar(128)
   createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -134,6 +162,9 @@ model CropCycle {
   expectedHarvestDate DateTime?  @map("expected_harvest_date") @db.Date
   areaHectares        Decimal    @map("area_hectares") @db.Decimal(10, 2)
   status              CropStatus @default(ACTIVE)
+  harvestedAt         DateTime?  @map("harvested_at") @db.Date
+  yieldKg             Decimal?   @map("yield_kg") @db.Decimal(12, 2)
+  pricePerKg          Decimal?   @map("price_per_kg") @db.Decimal(10, 2)
   createdAt           DateTime   @default(now()) @map("created_at") @db.Timestamptz
   updatedAt           DateTime   @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -195,6 +226,7 @@ model ExpertRequest {
   firstResponseAt      DateTime?  @map("first_response_at") @db.Timestamptz
   resolvedAt           DateTime?  @map("resolved_at") @db.Timestamptz
   recommendation       String?    @db.Text
+  rejectionReason      String?    @map("rejection_reason") @db.Text
   createdAt            DateTime   @default(now()) @map("created_at") @db.Timestamptz
   updatedAt            DateTime   @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -216,6 +248,7 @@ model DisasterReport {
   status           CaseStatus @default(SUBMITTED)
   verifiedById     String?    @map("verified_by_id") @db.VarChar(128)
   notes            String?    @db.Text
+  rejectionReason  String?    @map("rejection_reason") @db.Text
   photoUrls        String[]   @default([]) @map("photo_urls")
   createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz
   updatedAt        DateTime   @updatedAt @map("updated_at") @db.Timestamptz
@@ -238,11 +271,18 @@ model PlantScan {
   severity      SeverityLevel? @map("severity")
   verdict       ScanVerdict   @default(FLAGGED) @map("verdict")
   scanId        String?       @unique @map("scan_id") @db.VarChar(64)
+  /// Technician check of the AI result, used to measure AI accuracy.
+  reviewStatus       ScanReviewStatus? @map("review_status")
+  correctedDiagnosis String?           @map("corrected_diagnosis") @db.VarChar(255)
+  reviewNote         String?           @map("review_note") @db.Text
+  reviewedById       String?           @map("reviewed_by_id") @db.VarChar(128)
+  reviewedAt         DateTime?         @map("reviewed_at") @db.Timestamptz
   createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz
   updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz
 
   cropCycle   CropCycle? @relation(fields: [cropCycleId], references: [id], onDelete: Cascade)
   farmer      User       @relation(fields: [farmerId], references: [id], onDelete: Cascade)
+  reviewedBy  User?      @relation("ReviewedScans", fields: [reviewedById], references: [id], onDelete: SetNull)
   observation Observation?
 
   @@index([createdAt(sort: Desc)], map: "idx_plant_scans_created_at_desc")
@@ -263,4 +303,89 @@ model KnowledgeChunk {
 
   @@index([embedding], map: "idx_knowledge_chunks_embedding_hnsw")
   @@map("knowledge_chunks")
+}
+
+/// Audit trail: every status change, assignment, and rejection on a case.
+model CaseEvent {
+  id         String      @id @default(uuid()) @db.VarChar(64)
+  caseType   CaseType    @map("case_type")
+  caseId     String      @map("case_id") @db.VarChar(64)
+  actorId    String?     @map("actor_id") @db.VarChar(128)
+  action     String      @db.VarChar(50)
+  fromStatus CaseStatus? @map("from_status")
+  toStatus   CaseStatus? @map("to_status")
+  note       String?     @db.Text
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([caseType, caseId, createdAt], map: "idx_case_events_case")
+  @@map("case_events")
+}
+
+/// Two-way conversation between farmer and staff on a case.
+model CaseMessage {
+  id        String   @id @default(uuid()) @db.VarChar(64)
+  caseType  CaseType @map("case_type")
+  caseId    String   @map("case_id") @db.VarChar(64)
+  senderId  String   @map("sender_id") @db.VarChar(128)
+  body      String   @db.Text
+  photoUrls String[] @default([]) @map("photo_urls")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  sender User @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([caseType, caseId, createdAt], map: "idx_case_messages_case")
+  @@map("case_messages")
+}
+
+/// AI chat history, kept on the server so it survives phone changes.
+model ChatMessage {
+  id          String   @id @default(uuid()) @db.VarChar(64)
+  userId      String   @map("user_id") @db.VarChar(128)
+  cropCycleId String?  @map("crop_cycle_id") @db.VarChar(64)
+  role        String   @db.VarChar(16)
+  content     String   @db.Text
+  sources     Json?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, cropCycleId, createdAt], map: "idx_chat_messages_user_cycle")
+  @@index([userId, role, createdAt], map: "idx_chat_messages_user_role_created")
+  @@map("chat_messages")
+}
+
+/// In-app notification inbox (also sent by push, and by SMS when configured).
+model Notification {
+  id        String    @id @default(uuid()) @db.VarChar(64)
+  userId    String    @map("user_id") @db.VarChar(128)
+  type      String    @db.VarChar(50)
+  title     String    @db.VarChar(200)
+  body      String    @db.Text
+  data      Json?
+  readAt    DateTime? @map("read_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)], map: "idx_notifications_user_created")
+  @@map("notifications")
+}
+
+/// Advisory from DA/LGU staff to farmers in a municipality or barangay.
+model Announcement {
+  id           String   @id @default(uuid()) @db.VarChar(64)
+  authorId     String   @map("author_id") @db.VarChar(128)
+  title        String   @db.VarChar(200)
+  body         String   @db.Text
+  municipality String?  @db.VarChar(100)
+  barangay     String?  @db.VarChar(100)
+  sendSms      Boolean  @default(false) @map("send_sms")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt(sort: Desc)], map: "idx_announcements_created")
+  @@map("announcements")
 }

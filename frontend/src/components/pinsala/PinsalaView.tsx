@@ -14,6 +14,8 @@ import { CaseRow } from "./CaseRow";
 import { AffectedAreaPanel } from "./AffectedAreaPanel";
 import { BarangayCountCard } from "./BarangayCountCard";
 import { PinsalaViewSkeleton } from "./PinsalaSkeletons";
+import { SearchInput } from "../SearchInput";
+import { matchesSearch } from "../../lib/search";
 
 export interface PinsalaViewProps {
   disasterReports: DisasterReport[];
@@ -24,6 +26,8 @@ export interface PinsalaViewProps {
   onActionCase?: (caseId: string) => Promise<void> | void;
   /** Move Aksyon -> Resolved */
   onApproveCase?: (caseId: string) => Promise<void> | void;
+  /** Reject with a reason (required by the server, shown to the farmer). */
+  onRejectCase?: (caseId: string, reason: string) => Promise<void> | void;
   onRequestDocument?: (caseItem: CaseItem) => void;
   isVerifying?: boolean;
   isApproving?: boolean;
@@ -36,12 +40,14 @@ export const PinsalaView: React.FC<PinsalaViewProps> = ({
   onVerifyCase,
   onActionCase,
   onApproveCase,
+  onRejectCase,
   isVerifying = false,
   isApproving = false,
   selectedLocationKey = "",
 }) => {
   const [activeFilter, setActiveFilter] = useState<FilterChipKey>("Lahat");
   const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
   // 1. Filter by top bar if specified
   const filteredByTopBar = useMemo(() => {
@@ -88,16 +94,34 @@ export const PinsalaView: React.FC<PinsalaViewProps> = ({
         status,
         farmNote,
         photoUrls: (item as { photoUrls?: string[] }).photoUrls ?? [],
+        rejectionReason: item.rejectionReason ?? null,
         rawStatus: item.status,
         createdAt: item.createdAt,
       };
     });
   }, [filteredByTopBar]);
 
-  // 3. Compute count for each chip
+  // 3. Search (name, barangay, damage, note, status, "#12" case number)
+  const searchedCases = useMemo(() => {
+    if (!searchQuery.trim()) return allCases;
+    const q = searchQuery.trim().replace(/^#/, "");
+    return allCases.filter(
+      (c) =>
+        String(c.caseNo) === q ||
+        matchesSearch(searchQuery, [
+          c.farmerName,
+          c.barangay,
+          c.damageType,
+          c.farmNote,
+          c.status,
+        ]),
+    );
+  }, [allCases, searchQuery]);
+
+  // 4. Compute count for each chip (reflects the search)
   const chipCounts = useMemo<Record<FilterChipKey, number>>(() => {
     const counts: Record<FilterChipKey, number> = {
-      Lahat: allCases.length,
+      Lahat: searchedCases.length,
       Bago: 0,
       Sinusuri: 0,
       "Na-verify": 0,
@@ -105,20 +129,21 @@ export const PinsalaView: React.FC<PinsalaViewProps> = ({
       Resolved: 0,
     };
 
-    allCases.forEach((c) => {
-      if (counts[c.status] !== undefined) {
+    searchedCases.forEach((c) => {
+      // Rejected claims have no chip of their own; they appear under "Lahat".
+      if (c.status !== "Tinanggihan") {
         counts[c.status] += 1;
       }
     });
 
     return counts;
-  }, [allCases]);
+  }, [searchedCases]);
 
-  // 4. Filter cases according to active status chip
+  // 5. Filter cases according to active status chip
   const casesForActiveChip = useMemo(() => {
-    if (activeFilter === "Lahat") return allCases;
-    return allCases.filter((c) => c.status === activeFilter);
-  }, [allCases, activeFilter]);
+    if (activeFilter === "Lahat") return searchedCases;
+    return searchedCases.filter((c) => c.status === activeFilter);
+  }, [searchedCases, activeFilter]);
 
   // 5. Selected case logic
   const selectedCase = useMemo(() => {
@@ -149,6 +174,18 @@ export const PinsalaView: React.FC<PinsalaViewProps> = ({
             Mga Kaso ng Pinsala
           </h1>
 
+          <SearchInput
+            value={searchQuery}
+            onChange={(v) => {
+              setSearchQuery(v);
+              setSelectedCaseId(null);
+            }}
+            label="Maghanap ng kaso ng pinsala"
+            placeholder="Hanapin: pangalan, barangay, uri ng pinsala, o #kaso"
+            resultLabel={`${searchedCases.length} kasong tugma`}
+            className="w-full md:max-w-xl"
+          />
+
           <StatusChips
             selected={activeFilter}
             onSelect={(chip) => {
@@ -177,8 +214,21 @@ export const PinsalaView: React.FC<PinsalaViewProps> = ({
             {/* Left Column (Columns 1-8 on desktop, gap 10px) */}
             <div className="contents lg:flex lg:flex-col lg:gap-2.5 lg:col-span-8">
               {casesForActiveChip.length === 0 ? (
-                <div className="order-1 w-full bg-white border border-[#dde3d8] rounded-3xl p-8 text-center text-[#4b5563] text-[15px] font-semibold shadow-xs">
-                  Walang kaso sa napiling katayuan.
+                <div className="order-1 w-full bg-white border border-[#dde3d8] rounded-3xl p-8 text-center text-[#4b5563] text-[15px] font-semibold shadow-xs flex flex-col items-center gap-3">
+                  {searchQuery.trim() ? (
+                    <>
+                      <span>Walang tugma sa “{searchQuery.trim()}”.</span>
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery("")}
+                        className="min-h-11 rounded-xl border-2 border-[#dde3d8] px-4 text-[14px] font-bold text-[#14213d] hover:bg-[#eef3e8] cursor-pointer"
+                      >
+                        Burahin ang hinahanap
+                      </button>
+                    </>
+                  ) : (
+                    "Walang kaso sa napiling katayuan."
+                  )}
                 </div>
               ) : selectedCase ? (
                 <div className="order-1 w-full">
@@ -187,6 +237,7 @@ export const PinsalaView: React.FC<PinsalaViewProps> = ({
                     onVerify={onVerifyCase}
                     onAction={onActionCase || onVerifyCase}
                     onResolve={onApproveCase || onVerifyCase}
+                    {...(onRejectCase ? { onReject: onRejectCase } : {})}
                     isVerifying={isVerifying}
                     isApproving={isApproving}
                   />

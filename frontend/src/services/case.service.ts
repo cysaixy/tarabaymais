@@ -1,4 +1,5 @@
 import { api } from "../lib/api";
+import { compressImage } from "../lib/compressImage";
 
 export interface CreateDisasterReportPayload {
   disasterType: string; // e.g. "TYPHOON", "FLOOD", "DROUGHT"
@@ -24,6 +25,7 @@ export interface DisasterReport {
   estimatedLoss?: string | number | null;
   status: CaseStatus;
   notes?: string | null;
+  rejectionReason?: string | null;
   photoUrls?: string[];
   createdAt: string;
   updatedAt?: string;
@@ -37,6 +39,7 @@ export interface ExpertCase {
   assignedTechnicianId?: string | null;
   status: CaseStatus;
   recommendation?: string | null;
+  rejectionReason?: string | null;
   createdAt?: string;
   resolvedAt?: string | null;
   observation?: {
@@ -106,7 +109,12 @@ export const getCasePipeline = async (): Promise<CasePipelineData> => {
  */
 export const updateCaseStatus = async (
   caseId: string,
-  payload: { caseType: "DISASTER_REPORT" | "EXPERT_REQUEST"; status: string },
+  payload: {
+    caseType: "DISASTER_REPORT" | "EXPERT_REQUEST";
+    status: string;
+    /** Required by the server when rejecting or reopening a rejected case. */
+    reason?: string;
+  },
 ): Promise<void> => {
   await api.patch(`/case/pipeline/${caseId}`, payload);
 };
@@ -117,9 +125,58 @@ export const updateCaseStatus = async (
  */
 export const resolveExpertCase = async (
   caseId: string,
-  payload: { recommendation: string },
+  payload: { recommendation: string; status?: CaseStatus; reason?: string },
 ): Promise<void> => {
   await api.patch(`/case/expert-requests/${caseId}/resolve`, payload);
+};
+
+/** Statuses the server accepts next (mirrors backend lib/caseWorkflow.ts). */
+export const NEXT_STATUSES: Record<CaseStatus, CaseStatus[]> = {
+  SUBMITTED: ["UNDER_REVIEW", "INSPECTED", "REJECTED"],
+  UNDER_REVIEW: ["INSPECTED", "ACTION", "RESOLVED", "REJECTED"],
+  INSPECTED: ["ACTION", "RESOLVED", "REJECTED"],
+  ACTION: ["RESOLVED"],
+  RESOLVED: [],
+  REJECTED: ["UNDER_REVIEW"],
+};
+
+export type CaseKind = "DISASTER_REPORT" | "EXPERT_REQUEST";
+
+export interface CaseThreadMessage {
+  id: string;
+  body: string;
+  photoUrls: string[];
+  createdAt: string;
+  sender: { id: string; firstName: string; lastName: string; role: string };
+}
+
+export interface CaseThreadEvent {
+  id: string;
+  action: string;
+  fromStatus: CaseStatus | null;
+  toStatus: CaseStatus | null;
+  note: string | null;
+  createdAt: string;
+  actor: { id: string; firstName: string; lastName: string; role: string } | null;
+}
+
+/** GET /api/v1/case/:caseType/:caseId/thread — messages + audit history. */
+export const getCaseThread = async (
+  caseType: CaseKind,
+  caseId: string,
+): Promise<{ messages: CaseThreadMessage[]; events: CaseThreadEvent[] }> => {
+  const { data } = await api.get(`/case/${caseType}/${caseId}/thread`);
+  return data.data;
+};
+
+/** POST /api/v1/case/:caseType/:caseId/messages */
+export const postCaseMessage = async (
+  caseType: CaseKind,
+  caseId: string,
+  body: string,
+): Promise<CaseThreadMessage> => {
+  const { data } = await api.post(`/case/${caseType}/${caseId}/messages`, { body });
+  return data.data.message;
 };
 
 /**
@@ -132,7 +189,8 @@ export const uploadDisasterPhotos = async (
   photos: File[],
 ): Promise<string[]> => {
   const formData = new FormData();
-  photos.forEach((photo) => formData.append("photos", photo));
+  const compressed = await Promise.all(photos.map((p) => compressImage(p)));
+  compressed.forEach((photo) => formData.append("photos", photo));
   const { data } = await api.post(
     `/case/disaster-report/${caseId}/photos`,
     formData,

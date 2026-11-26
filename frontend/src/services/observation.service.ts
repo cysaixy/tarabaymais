@@ -1,3 +1,4 @@
+import { compressImage } from "../lib/compressImage";
 import { api } from "../lib/api";
 
 export type SeverityLevel = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
@@ -57,7 +58,10 @@ export const createObservation = async (
     fd.append("idempotencyKey", params.idempotencyKey);
   }
   if (params.image) {
-    fd.append("image", params.image);
+    fd.append(
+      "image",
+      params.image instanceof File ? await compressImage(params.image) : params.image,
+    );
   }
 
   // Do NOT set Content-Type: the api client lets the browser attach the

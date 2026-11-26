@@ -1,7 +1,6 @@
 import { Request, Response } from "express";
 import prisma from "../config/prisma";
-import { CaseStatus, Role } from "@prisma/client";
-import { FcmService } from "../services/fcm.service";
+import { CaseStatus, CaseType, Role } from "@prisma/client";
 import { asyncHandler } from "../utils/asyncHandler";
 import { sendSuccess } from "../utils/apiResponse";
 import { ApiError } from "../utils/ApiError";
@@ -9,16 +8,28 @@ import { z } from "zod";
 import { invalidateAnalyticsCache } from "./analyticsController";
 import { invalidateOfficerAnalyticsCache } from "./officerAnalyticsController";
 import { uploadToSupabase } from "../utils/uploadToSupabase";
+import { canAccessFarm, farmScope } from "../lib/jurisdiction";
+import {
+  checkTransition,
+  recordCaseEvent,
+  STATUS_LABEL_FIL,
+} from "../lib/caseWorkflow";
+import { NotificationService } from "../services/notification.service";
 
 // ── Input schemas (Zod v4 compatible) ─────────────────────────────────────────
 
+const caseStatusEnum = z.enum(
+  Object.values(CaseStatus) as [CaseStatus, ...CaseStatus[]],
+);
+const caseTypeEnum = z.enum(["EXPERT_REQUEST", "DISASTER_REPORT"]);
+
 const updateCaseStatusSchema = z.object({
-  caseType: z.enum(["EXPERT_REQUEST", "DISASTER_REPORT"]),
-  status: z.enum(
-    Object.values(CaseStatus) as [CaseStatus, ...CaseStatus[]],
-  ),
+  caseType: caseTypeEnum,
+  status: caseStatusEnum,
   recommendation: z.string().optional(),
   assignedTechnicianId: z.string().optional(),
+  /** Required when rejecting or reopening a rejected case. */
+  reason: z.string().trim().max(2000).optional(),
 });
 
 const createDisasterReportSchema = z.object({
@@ -31,34 +42,96 @@ const createDisasterReportSchema = z.object({
 
 const resolveExpertCaseSchema = z.object({
   recommendation: z.string().min(1, "recommendation is required"),
-  status: z
-    .enum(Object.values(CaseStatus) as [CaseStatus, ...CaseStatus[]])
-    .optional()
-    .default(CaseStatus.RESOLVED),
+  status: caseStatusEnum.optional().default(CaseStatus.RESOLVED),
+  reason: z.string().trim().max(2000).optional(),
 });
+
+const caseMessageSchema = z.object({
+  body: z.string().trim().min(1, "body is required").max(4000),
+  photoUrls: z.array(z.string().url()).max(3).optional().default([]),
+});
+
+type CaseRef = {
+  caseType: CaseType;
+  id: string;
+  status: CaseStatus;
+  farmerId: string;
+  farm: { farmerId: string; municipality: string };
+  title: string;
+  assignedTechnicianId: string | null;
+};
+
+/** Loads a case with what is needed to check access. Throws 404/403. */
+async function loadAccessibleCase(
+  user: Request["user"] & {},
+  caseType: CaseType,
+  caseId: string,
+): Promise<CaseRef> {
+  if (caseType === CaseType.EXPERT_REQUEST) {
+    const c = await prisma.expertRequest.findUnique({
+      where: { id: caseId },
+      include: {
+        observation: {
+          select: {
+            farmerId: true,
+            title: true,
+            cropCycle: {
+              select: { farm: { select: { farmerId: true, municipality: true } } },
+            },
+          },
+        },
+      },
+    });
+    if (!c) throw ApiError.notFound("Case not found");
+    const ref: CaseRef = {
+      caseType,
+      id: c.id,
+      status: c.status,
+      farmerId: c.observation.farmerId,
+      farm: c.observation.cropCycle.farm,
+      title: c.observation.title,
+      assignedTechnicianId: c.assignedTechnicianId,
+    };
+    if (!canAccessFarm(user, ref.farm)) throw ApiError.forbidden("Access denied.");
+    return ref;
+  }
+
+  const r = await prisma.disasterReport.findUnique({
+    where: { id: caseId },
+    include: { farm: { select: { farmerId: true, municipality: true } } },
+  });
+  if (!r) throw ApiError.notFound("Disaster report not found");
+  const ref: CaseRef = {
+    caseType,
+    id: r.id,
+    status: r.status,
+    farmerId: r.farm.farmerId,
+    farm: r.farm,
+    title: r.disasterType,
+    assignedTechnicianId: null,
+  };
+  if (!canAccessFarm(user, ref.farm)) throw ApiError.forbidden("Access denied.");
+  return ref;
+}
+
+async function invalidateCaches(): Promise<void> {
+  await invalidateAnalyticsCache();
+  await invalidateOfficerAnalyticsCache();
+}
 
 // ── Controllers ───────────────────────────────────────────────────────────────
 
 /** GET /api/v1/case/pipeline */
 export const getUnifiedCases = asyncHandler(
   async (req: Request, res: Response) => {
-    const userId = req.user!.id;
-    const userRole = req.user!.role;
-
-    // Farmers only see their own cases; staff see all
-    const expertCasesWhere =
-      userRole === Role.FARMER
-        ? { observation: { farmerId: userId } }
-        : {};
-
-    const disasterCasesWhere =
-      userRole === Role.FARMER
-        ? { farm: { farmerId: userId } }
-        : {};
+    const user = req.user!;
+    // Farmers see their own cases; staff see cases in their municipality
+    // (or everywhere when they have no municipality assigned).
+    const scope = farmScope(user);
 
     const [expertRequests, disasterReports] = await Promise.all([
       prisma.expertRequest.findMany({
-        where: expertCasesWhere,
+        where: { observation: { cropCycle: { farm: scope } } },
         include: {
           observation: {
             include: {
@@ -85,7 +158,7 @@ export const getUnifiedCases = asyncHandler(
         orderBy: { createdAt: "desc" },
       }),
       prisma.disasterReport.findMany({
-        where: disasterCasesWhere,
+        where: { farm: scope },
         include: {
           farm: {
             include: {
@@ -124,50 +197,119 @@ export const updateCaseStatus = asyncHandler(
       );
     }
 
-    const { caseType, status, recommendation, assignedTechnicianId } =
+    const { caseType, status, recommendation, assignedTechnicianId, reason } =
       parseResult.data;
+    const actor = req.user!;
+    const ref = await loadAccessibleCase(actor, caseType as CaseType, caseId);
 
-    if (caseType === "EXPERT_REQUEST") {
-      const existing = await prisma.expertRequest.findUnique({
-        where: { id: caseId },
-        select: { status: true, firstResponseAt: true, assignedTechnicianId: true },
+    const check = checkTransition(ref.status, status, reason);
+    if (!check.ok) throw new ApiError(409, check.reason, { code: "INVALID_TRANSITION" });
+
+    if (assignedTechnicianId) {
+      const tech = await prisma.user.findUnique({
+        where: { id: assignedTechnicianId },
+        select: { role: true, isSuspended: true },
       });
-
-      if (!existing) {
-        throw ApiError.notFound("Case not found");
+      if (!tech || tech.role === Role.FARMER || tech.isSuspended) {
+        throw ApiError.badRequest("Assigned user is not an active technician or officer.");
       }
-
-      const isFirstResponse =
-        existing.status === CaseStatus.SUBMITTED && status !== CaseStatus.SUBMITTED;
-      const isFirstAssignment =
-        !existing.assignedTechnicianId && !!assignedTechnicianId;
-
-      const updated = await prisma.expertRequest.update({
-        where: { id: caseId },
-        data: {
-          status,
-          ...(recommendation !== undefined && { recommendation }),
-          ...(assignedTechnicianId && {
-            assignedTechnician: { connect: { id: assignedTechnicianId } },
-          }),
-          ...(status === CaseStatus.RESOLVED && { resolvedAt: new Date() }),
-          ...((isFirstResponse || isFirstAssignment) && {
-            firstResponseAt: new Date(),
-          }),
-        },
-      });
-      await invalidateAnalyticsCache();
-      await invalidateOfficerAnalyticsCache();
-      return sendSuccess(res, 200, { data: { updatedCase: updated } });
     }
 
-    // caseType === "DISASTER_REPORT"
-    const updated = await prisma.disasterReport.update({
-      where: { id: caseId },
-      data: { status, verifiedById: req.user!.id },
+    const statusChanged = ref.status !== status;
+    const updated = await prisma.$transaction(async (tx) => {
+      let result;
+      if (caseType === "EXPERT_REQUEST") {
+        const existing = await tx.expertRequest.findUniqueOrThrow({
+          where: { id: caseId },
+          select: { firstResponseAt: true, assignedTechnicianId: true },
+        });
+        const isFirstResponse =
+          !existing.firstResponseAt &&
+          (statusChanged || (!existing.assignedTechnicianId && !!assignedTechnicianId));
+
+        result = await tx.expertRequest.update({
+          where: { id: caseId },
+          data: {
+            status,
+            ...(recommendation !== undefined && { recommendation }),
+            ...(assignedTechnicianId && {
+              assignedTechnician: { connect: { id: assignedTechnicianId } },
+            }),
+            ...(status === CaseStatus.RESOLVED && statusChanged && { resolvedAt: new Date() }),
+            ...(status === CaseStatus.REJECTED && { rejectionReason: reason ?? null }),
+            ...(isFirstResponse && { firstResponseAt: new Date() }),
+          },
+        });
+      } else {
+        result = await tx.disasterReport.update({
+          where: { id: caseId },
+          data: {
+            status,
+            // Keep the original verifier; only record who verified on the
+            // first move past SUBMITTED.
+            ...(ref.status === CaseStatus.SUBMITTED && statusChanged && {
+              verifiedById: actor.id,
+            }),
+            ...(status === CaseStatus.REJECTED && { rejectionReason: reason ?? null }),
+          },
+        });
+      }
+
+      if (statusChanged) {
+        await recordCaseEvent(
+          {
+            caseType: caseType as CaseType,
+            caseId,
+            actorId: actor.id,
+            action: status === CaseStatus.REJECTED ? "REJECTED" : "STATUS_CHANGED",
+            fromStatus: ref.status,
+            toStatus: status,
+            note: reason ?? null,
+          },
+          tx,
+        );
+      }
+      if (assignedTechnicianId && assignedTechnicianId !== ref.assignedTechnicianId) {
+        await recordCaseEvent(
+          {
+            caseType: caseType as CaseType,
+            caseId,
+            actorId: actor.id,
+            action: "ASSIGNED",
+            note: `assigned to ${assignedTechnicianId}`,
+          },
+          tx,
+        );
+      }
+      if (recommendation !== undefined && recommendation.trim()) {
+        await recordCaseEvent(
+          {
+            caseType: caseType as CaseType,
+            caseId,
+            actorId: actor.id,
+            action: "RECOMMENDATION",
+            note: recommendation,
+          },
+          tx,
+        );
+      }
+      return result;
     });
-    await invalidateAnalyticsCache();
-    await invalidateOfficerAnalyticsCache();
+
+    if (statusChanged) {
+      await NotificationService.notifyUser(ref.farmerId, {
+        type: "CASE_STATUS",
+        title: `Update sa kaso: ${STATUS_LABEL_FIL[status]}`,
+        body:
+          status === CaseStatus.REJECTED && reason
+            ? `"${ref.title}" — ${reason}`
+            : `Ang iyong ulat na "${ref.title}" ay ${STATUS_LABEL_FIL[status].toLowerCase()}.`,
+        data: { caseId, caseType },
+        sms: status === CaseStatus.RESOLVED || status === CaseStatus.REJECTED,
+      });
+    }
+
+    await invalidateCaches();
     return sendSuccess(res, 200, { data: { updatedCase: updated } });
   },
 );
@@ -208,8 +350,15 @@ export const createDisasterReport = asyncHandler(
       },
     });
 
-    await invalidateAnalyticsCache();
-    await invalidateOfficerAnalyticsCache();
+    await recordCaseEvent({
+      caseType: CaseType.DISASTER_REPORT,
+      caseId: report.id,
+      actorId: req.user!.id,
+      action: "CREATED",
+      toStatus: CaseStatus.SUBMITTED,
+    });
+
+    await invalidateCaches();
 
     return sendSuccess(res, 201, { data: { disasterReport: report } });
   },
@@ -228,39 +377,61 @@ export const resolveExpertCase = asyncHandler(
       );
     }
 
-    const { recommendation, status } = parseResult.data;
+    const { recommendation, status, reason } = parseResult.data;
+    const actor = req.user!;
+    const ref = await loadAccessibleCase(actor, CaseType.EXPERT_REQUEST, caseId);
 
-    const existing = await prisma.expertRequest.findUnique({
-      where: { id: caseId },
-      select: { firstResponseAt: true, assignedTechnicianId: true },
+    // Responding to a fresh case implies it was reviewed first.
+    const from =
+      ref.status === CaseStatus.SUBMITTED && status !== CaseStatus.REJECTED
+        ? CaseStatus.UNDER_REVIEW
+        : ref.status;
+    const check = checkTransition(from, status, reason);
+    if (!check.ok) throw new ApiError(409, check.reason, { code: "INVALID_TRANSITION" });
+
+    const updatedCase = await prisma.$transaction(async (tx) => {
+      const existing = await tx.expertRequest.findUniqueOrThrow({
+        where: { id: caseId },
+        select: { firstResponseAt: true },
+      });
+      const result = await tx.expertRequest.update({
+        where: { id: caseId },
+        data: {
+          recommendation,
+          status,
+          assignedTechnicianId: actor.id,
+          resolvedAt: status === CaseStatus.RESOLVED ? new Date() : null,
+          ...(status === CaseStatus.REJECTED && { rejectionReason: reason ?? null }),
+          ...(!existing.firstResponseAt && { firstResponseAt: new Date() }),
+        },
+        include: {
+          observation: { include: { farmer: true, cropCycle: true } },
+        },
+      });
+      await recordCaseEvent(
+        {
+          caseType: CaseType.EXPERT_REQUEST,
+          caseId,
+          actorId: actor.id,
+          action: "RECOMMENDATION",
+          fromStatus: ref.status,
+          toStatus: status,
+          note: reason ? `${recommendation}\n\nDahilan: ${reason}` : recommendation,
+        },
+        tx,
+      );
+      return result;
     });
 
-    if (!existing) {
-      throw ApiError.notFound("Case not found");
-    }
-
-    const updatedCase = await prisma.expertRequest.update({
-      where: { id: caseId },
-      data: {
-        recommendation,
-        status,
-        assignedTechnicianId: req.user!.id,
-        resolvedAt: status === CaseStatus.RESOLVED ? new Date() : null,
-        ...(!existing.firstResponseAt && { firstResponseAt: new Date() }),
-      },
-      include: {
-        observation: { include: { farmer: true, cropCycle: true } },
-      },
+    await NotificationService.notifyUser(updatedCase.observation.farmerId, {
+      type: "CASE_RESOLVED",
+      title: "May sagot na ang technician",
+      body: `Sinagot ng technician ang iyong ulat: "${updatedCase.observation.title}"`,
+      data: { caseId: updatedCase.id, caseType: "EXPERT_REQUEST" },
+      sms: true,
     });
 
-    await FcmService.sendToUser(
-      updatedCase.observation.farmerId,
-      "✅ Crop Issue Recommendation Updated",
-      `A field technician has responded to your observation: "${updatedCase.observation.title}"`,
-      { caseId: updatedCase.id, type: "CASE_RESOLVED" },
-    );
-
-    await invalidateAnalyticsCache();
+    await invalidateCaches();
 
     return sendSuccess(res, 200, { data: { resolvedCase: updatedCase } });
   },
@@ -269,7 +440,6 @@ export const resolveExpertCase = asyncHandler(
 /**
  * POST /api/v1/case/disaster-report/:caseId/photos
  * Uploads up to 3 photos for a disaster report (farmer evidence or DA inspection proof).
- * Uses multer memory storage; files are uploaded to Supabase and URLs saved to the report.
  */
 export const uploadDisasterPhotos = asyncHandler(
   async (req: Request, res: Response) => {
@@ -283,31 +453,18 @@ export const uploadDisasterPhotos = asyncHandler(
       throw ApiError.badRequest("Maximum of 3 photos allowed per report.");
     }
 
-    // Verify the report exists and the caller has access
-    const report = await prisma.disasterReport.findUnique({
+    // Access check covers farmer ownership and staff municipality.
+    await loadAccessibleCase(req.user!, CaseType.DISASTER_REPORT, caseId);
+    const report = await prisma.disasterReport.findUniqueOrThrow({
       where: { id: caseId },
-      include: { farm: { select: { farmerId: true } } },
+      select: { photoUrls: true },
     });
 
-    if (!report) {
-      throw ApiError.notFound("Disaster report not found.");
-    }
-
-    const caller = req.user!;
-    const isFarmerOwner = report.farm.farmerId === caller.id;
-    const isStaff =
-      caller.role === Role.TECHNICIAN || caller.role === Role.OFFICER;
-
-    if (!isFarmerOwner && !isStaff) {
-      throw ApiError.forbidden("Access denied.");
-    }
-
-    // Upload each file to Supabase under disaster-photos/
     const uploadedUrls: string[] = await Promise.all(
       files.map((file) => uploadToSupabase(file, "disaster-photos")),
     );
 
-    // Merge with existing URLs (keep old ones, add new ones, cap at 3 total)
+    // Keep old ones, add new ones, cap at 3 total.
     const merged = [...(report.photoUrls ?? []), ...uploadedUrls].slice(0, 3);
 
     const updated = await prisma.disasterReport.update({
@@ -316,6 +473,99 @@ export const uploadDisasterPhotos = asyncHandler(
       select: { id: true, photoUrls: true },
     });
 
+    await recordCaseEvent({
+      caseType: CaseType.DISASTER_REPORT,
+      caseId,
+      actorId: req.user!.id,
+      action: "PHOTOS_ADDED",
+      note: `${uploadedUrls.length} photo(s)`,
+    });
+
     return sendSuccess(res, 200, { data: { photoUrls: updated.photoUrls } });
+  },
+);
+
+/**
+ * GET /api/v1/case/:caseType/:caseId/thread
+ * Conversation + audit history for one case, oldest first.
+ */
+export const getCaseThread = asyncHandler(
+  async (req: Request, res: Response) => {
+    const caseType = caseTypeEnum.safeParse(req.params["caseType"]);
+    if (!caseType.success) throw ApiError.badRequest("Invalid caseType");
+    const caseId = req.params["caseId"] as string;
+    await loadAccessibleCase(req.user!, caseType.data as CaseType, caseId);
+
+    const senderSelect = { select: { id: true, firstName: true, lastName: true, role: true } };
+    const [messages, events] = await Promise.all([
+      prisma.caseMessage.findMany({
+        where: { caseType: caseType.data, caseId },
+        include: { sender: senderSelect },
+        orderBy: { createdAt: "asc" },
+      }),
+      prisma.caseEvent.findMany({
+        where: { caseType: caseType.data, caseId },
+        include: { actor: senderSelect },
+        orderBy: { createdAt: "asc" },
+      }),
+    ]);
+
+    return sendSuccess(res, 200, { data: { messages, events } });
+  },
+);
+
+/** POST /api/v1/case/:caseType/:caseId/messages — farmer or staff reply on a case. */
+export const postCaseMessage = asyncHandler(
+  async (req: Request, res: Response) => {
+    const caseType = caseTypeEnum.safeParse(req.params["caseType"]);
+    if (!caseType.success) throw ApiError.badRequest("Invalid caseType");
+    const caseId = req.params["caseId"] as string;
+
+    const parsed = caseMessageSchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw ApiError.badRequest("Invalid request body", parsed.error.flatten().fieldErrors);
+    }
+
+    const sender = req.user!;
+    const ref = await loadAccessibleCase(sender, caseType.data as CaseType, caseId);
+
+    const message = await prisma.caseMessage.create({
+      data: {
+        caseType: caseType.data,
+        caseId,
+        senderId: sender.id,
+        body: parsed.data.body,
+        photoUrls: parsed.data.photoUrls,
+      },
+      include: { sender: { select: { id: true, firstName: true, lastName: true, role: true } } },
+    });
+
+    // A staff reply counts as the first response for response-time metrics.
+    if (sender.role !== Role.FARMER && ref.caseType === CaseType.EXPERT_REQUEST) {
+      await prisma.expertRequest.updateMany({
+        where: { id: caseId, firstResponseAt: null },
+        data: { firstResponseAt: new Date() },
+      });
+    }
+
+    if (sender.role === Role.FARMER) {
+      if (ref.assignedTechnicianId) {
+        await NotificationService.notifyUser(ref.assignedTechnicianId, {
+          type: "CASE_MESSAGE",
+          title: "Bagong mensahe mula sa magsasaka",
+          body: parsed.data.body.slice(0, 140),
+          data: { caseId, caseType: caseType.data },
+        });
+      }
+    } else {
+      await NotificationService.notifyUser(ref.farmerId, {
+        type: "CASE_MESSAGE",
+        title: "Bagong mensahe mula sa technician",
+        body: parsed.data.body.slice(0, 140),
+        data: { caseId, caseType: caseType.data },
+      });
+    }
+
+    return sendSuccess(res, 201, { data: { message } });
   },
 );

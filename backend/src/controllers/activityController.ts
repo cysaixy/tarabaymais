@@ -8,7 +8,9 @@ import {
   Role,
 } from "@prisma/client";
 import { uploadToSupabase } from "../utils/uploadToSupabase";
-import { FcmService } from "../services/fcm.service";
+import { farmScope } from "../lib/jurisdiction";
+import { NotificationService } from "../services/notification.service";
+import { recordCaseEvent } from "../lib/caseWorkflow";
 import { asyncHandler } from "../utils/asyncHandler";
 import { sendSuccess } from "../utils/apiResponse";
 import { ApiError } from "../utils/ApiError";
@@ -162,16 +164,22 @@ export const createObservation = asyncHandler(
         },
       });
 
-      await FcmService.sendToRole(
-        Role.TECHNICIAN,
-        "🚨 High Severity Field Alert",
-        `New ${severity} crop observation requires inspection: "${title}"`,
-        {
-          caseId: autoEscalatedCase.id,
-          observationId: observation.id,
-          type: "EXPERT_DISPATCH",
-        },
-      );
+      await recordCaseEvent({
+        caseType: "EXPERT_REQUEST",
+        caseId: autoEscalatedCase.id,
+        actorId: req.user!.id,
+        action: "CREATED",
+        toStatus: CaseStatus.SUBMITTED,
+        note: `Auto-escalated (${severity})`,
+      });
+
+      // Only technicians covering this farm's municipality (or province-wide).
+      await NotificationService.notifyTechniciansForCropCycle(cropCycleId, {
+        type: "EXPERT_DISPATCH",
+        title: "🚨 High Severity Field Alert",
+        body: `New ${severity} crop observation requires inspection: "${title}"`,
+        data: { caseId: autoEscalatedCase.id, observationId: observation.id },
+      });
     }
 
     await invalidateAnalyticsCache();
@@ -186,20 +194,11 @@ export const getCropActivities = asyncHandler(
     const cropCycleId = req.params["cropCycleId"] as string | undefined;
     const user = req.user!;
 
-    let whereClause: Prisma.CropActivityWhereInput = {};
-
-    if (cropCycleId) {
-      whereClause = {
-        cropCycleId,
-        ...(user.role === Role.FARMER && {
-          cropCycle: { farm: { farmerId: user.id } },
-        }),
-      };
-    } else if (user.role === Role.FARMER) {
-      whereClause = {
-        cropCycle: { farm: { farmerId: user.id } },
-      };
-    }
+    // Farmers: own farms. Staff: farms in their municipality (or all if province-wide).
+    const whereClause: Prisma.CropActivityWhereInput = {
+      ...(cropCycleId && { cropCycleId }),
+      cropCycle: { farm: farmScope(user) },
+    };
 
     const activities = await prisma.cropActivity.findMany({
       where: whereClause,
@@ -221,18 +220,12 @@ export const getCropObservations = asyncHandler(
     const cropCycleId = req.params["cropCycleId"] as string | undefined;
     const user = req.user!;
 
-    let whereClause: Prisma.ObservationWhereInput = {};
-
-    if (cropCycleId) {
-      whereClause = {
-        cropCycleId,
-        ...(user.role === Role.FARMER && { farmerId: user.id }),
-      };
-    } else if (user.role === Role.FARMER) {
-      whereClause = {
-        farmerId: user.id,
-      };
-    }
+    const whereClause: Prisma.ObservationWhereInput = {
+      ...(cropCycleId && { cropCycleId }),
+      ...(user.role === Role.FARMER
+        ? { farmerId: user.id }
+        : { cropCycle: { farm: farmScope(user) } }),
+    };
 
     const observations = await prisma.observation.findMany({
       where: whereClause,

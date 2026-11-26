@@ -1,0 +1,155 @@
+/**
+ * Run: npx tsx --test src/lib/gemini.test.ts
+ * Uses a fake generate function — no real Gemini calls.
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  AiUnavailableError,
+  generateWithFallback,
+  getModelChain,
+  isTransientAiError,
+} from "./gemini";
+
+const busy = () =>
+  Object.assign(
+    new Error('{"error":{"code":503,"message":"This model is currently experiencing high demand.","status":"UNAVAILABLE"}}'),
+    { status: 503 },
+  );
+const noSleep = async () => {};
+
+test("detects temporary Gemini errors", () => {
+  assert.equal(isTransientAiError(busy()), true);
+  assert.equal(isTransientAiError(Object.assign(new Error("quota"), { status: 429 })), true);
+  assert.equal(isTransientAiError(new Error("RESOURCE_EXHAUSTED")), true);
+  assert.equal(isTransientAiError(new Error("fetch failed")), true);
+  assert.equal(isTransientAiError(Object.assign(new Error("API key not valid"), { status: 400 })), false);
+});
+
+test("retries the same model after a temporary error", async () => {
+  const calls: string[] = [];
+  const result = await generateWithFallback(
+    { contents: "q" },
+    {
+      models: ["primary", "backup"],
+      sleepFn: noSleep,
+      generate: async ({ model }) => {
+        calls.push(model);
+        if (calls.length === 1) throw busy();
+        return { text: "sagot" };
+      },
+    },
+  );
+  assert.deepEqual(calls, ["primary", "primary"]);
+  assert.equal(result.model, "primary");
+  assert.equal(result.text, "sagot");
+});
+
+test("falls back to the next model when the primary stays busy", async () => {
+  const calls: string[] = [];
+  const result = await generateWithFallback(
+    { contents: "q" },
+    {
+      models: ["primary", "backup"],
+      sleepFn: noSleep,
+      generate: async ({ model }) => {
+        calls.push(model);
+        if (model === "primary") throw busy();
+        return { text: "mula sa backup" };
+      },
+    },
+  );
+  assert.deepEqual(calls, ["primary", "primary", "backup"]);
+  assert.equal(result.model, "backup");
+});
+
+test("skips a model the key cannot use", async () => {
+  const calls: string[] = [];
+  const result = await generateWithFallback(
+    { contents: "q" },
+    {
+      models: ["retired", "backup"],
+      sleepFn: noSleep,
+      generate: async ({ model }) => {
+        calls.push(model);
+        if (model === "retired") throw Object.assign(new Error("models/retired is not found"), { status: 404 });
+        return { text: "ok" };
+      },
+    },
+  );
+  assert.deepEqual(calls, ["retired", "backup"]);
+  assert.equal(result.model, "backup");
+});
+
+test("treats an empty answer as temporary", async () => {
+  let n = 0;
+  const result = await generateWithFallback(
+    { contents: "q" },
+    { models: ["m"], sleepFn: noSleep, generate: async () => ({ text: n++ === 0 ? "  " : "laman" }) },
+  );
+  assert.equal(result.text, "laman");
+});
+
+test("throws AiUnavailableError when every model is busy", async () => {
+  let count = 0;
+  await assert.rejects(
+    generateWithFallback(
+      { contents: "q" },
+      { models: ["a", "b"], sleepFn: noSleep, generate: async () => { count++; throw busy(); } },
+    ),
+    AiUnavailableError,
+  );
+  assert.equal(count, 4); // 2 attempts × 2 models
+});
+
+test("does not retry non-temporary errors", async () => {
+  let count = 0;
+  await assert.rejects(
+    generateWithFallback(
+      { contents: "q" },
+      {
+        models: ["a", "b"],
+        sleepFn: noSleep,
+        generate: async () => {
+          count++;
+          throw Object.assign(new Error("API key not valid"), { status: 400 });
+        },
+      },
+    ),
+    /API key not valid/,
+  );
+  assert.equal(count, 1);
+});
+
+test("model chain: primary from env first, de-duplicated, configurable fallbacks", () => {
+  const saved = { m: process.env.GEMINI_MODEL, f: process.env.GEMINI_FALLBACK_MODELS };
+  try {
+    process.env.GEMINI_MODEL = "gemini-3.8-flash";
+    process.env.GEMINI_FALLBACK_MODELS = "gemini-3.8-flash, gemini-2.5-flash";
+    assert.deepEqual(getModelChain(), ["gemini-3.8-flash", "gemini-2.5-flash"]);
+    delete process.env.GEMINI_FALLBACK_MODELS;
+    assert.equal(getModelChain()[0], "gemini-3.8-flash");
+    assert.ok(getModelChain().length > 1);
+  } finally {
+    if (saved.m === undefined) delete process.env.GEMINI_MODEL; else process.env.GEMINI_MODEL = saved.m;
+    if (saved.f === undefined) delete process.env.GEMINI_FALLBACK_MODELS; else process.env.GEMINI_FALLBACK_MODELS = saved.f;
+  }
+});
+
+test("abandons a hung request and moves to the next model", async () => {
+  const calls: string[] = [];
+  const result = await generateWithFallback(
+    { contents: "q" },
+    {
+      models: ["hangs", "backup"],
+      sleepFn: noSleep,
+      attemptTimeoutMs: 1000,
+      generate: ({ model }) => {
+        calls.push(model);
+        return model === "hangs" ? new Promise(() => {}) : Promise.resolve({ text: "ok" });
+      },
+    },
+  );
+  assert.equal(result.model, "backup");
+  assert.deepEqual(calls, ["hangs", "backup"]); // a timeout skips straight to the next model
+});

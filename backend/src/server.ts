@@ -1,11 +1,9 @@
-import "dotenv/config";
-// Environment configuration updated with Google Gemini AI key
+// Must be first: loads .env and exits with a clear message if config is invalid.
+import { env } from "./config/env";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
-import { execFileSync } from "node:child_process";
-import path from "node:path";
 
 import authRoutes from "./routes/authRoutes";
 import farmRoutes from "./routes/farmRoutes";
@@ -17,31 +15,18 @@ import activityRoutes from "./routes/activityRoutes";
 import userRoutes from "./routes/user.routes";
 import syncRoutes from "./routes/sync.routes";
 import officerRoutes from "./routes/officerRoutes";
+import notificationRoutes from "./routes/notificationRoutes";
 
 import { errorMiddleware } from "./middlewares/error.middleware";
 import { closeCache } from "./lib/cache";
 import { startInactivitySweep } from "./lib/inactivity";
+import { isAllowedOrigin } from "./lib/cors";
 
-if (process.env.NODE_ENV === "production") {
-  const backendRoot = path.resolve(__dirname, "..");
-  const prismaCli = path.join(
-    backendRoot,
-    "node_modules",
-    "prisma",
-    "build",
-    "index.js",
-  );
-  console.info("[Server] Applying pending database migrations...");
-  execFileSync(
-    process.execPath,
-    [prismaCli, "migrate", "deploy"],
-    { cwd: backendRoot, stdio: "inherit" },
-  );
-  console.info("[Server] Database migrations are up to date.");
-}
+// Migrations run once per deploy via `npm run db:migrate:deploy` (prestart /
+// Render pre-deploy command), not inside every server process.
 
 const app = express();
-const port = process.env.PORT ?? 3000;
+const port = env.PORT;
 
 // Render sits behind one trusted proxy; rate limiting needs the client IP.
 app.set("trust proxy", 1);
@@ -50,35 +35,12 @@ app.set("trust proxy", 1);
 app.use(helmet());
 
 // ── CORS ──────────────────────────────────────────────────────────────────────
-const defaultAllowedOrigins = [
-  "http://localhost:3000",
-  "http://localhost:5173", // Vite
-  "http://localhost:8081", // Expo / React Native Metro
-  "http://10.0.2.2:8081", // Android emulator → host Metro
-  "http://localhost:4173", // PWA preview
-];
-
-const envOrigins = process.env.CLIENT_ORIGINS
-  ? process.env.CLIENT_ORIGINS.split(",").map((s) => s.trim()).filter(Boolean)
-  : [];
-
-const allowedOrigins = [...defaultAllowedOrigins, ...envOrigins];
-
+// Exact origins from CLIENT_ORIGINS plus this project's own Vercel deployments
+// (VERCEL_PREVIEW_PREFIX, default "tarabay"). See lib/cors.ts.
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow server-to-server (no Origin header) and whitelisted origins
-      if (!origin || allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      try {
-        const { hostname } = new URL(origin);
-        if (hostname.endsWith(".vercel.app")) {
-          return callback(null, true);
-        }
-      } catch {
-        /* invalid origin URL */
-      }
+      if (isAllowedOrigin(origin)) return callback(null, true);
       return callback(new Error(`CORS: origin '${origin}' is not permitted`));
     },
     methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
@@ -124,6 +86,7 @@ app.use("/api/v1/crop-cycles", generalRateLimiter, cropCycleRoutes);
 app.use("/api/v1/case", generalRateLimiter, caseRoutes);
 app.use("/api/v1/analytics", generalRateLimiter, analyticsRoutes);
 app.use("/api/v1/officer", generalRateLimiter, officerRoutes);
+app.use("/api/v1/notifications", generalRateLimiter, notificationRoutes);
 app.use("/api/v1/", generalRateLimiter, activityRoutes);
 app.use("/api/v1/register", generalRateLimiter, userRoutes);
 app.use("/api/v1/sync", generalRateLimiter, syncRoutes);

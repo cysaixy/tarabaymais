@@ -14,6 +14,8 @@ export interface SelectedCaseCardProps {
   onResolve: (caseId: string) => void;
   /** @deprecated Legacy alias for onAction – kept for backward compat */
   onApprove?: (caseId: string) => void;
+  /** Reject the claim. The server requires a reason, shown to the farmer. */
+  onReject?: (caseId: string, reason: string) => void | Promise<void>;
   isVerifying?: boolean;
   isApproving?: boolean;
 }
@@ -40,6 +42,7 @@ export const SelectedCaseCard: React.FC<SelectedCaseCardProps> = ({
   onAction,
   onResolve,
   onApprove,
+  onReject,
   isVerifying = false,
   isApproving = false,
 }) => {
@@ -51,9 +54,17 @@ export const SelectedCaseCard: React.FC<SelectedCaseCardProps> = ({
     selectedCase.status === "Aksyon" ||
     selectedCase.status === "Resolved";
   const isAlreadyResolved = selectedCase.status === "Resolved";
+  const isRejected = selectedCase.status === "Tinanggihan";
+  // A new report must be reviewed or inspected before aid action (server rule).
+  const isNotYetReviewed = selectedCase.status === "Bago";
 
-  const isVerifyDisabled = isAlreadyVerified || isVerifying || isApproving;
-  const isApproveDisabled = isAlreadyResolved || isApproving || isVerifying;
+  const isVerifyDisabled = isAlreadyVerified || isRejected || isVerifying || isApproving;
+  const isApproveDisabled =
+    isAlreadyResolved || isRejected || isNotYetReviewed || isApproving || isVerifying;
+
+  const [showReject, setShowReject] = useState(false);
+  const [rejectReason, setRejectReason] = useState("");
+  const canReject = Boolean(onReject) && !isAlreadyResolved && !isRejected;
 
   const isAwaitingVerification = !isAlreadyVerified;
   const isAwaitingAction = selectedCase.status === "Na-verify";
@@ -301,6 +312,72 @@ export const SelectedCaseCard: React.FC<SelectedCaseCardProps> = ({
           </span>
         </button>
       </div>
+
+      {isNotYetReviewed && !isRejected ? (
+        <p className="text-[12px] font-semibold text-[#4b5563] -mt-1">
+          I-verify muna sa bukid bago markahan bilang Aksyon.
+        </p>
+      ) : null}
+
+      {selectedCase.rejectionReason && isRejected ? (
+        <div className="bg-[#fde8e8] border border-[#f5b5b5] rounded-[14px] p-[12px_16px]">
+          <p className="text-[13px] font-extrabold text-[#9b1c1c] mb-1">Dahilan ng pagtanggi</p>
+          <p className="text-[14px] text-[#7f1d1d] whitespace-pre-wrap break-words">
+            {selectedCase.rejectionReason}
+          </p>
+        </div>
+      ) : null}
+
+      {canReject ? (
+        showReject ? (
+          <div className="flex flex-col gap-2 border-t border-[#eef1ea] pt-3">
+            <label htmlFor="reject-reason" className="text-[13px] font-extrabold text-[#14213d]">
+              Dahilan ng pagtanggi (makikita ng magsasaka)
+            </label>
+            <textarea
+              id="reject-reason"
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              rows={2}
+              maxLength={2000}
+              placeholder="Hal.: Doble ang ulat, o hindi nakita ang pinsala sa inspeksyon."
+              className="w-full rounded-[12px] border border-[#c8d0c2] px-3 py-2 text-[14px] focus:outline-none focus:ring-2 focus:ring-[#9b1c1c]"
+            />
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={!rejectReason.trim() || isActionBusy || isVerifying}
+                onClick={async () => {
+                  await onReject?.(selectedCase.id, rejectReason.trim());
+                  setShowReject(false);
+                  setRejectReason("");
+                }}
+                className="min-h-12 flex-1 rounded-[12px] bg-[#9b1c1c] text-white text-[14px] font-extrabold disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+              >
+                Tanggihan ang Claim
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowReject(false);
+                  setRejectReason("");
+                }}
+                className="min-h-12 px-5 rounded-[12px] border border-[#c8d0c2] text-[14px] font-bold text-[#14213d] cursor-pointer"
+              >
+                Kanselahin
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setShowReject(true)}
+            className="self-start min-h-11 text-[13px] font-bold text-[#9b1c1c] underline underline-offset-2 cursor-pointer"
+          >
+            Tanggihan ang claim…
+          </button>
+        )
+      ) : null}
     </article>
   );
 };

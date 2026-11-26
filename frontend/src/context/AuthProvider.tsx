@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { auth } from "../firebase";
 import {
@@ -103,6 +104,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // will always get 401 from /auth/me because they haven't called
         // /auth/sync yet — logging them out here kills the OTP session.
         const hasCachedProfile = !!readCachedProfile(currentUser.uid);
+
+        // Suspended by an officer: always sign out and say why.
+        const isSuspended =
+          err instanceof ApiError &&
+          err.status === 403 &&
+          (err.details as { code?: string } | undefined)?.code === "ACCOUNT_SUSPENDED";
+        if (isSuspended) {
+          toast.error(err.message, { duration: 10_000 });
+          clearCachedProfile(currentUser.uid);
+          setProfile(null);
+          setRole(null);
+          await logOut().catch(() => {});
+          return null;
+        }
 
         if (isOnline && (isUserDisabled || (isAuthRejection && hasCachedProfile))) {
           console.warn("[AuthProvider] Genuine online auth rejection: clearing session");

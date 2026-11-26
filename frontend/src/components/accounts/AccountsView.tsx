@@ -2,12 +2,30 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Loader2, RefreshCw, Search, Users } from "lucide-react";
 import {
   getAccounts,
+  type AccountRoleFilter,
   type AccountRow,
   type AccountStatusFilter,
   type AccountsResponse,
 } from "../../services/accounts.service";
 import { tagalogRelativeTime } from "../../lib/relativeTime";
 import { EmptyState } from "../EmptyState";
+import { AccountActions } from "./AccountActions";
+import { useAuth } from "../../context/authContext";
+
+const ROLE_CHIPS: { key: AccountRoleFilter; label: string }[] = [
+  { key: "farmer", label: "Magsasaka" },
+  { key: "technician", label: "Technician" },
+  { key: "officer", label: "Officer" },
+];
+
+const SuspendedPill: React.FC<{ reason?: string | null }> = ({ reason }) => (
+  <span
+    title={reason ?? undefined}
+    className="inline-flex items-center rounded-full bg-[#14213d] px-2.5 py-1 text-[12px] font-extrabold text-white"
+  >
+    Naka-suspend
+  </span>
+);
 
 const PAGE_SIZE = 50;
 
@@ -42,6 +60,9 @@ const locationLabel = (a: AccountRow) =>
   [a.barangay, a.municipality].filter(Boolean).join(", ") || "Walang sakahan";
 
 export const AccountsView: React.FC = () => {
+  const { role: viewerRole, profile } = useAuth();
+  const viewerIsOfficer = viewerRole === "OFFICER";
+  const [roleFilter, setRoleFilter] = useState<AccountRoleFilter>("farmer");
   const [status, setStatus] = useState<AccountStatusFilter>("all");
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -65,6 +86,7 @@ export const AccountsView: React.FC = () => {
     try {
       const result = await getAccounts({
         status,
+        role: roleFilter,
         page,
         pageSize: PAGE_SIZE,
         ...(search ? { search } : {}),
@@ -75,7 +97,7 @@ export const AccountsView: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [status, search, page]);
+  }, [status, roleFilter, search, page]);
 
   useEffect(() => {
     void load();
@@ -119,6 +141,29 @@ export const AccountsView: React.FC = () => {
         </header>
 
         <section className="bg-white border border-[#dde3d8] rounded-[24px] p-4 sm:p-6 flex flex-col gap-4 shadow-xs">
+          {/* Role filter */}
+          <div role="tablist" aria-label="Uri ng account" className="flex flex-wrap gap-2">
+            {ROLE_CHIPS.map(({ key, label }) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={roleFilter === key}
+                onClick={() => {
+                  setRoleFilter(key);
+                  setPage(1);
+                }}
+                className={`min-h-11 rounded-[14px] border-2 px-4 text-[14px] font-extrabold cursor-pointer ${
+                  roleFilter === key
+                    ? "border-[#0a6b45] bg-[#e9f8ef] text-[#0a6b45]"
+                    : "border-[#dde3d8] bg-white text-[#14213d] hover:bg-[#eef3e8]"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
           {/* Filters */}
           <div className="flex flex-col md:flex-row md:items-center gap-3">
             <div role="tablist" aria-label="Status ng account" className="flex flex-wrap gap-2">
@@ -200,7 +245,8 @@ export const AccountsView: React.FC = () => {
                       <th className="py-2.5 pr-3 font-bold text-right">Sakahan</th>
                       <th className="py-2.5 pr-3 font-bold">Huling Aktibo</th>
                       <th className="py-2.5 pr-3 font-bold">Nagparehistro</th>
-                      <th className="py-2.5 font-bold">Status</th>
+                      <th className="py-2.5 pr-3 font-bold">Status</th>
+                      <th className="py-2.5 font-bold">Aksyon</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -225,8 +271,20 @@ export const AccountsView: React.FC = () => {
                         <td className="py-3 pr-3 font-semibold text-[#4b5563]">
                           {formatDate(a.createdAt)}
                         </td>
+                        <td className="py-3 pr-3">
+                          {a.isSuspended ? (
+                            <SuspendedPill reason={a.suspendedReason ?? null} />
+                          ) : (
+                            <StatusPill active={a.isActive} />
+                          )}
+                        </td>
                         <td className="py-3">
-                          <StatusPill active={a.isActive} />
+                          <AccountActions
+                            account={a}
+                            viewerIsOfficer={viewerIsOfficer}
+                            viewerId={profile?.id}
+                            onChanged={() => void load()}
+                          />
                         </td>
                       </tr>
                     ))}
@@ -251,6 +309,13 @@ export const AccountsView: React.FC = () => {
                     <p className="text-[13px] font-semibold text-[#6b7280]">
                       Huling aktibo: {tagalogRelativeTime(a.lastActiveAt)}
                     </p>
+                    {a.isSuspended ? <SuspendedPill reason={a.suspendedReason ?? null} /> : null}
+                    <AccountActions
+                      account={a}
+                      viewerIsOfficer={viewerIsOfficer}
+                      viewerId={profile?.id}
+                      onChanged={() => void load()}
+                    />
                   </li>
                 ))}
               </ul>

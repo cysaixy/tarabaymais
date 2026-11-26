@@ -8,6 +8,8 @@ export interface DownloadButtonsProps {
   downloadSuccess: boolean;
   downloadError: string | null;
   rowCount: number;
+  /** When set, downloads are blocked and this reason is shown (e.g. invalid dates). */
+  blockedReason?: string | null;
 }
 
 export const DownloadButtons: React.FC<DownloadButtonsProps> = ({
@@ -16,13 +18,14 @@ export const DownloadButtons: React.FC<DownloadButtonsProps> = ({
   downloadSuccess,
   downloadError,
   rowCount,
+  blockedReason = null,
 }) => {
   const isEmpty = rowCount === 0;
-  const isDisabled = isDownloading || isEmpty;
+  const isDisabled = isDownloading || isEmpty || Boolean(blockedReason);
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-[14px] font-extrabold text-[#14213d]">3 · Format</p>
+      <p className="text-[14px] font-extrabold text-[#14213d]">4 · Format</p>
 
       {/* Buttons row */}
       <div className="flex flex-col md:flex-row flex-wrap gap-3">
@@ -89,7 +92,12 @@ export const DownloadButtons: React.FC<DownloadButtonsProps> = ({
 
       {/* Status messages */}
       <div aria-live="polite" aria-atomic="true" className="min-h-[20px]">
-        {isEmpty && !isDownloading && (
+        {blockedReason && !isDownloading && (
+          <p className="text-[13px] font-semibold text-[#6b7280]">
+            Ayusin muna ang petsa sa itaas bago mag-download.
+          </p>
+        )}
+        {!blockedReason && isEmpty && !isDownloading && (
           <p className="text-[13px] font-semibold text-[#6b7280]">
             Walang laman ang ulat sa napiling filter.
           </p>

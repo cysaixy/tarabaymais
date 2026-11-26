@@ -7,6 +7,8 @@ import {
   createDisasterReport,
   resolveExpertCase,
   uploadDisasterPhotos,
+  getCaseThread,
+  postCaseMessage,
 } from "../controllers/caseController";
 import { upload } from "../middlewares/uploadMiddleware";
 import { Role } from "@prisma/client";
@@ -15,18 +17,13 @@ const router = Router();
 
 router.use(authenticate);
 
-// Unified Case Tracker (Farmers, Technicians, Officers)
-router.get(
-  "/pipeline",
-  authorize([Role.FARMER, Role.TECHNICIAN, Role.OFFICER]),
-  getUnifiedCases,
-);
+const ALL_ROLES = [Role.FARMER, Role.TECHNICIAN, Role.OFFICER];
+const STAFF = [Role.TECHNICIAN, Role.OFFICER];
 
-router.patch(
-  "/pipeline/:caseId",
-  authorize([Role.TECHNICIAN, Role.OFFICER]),
-  updateCaseStatus,
-);
+// Unified Case Tracker (farmers: own cases; staff: their municipality)
+router.get("/pipeline", authorize(ALL_ROLES), getUnifiedCases);
+
+router.patch("/pipeline/:caseId", authorize(STAFF), updateCaseStatus);
 
 // Farmer submits disaster claim
 router.post(
@@ -38,7 +35,7 @@ router.post(
 // Upload inspection / farmer-evidence photos (up to 3) for a disaster report
 router.post(
   "/disaster-report/:caseId/photos",
-  authorize([Role.FARMER, Role.TECHNICIAN, Role.OFFICER]),
+  authorize(ALL_ROLES),
   upload.array("photos", 3),
   uploadDisasterPhotos,
 );
@@ -46,7 +43,13 @@ router.post(
 // Technician/Officer resolves an expert request with diagnostic notes
 router.patch(
   "/expert-requests/:caseId/resolve",
-  authorize([Role.TECHNICIAN, Role.OFFICER]),
+  authorize(STAFF),
   resolveExpertCase,
 );
+
+// Two-way conversation + audit history on one case
+// :caseType is EXPERT_REQUEST or DISASTER_REPORT
+router.get("/:caseType/:caseId/thread", authorize(ALL_ROLES), getCaseThread);
+router.post("/:caseType/:caseId/messages", authorize(ALL_ROLES), postCaseMessage);
+
 export default router;

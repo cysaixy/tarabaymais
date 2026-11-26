@@ -11,7 +11,8 @@ export type CaseStatusTL =
   | "Sinusuri"
   | "Na-verify"
   | "Aksyon"
-  | "Resolved";
+  | "Resolved"
+  | "Tinanggihan";
 
 export interface CaseItem {
   id: string;
@@ -23,6 +24,7 @@ export interface CaseItem {
   status: CaseStatusTL;
   farmNote: string;
   photoUrls?: string[];
+  rejectionReason?: string | null;
   rawStatus?: string;
   createdAt?: string;
 }

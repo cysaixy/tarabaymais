@@ -3,6 +3,7 @@ import { ExportService, ExportFilters } from "../services/export.service";
 import { asyncHandler } from "../utils/asyncHandler";
 import { ApiError } from "../utils/ApiError";
 import { z } from "zod";
+import { staffMunicipality } from "../lib/jurisdiction";
 
 // ── Input schema ──────────────────────────────────────────────────────────────
 
@@ -31,6 +32,10 @@ export const exportAnalyticsReport = asyncHandler(
     }
 
     const parsedFilters = parseResult.data;
+
+    // Municipal staff can only export their own municipality.
+    const scope = staffMunicipality(req.user!);
+    if (scope) parsedFilters.municipality = scope;
 
     const filters: ExportFilters = {
       type: parsedFilters.type,

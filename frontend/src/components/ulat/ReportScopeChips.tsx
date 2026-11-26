@@ -21,7 +21,7 @@ export const ReportScopeChips: React.FC<ReportScopeChipsProps> = ({
   return (
     <div className="flex flex-col gap-2">
       <p className="text-[14px] font-extrabold text-[#14213d]">
-        2 · Sakop ng Ulat
+        3 · Sakop ng Ulat
       </p>
       <div
         aria-live="polite"

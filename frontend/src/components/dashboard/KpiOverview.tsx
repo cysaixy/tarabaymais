@@ -483,10 +483,10 @@ export const KpiOverview: React.FC<KpiOverviewProps> = ({
                   {activeHectares}
                 </span>
                 <span
-                  className="text-2xl lg:text-[26px] font-bold text-[#f5c518] ml-1.5 leading-none"
+                  className="text-2xl lg:text-[28px] font-bold text-[#f5c518] ml-2 leading-none"
                   aria-hidden="true"
                 >
-                  ha
+                  ektarya
                 </span>
               </div>
             </div>

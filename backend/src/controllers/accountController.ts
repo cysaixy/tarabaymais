@@ -6,6 +6,126 @@ import { asyncHandler } from "../utils/asyncHandler";
 import { sendSuccess } from "../utils/apiResponse";
 import { ApiError } from "../utils/ApiError";
 import { INACTIVITY_MONTHS, runInactivitySweep } from "../lib/inactivity";
+import { staffMunicipality } from "../lib/jurisdiction";
+import { auth } from "../config/firebase";
+
+const updateAccountSchema = z
+  .object({
+    role: z.enum(["farmer", "technician", "officer"]).optional(),
+    /** Staff jurisdiction; null or "" = province-wide. */
+    municipality: z.string().trim().max(100).nullable().optional(),
+    isSuspended: z.boolean().optional(),
+    reason: z.string().trim().max(255).optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, "Nothing to update");
+
+/**
+ * PATCH /api/v1/officer/accounts/:userId — OFFICER only.
+ * Grants/removes staff roles, sets jurisdiction, suspends or restores access.
+ * This replaces the old hardcoded technician phone number.
+ */
+export const updateAccount = asyncHandler(
+  async (req: Request, res: Response): Promise<void> => {
+    const userId = req.params["userId"] as string;
+    const parsed = updateAccountSchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw ApiError.badRequest("Invalid request body", parsed.error.flatten());
+    }
+    const { role, municipality, isSuspended, reason } = parsed.data;
+    const caller = req.user!;
+
+    if (userId === caller.id && (role !== undefined || isSuspended)) {
+      throw ApiError.badRequest("Hindi mo puwedeng palitan ang sarili mong role o i-suspend ang sarili mo.");
+    }
+    if (isSuspended && !reason) {
+      throw ApiError.badRequest("Kailangan ng dahilan sa pag-suspend.");
+    }
+
+    const target = await prisma.user.findUnique({ where: { id: userId } });
+    if (!target) throw ApiError.notFound("Account not found");
+
+    // A municipal officer can only manage accounts inside their municipality.
+    const callerScope = staffMunicipality(caller);
+    if (callerScope) {
+      const inScope =
+        (target.municipality ?? "").toLowerCase() === callerScope.toLowerCase() ||
+        (await prisma.farm.count({
+          where: {
+            farmerId: target.id,
+            municipality: { equals: callerScope, mode: "insensitive" },
+          },
+        })) > 0;
+      if (!inScope) throw ApiError.forbidden("Account is outside your municipality.");
+      if (municipality !== undefined && municipality?.toLowerCase() !== callerScope.toLowerCase()) {
+        throw ApiError.forbidden("You can only assign staff to your own municipality.");
+      }
+    }
+
+    const newRole = role ? ROLE_BY_PARAM[role] : undefined;
+    const updated = await prisma.user.update({
+      where: { id: userId },
+      data: {
+        ...(newRole && { role: newRole }),
+        ...(municipality !== undefined && { municipality: municipality || null }),
+        ...(isSuspended !== undefined && {
+          isSuspended,
+          suspendedReason: isSuspended ? reason ?? null : null,
+        }),
+      },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        role: true,
+        municipality: true,
+        isSuspended: true,
+        suspendedReason: true,
+      },
+    });
+
+    if (newRole) {
+      await auth
+        .setCustomUserClaims(userId, { role: newRole.toLowerCase() })
+        .catch((e: unknown) => console.warn("[Accounts] Could not sync role claim:", e));
+    }
+    if (isSuspended) {
+      // Sign the user out of every device right away.
+      await auth
+        .revokeRefreshTokens(userId)
+        .catch((e: unknown) => console.warn("[Accounts] Could not revoke tokens:", e));
+    }
+
+    console.info(
+      `[Accounts] ${caller.id} updated ${userId}: ${JSON.stringify(parsed.data)}`,
+    );
+    sendSuccess(res, 200, { data: { account: updated } });
+  },
+);
+
+/** PATCH /api/v1/officer/accounts/:userId/rsbsa — mark a farmer's RSBSA number as checked. */
+export const verifyRsbsa = asyncHandler(
+  async (req: Request, res: Response): Promise<void> => {
+    const userId = req.params["userId"] as string;
+    const verified = z.object({ verified: z.boolean() }).safeParse(req.body);
+    if (!verified.success) throw ApiError.badRequest("verified (boolean) is required");
+
+    const profile = await prisma.farmerProfile.findUnique({ where: { userId } });
+    if (!profile) throw ApiError.notFound("Farmer profile not found");
+    if (verified.data.verified && !profile.rsbsaNumber) {
+      throw ApiError.badRequest("Walang RSBSA number ang magsasakang ito.");
+    }
+
+    const updated = await prisma.farmerProfile.update({
+      where: { userId },
+      data: {
+        rsbsaVerified: verified.data.verified,
+        rsbsaVerifiedAt: verified.data.verified ? new Date() : null,
+        rsbsaVerifiedById: verified.data.verified ? req.user!.id : null,
+      },
+    });
+    sendSuccess(res, 200, { data: { farmerProfile: updated } });
+  },
+);
 
 const listAccountsSchema = z.object({
   status: z.enum(["all", "active", "inactive"]).default("all"),
@@ -37,6 +157,24 @@ export const listAccounts = asyncHandler(
     await runInactivitySweep();
 
     const baseWhere: Prisma.UserWhereInput = {};
+    // Municipal staff only see farmers with a farm in their municipality.
+    const scopeMunicipality = staffMunicipality(req.user!);
+    if (scopeMunicipality) {
+      baseWhere.AND = [
+        {
+          OR: [
+            {
+              farms: {
+                some: {
+                  municipality: { equals: scopeMunicipality, mode: "insensitive" },
+                },
+              },
+            },
+            { municipality: { equals: scopeMunicipality, mode: "insensitive" } },
+          ],
+        },
+      ];
+    }
     const roleFilter = ROLE_BY_PARAM[role];
     if (roleFilter) baseWhere.role = roleFilter;
     if (search) {
@@ -74,9 +212,12 @@ export const listAccounts = asyncHandler(
           phone: true,
           role: true,
           isActive: true,
+          isSuspended: true,
+          suspendedReason: true,
+          municipality: true,
           lastActiveAt: true,
           createdAt: true,
-          farmerProfile: { select: { rsbsaNumber: true } },
+          farmerProfile: { select: { rsbsaNumber: true, rsbsaVerified: true } },
           farms: {
             select: { municipality: true, barangay: true },
             orderBy: { createdAt: "asc" },
@@ -97,11 +238,16 @@ export const listAccounts = asyncHandler(
         phone: u.phone,
         role: u.role,
         isActive: u.isActive,
+        isSuspended: u.isSuspended,
+        suspendedReason: u.suspendedReason,
         lastActiveAt: u.lastActiveAt.toISOString(),
         createdAt: u.createdAt.toISOString(),
         rsbsaNumber: u.farmerProfile?.rsbsaNumber ?? null,
+        rsbsaVerified: u.farmerProfile?.rsbsaVerified ?? false,
         farmCount: u.farms.length,
-        municipality: firstFarm?.municipality ?? null,
+        // Staff: their jurisdiction. Farmers: where their first farm is.
+        municipality:
+          u.role === Role.FARMER ? firstFarm?.municipality ?? null : u.municipality,
         barangay: firstFarm?.barangay ?? null,
       };
     });

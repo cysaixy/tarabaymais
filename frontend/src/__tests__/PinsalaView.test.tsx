@@ -237,7 +237,7 @@ describe("PinsalaView Component", () => {
     expect(onVerify).toHaveBeenCalledWith("case-1");
   });
 
-  it("calls onActionCase when Markahan bilang Aksyon button is clicked", () => {
+  it("blocks Aksyon on a new report until it is verified (server rule)", () => {
     const onAction = vi.fn();
     render(
       <PinsalaView
@@ -249,9 +249,49 @@ describe("PinsalaView Component", () => {
     );
 
     const approveBtn = screen.getByRole("button", { name: /Markahan ang kaso/i });
+    expect(approveBtn).toBeDisabled();
+    expect(screen.getByText(/I-verify muna sa bukid/i)).toBeInTheDocument();
+  });
+
+  it("calls onActionCase when Markahan bilang Aksyon is clicked on a verified case", () => {
+    const onAction = vi.fn();
+    const verified = mockDisasterReports.map((r, i) =>
+      i === 0 ? { ...r, status: "INSPECTED" as const } : r,
+    );
+    render(
+      <PinsalaView
+        disasterReports={verified}
+        onVerifyCase={vi.fn()}
+        onActionCase={onAction}
+        onApproveCase={vi.fn()}
+      />
+    );
+
+    const approveBtn = screen.getByRole("button", { name: /Markahan ang kaso/i });
     expect(approveBtn).not.toBeDisabled();
     fireEvent.click(approveBtn);
     expect(onAction).toHaveBeenCalledWith("case-1");
+  });
+
+  it("rejecting a claim requires a reason", () => {
+    const onReject = vi.fn();
+    render(
+      <PinsalaView
+        disasterReports={mockDisasterReports}
+        onVerifyCase={vi.fn()}
+        onRejectCase={onReject}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Tanggihan ang claim…/i }));
+    const confirm = screen.getByRole("button", { name: /Tanggihan ang Claim$/i });
+    expect(confirm).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(/Dahilan ng pagtanggi/i), {
+      target: { value: "Doble ang ulat" },
+    });
+    expect(confirm).not.toBeDisabled();
+    fireEvent.click(confirm);
+    expect(onReject).toHaveBeenCalledWith("case-1", "Doble ang ulat");
   });
 
   it("does not render Humingi ng Dokumento button", () => {
@@ -277,5 +317,24 @@ describe("PinsalaView Component", () => {
     expect(screen.getByLabelText("Naglo-load ang napiling kaso")).toBeInTheDocument();
     expect(screen.getByLabelText("Naglo-load ang buod ng apektadong taniman")).toBeInTheDocument();
     expect(screen.getByLabelText("Naglo-load ang datos ng barangay")).toBeInTheDocument();
+  });
+});
+
+describe("PinsalaView search", () => {
+  const search = () => screen.getByRole("searchbox", { name: "Maghanap ng kaso ng pinsala" });
+
+  it("filters cases and chip counts by barangay", () => {
+    render(<PinsalaView disasterReports={mockDisasterReports} onVerifyCase={vi.fn()} />);
+    fireEvent.change(search(), { target: { value: "leonarda" } });
+    expect(screen.getAllByRole("tab")[0]).toHaveTextContent("Lahat2");
+    expect(screen.getByText("2 kasong tugma")).toBeInTheDocument();
+  });
+
+  it("shows a clear button when nothing matches", () => {
+    render(<PinsalaView disasterReports={mockDisasterReports} onVerifyCase={vi.fn()} />);
+    fireEvent.change(search(), { target: { value: "walang ganito" } });
+    expect(screen.getByText("Walang tugma sa “walang ganito”.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Burahin ang hinahanap" }));
+    expect(screen.getAllByRole("tab")[0]).toHaveTextContent("Lahat5");
   });
 });

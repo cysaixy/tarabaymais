@@ -14,7 +14,12 @@ import {
   BookOpen,
 } from "lucide-react";
 import { BottomNav } from "../../components/BottomNav";
-import { sendRagChat } from "../../services/ai.service";
+import {
+  aiErrorMessage,
+  sendRagChat,
+  getChatHistory,
+  clearServerChatHistory,
+} from "../../services/ai.service";
 import { getOfflineQueue } from "../../services/sync.service";
 import { useFarmContext } from "../../hooks/useFarmContext";
 import { useFarmSelection } from "../../context/farmSelectionContext";
@@ -133,8 +138,45 @@ export const FarmerChatPage: React.FC = () => {
     if (hasRealMessages) saveChatThread(thread.key, thread.messages);
   }, [thread]);
 
+  // The server keeps the chat too (survives a new or reset phone). When it has
+  // more than this phone does, show the server copy. Offline: keep local copy.
+  useEffect(() => {
+    if (!navigator.onLine) return;
+    let cancelled = false;
+    const key = cropCycleId;
+    getChatHistory(key || undefined)
+      .then((serverMessages) => {
+        if (cancelled || serverMessages.length === 0) return;
+        setThread((prev) => {
+          if (prev.key !== key) return prev;
+          const localReal = prev.messages.filter((m) => m.id !== "msg-initial").length;
+          if (serverMessages.length <= localReal) return prev;
+          return {
+            key,
+            messages: serverMessages.map((m) => ({
+              id: m.id,
+              role: m.role,
+              text: m.content,
+              timestamp: new Date(m.createdAt).toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+              }),
+              ...(m.sources ? { sources: m.sources } : {}),
+            })),
+          };
+        });
+      })
+      .catch(() => {
+        /* offline or older backend: local history is still shown */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [cropCycleId]);
+
   const handleNewConversation = () => {
     clearChatThread(cropCycleId);
+    void clearServerChatHistory(cropCycleId || undefined).catch(() => {});
     setThread({ key: cropCycleId, messages: [welcomeMessage()] });
     toast.info("Bagong usapan", {
       description: "Nabura ang nakaraang usapan.",
@@ -197,9 +239,7 @@ export const FarmerChatPage: React.FC = () => {
         (err instanceof ApiError && err.isNetworkError) || !navigator.onLine;
       const errorText = offline
         ? "Walang koneksyon sa internet ngayon, kaya hindi ko masagot ang tanong. Pakisubukan muli kapag may signal na."
-        : err instanceof ApiError
-          ? `Paumanhin, hindi ko makuha ang sagot ngayon (${err.message}). Pakisubukan muli.`
-          : "Paumanhin, may problema sa pagkuha ng sagot. Pakisubukan muli.";
+        : aiErrorMessage(err);
 
       const botMsg: ChatMessage = {
         id: `assistant-error-${Date.now()}`,

@@ -57,6 +57,7 @@ import {
 import type { WeatherData } from "../../services/weather.service";
 import { resolveMaisyState } from "../../lib/maisyMood";
 import {
+  aiErrorMessage,
   scanPlantHealth,
   sendRagChat,
   type ScanDiagnosisResult,
@@ -870,9 +871,11 @@ export const FarmerDashboardPage: React.FC = () => {
           ? `Natukoy: ${res.diseaseDetected}`
           : "Maayos ang kalusugan ng pananim.",
       });
-    } catch {
+    } catch (err) {
       toast.error("Hindi natapos ang pag-scan.", {
-        description: "Subukan muli o i-check ang koneksyon sa server.",
+        description: isOfflineError(err)
+          ? "Walang koneksyon. Subukan muli kapag may signal na."
+          : aiErrorMessage(err),
       });
     } finally {
       setScanLoading(false);
@@ -923,9 +926,11 @@ export const FarmerDashboardPage: React.FC = () => {
           sources: res.sources,
         },
       ]);
-    } catch {
+    } catch (err) {
       toast.error("Hindi natanggap ang sagot.", {
-        description: "Subukan muli o i-check ang koneksyon.",
+        description: isOfflineError(err)
+          ? "Walang koneksyon. Subukan muli kapag may signal na."
+          : aiErrorMessage(err),
       });
     } finally {
       setChatLoading(false);

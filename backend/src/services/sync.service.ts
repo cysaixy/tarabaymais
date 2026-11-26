@@ -4,7 +4,8 @@ import {
   ActivityType,
   CaseStatus,
 } from "@prisma/client";
-import { FcmService } from "./fcm.service";
+import { NotificationService } from "./notification.service";
+import { recordCaseEvent } from "../lib/caseWorkflow";
 import prisma from "../config/prisma";
 import { invalidateAnalyticsCache } from "../controllers/analyticsController";
 import { invalidateOfficerAnalyticsCache } from "../controllers/officerAnalyticsController";
@@ -102,12 +103,21 @@ export class SyncService {
                 },
               });
 
-              await FcmService.sendToRole(
-                "TECHNICIAN",
-                "🚨 Offline Alert Escalation",
-                `New ${observation.severity} observation synced: "${observation.title}"`,
-                { caseId: expertRequest.id, observationId: observation.id },
-              );
+              await recordCaseEvent({
+                caseType: "EXPERT_REQUEST",
+                caseId: expertRequest.id,
+                actorId: userId,
+                action: "CREATED",
+                toStatus: CaseStatus.SUBMITTED,
+                note: `Auto-escalated from offline sync (${observation.severity})`,
+              });
+
+              await NotificationService.notifyTechniciansForCropCycle(cropCycleId, {
+                type: "EXPERT_DISPATCH",
+                title: "🚨 Offline Alert Escalation",
+                body: `New ${observation.severity} observation synced: "${observation.title}"`,
+                data: { caseId: expertRequest.id, observationId: observation.id },
+              });
             }
 
             await invalidateAnalyticsCache();
