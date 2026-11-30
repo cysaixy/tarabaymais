@@ -144,7 +144,7 @@ export const StageStrip: React.FC<StageStripProps> = ({
           Taniman ayon sa Yugto
         </h2>
         <span className="text-[15px] font-extrabold text-slate-900 leading-none">
-          {totalHa} ha
+          {totalHa} ektarya
         </span>
       </div>
 
@@ -182,7 +182,7 @@ export const StageStrip: React.FC<StageStripProps> = ({
                     {config.number} · {config.label}
                   </p>
                   <span className="text-[11px] font-bold text-[#4b5563] leading-none">
-                    — ha
+                    — ektarya
                   </span>
                 </div>
               );
@@ -223,7 +223,7 @@ export const StageStrip: React.FC<StageStripProps> = ({
                     style={{ color: config.textColor }}
                     aria-hidden="true"
                   >
-                    ha
+                    ektarya
                   </span>
                 </div>
 

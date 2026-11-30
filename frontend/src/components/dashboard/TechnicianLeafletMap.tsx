@@ -350,7 +350,7 @@ export const TechnicianLeafletMap: React.FC<TechnicianLeafletMapProps> = ({
               <Tooltip direction="top" offset={[0, -6]}>
                 <div className="text-xs">
                   <p className="font-bold text-slate-900">{f.name}</p>
-                  <p className="text-slate-600">{f.hectares} ha · {f.barangay}, {f.municipality}</p>
+                  <p className="text-slate-600">{f.hectares} ektarya · {f.barangay}, {f.municipality}</p>
                   {isCritical && (
                     <p className="text-red-600 font-bold text-[10px] flex items-center gap-1">
                       <span className="w-1.5 h-1.5 rounded-full bg-red-600 inline-block shrink-0" />
@@ -384,7 +384,7 @@ export const TechnicianLeafletMap: React.FC<TechnicianLeafletMapProps> = ({
                     )}
                   </div>
                   <div className="space-y-0.5 text-slate-700">
-                    <p><span className="font-semibold">Sukat:</span> {f.hectares} ha</p>
+                    <p><span className="font-semibold">Sukat:</span> {f.hectares} ektarya</p>
                     <p><span className="font-semibold">Yugto:</span> {f.growthStage || "Maisan"}</p>
                     <p>
                       <span className="font-semibold">Kalagayan:</span>{" "}

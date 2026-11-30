@@ -235,7 +235,7 @@ function FarmMarkerLayer({ farms }: { farms: FarmFeature[] }) {
         `<div style="min-width:200px">` +
           `<p style="font-weight:700;font-size:14px">${f.properties.name}</p>` +
           `<p style="font-size:12px;color:#64748b">${f.properties.barangay}, ${f.properties.municipality}</p>` +
-          `<p style="font-size:12px;font-weight:700;margin-top:4px">${f.properties.hectares} ha</p>` +
+          `<p style="font-size:12px;font-weight:700;margin-top:4px">${f.properties.hectares} ektarya</p>` +
           `<p style="font-size:12px">Yugto: ${f.properties.growthStage ?? "—"}</p>` +
           `<p style="font-size:12px">Kondisyon: <span style="font-weight:700;text-transform:capitalize;color:${HEALTH_COLORS[health]}">${health}</span></p>` +
           (open > 0

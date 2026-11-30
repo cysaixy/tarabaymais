@@ -201,7 +201,7 @@ export const PanahonNgMaisCard: React.FC<PanahonNgMaisCardProps> = ({
           Panahon ng Mais
         </h2>
         <div className="text-[13px] text-[#4b5563]">
-          <strong className="font-extrabold text-slate-900">{totalHa} ha</strong> kabuuan
+          <strong className="font-extrabold text-slate-900">{totalHa} ektarya</strong> kabuuan
         </div>
       </div>
 
@@ -253,7 +253,7 @@ export const PanahonNgMaisCard: React.FC<PanahonNgMaisCardProps> = ({
                       {config.number} · {config.label}
                     </p>
                     <p className="text-[12px] font-bold text-[#4b5563] leading-none">
-                      — ha
+                      — ektarya
                     </p>
                   </div>
                 );
@@ -296,7 +296,7 @@ export const PanahonNgMaisCard: React.FC<PanahonNgMaisCardProps> = ({
                       style={{ color: config.textColor }}
                       aria-hidden="true"
                     >
-                      ha
+                      ektarya
                     </span>
                   </div>
 

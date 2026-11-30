@@ -18,6 +18,9 @@ import {
   Sprout,
   Image as ImageIcon,
   RotateCcw,
+  BookOpen,
+  Info,
+  UserCheck,
 } from "lucide-react";
 import {
   scanPlantHealth,
@@ -33,6 +36,54 @@ import { useFarmContext } from "../../hooks/useFarmContext";
 import { useFarmSelection } from "../../context/farmSelectionContext";
 import { ApiError } from "../../lib/api";
 import { FarmCycleSelector } from "../../components/FarmCycleSelector";
+
+const SEVERITY_LABEL: Record<string, string> = {
+  LOW: "Mababang Pinsala",
+  MEDIUM: "Katamtamang Pinsala",
+  HIGH: "Malubhang Pinsala",
+  CRITICAL: "Napakalubhang Pinsala",
+};
+
+const CONFIDENCE_INFO: Record<
+  "HIGH" | "MEDIUM" | "LOW",
+  { dot: string; box: string; title: string; hint: string }
+> = {
+  HIGH: {
+    dot: "bg-emerald-500",
+    box: "bg-emerald-50 border-emerald-200 text-emerald-900",
+    title: "Mataas ang kumpiyansa ng AI",
+    hint: "Malinaw ang litrato at tugma ang mga sintomas.",
+  },
+  MEDIUM: {
+    dot: "bg-amber-500",
+    box: "bg-amber-50 border-amber-200 text-amber-900",
+    title: "Katamtaman ang kumpiyansa ng AI",
+    hint: "Mainam na ipasuri sa technician bago gumawa ng malaking hakbang.",
+  },
+  LOW: {
+    dot: "bg-rose-500",
+    box: "bg-rose-50 border-rose-200 text-rose-900",
+    title: "Mababa ang kumpiyansa ng AI",
+    hint: "Hindi sigurado ang AI. Kumuha ng mas malapit at malinaw na litrato, o ipasuri sa technician.",
+  },
+};
+
+/** How sure the AI is, in plain words (no percentages). */
+const ConfidenceBadge: React.FC<{ level: "HIGH" | "MEDIUM" | "LOW" | null }> = ({
+  level,
+}) => {
+  if (!level) return null;
+  const info = CONFIDENCE_INFO[level];
+  return (
+    <div className={`rounded-2xl border p-3 ${info.box}`}>
+      <p className="text-xs font-black flex items-center gap-2">
+        <span className={`h-2.5 w-2.5 rounded-full ${info.dot}`} aria-hidden="true" />
+        {info.title}
+      </p>
+      <p className="text-[11px] leading-snug mt-0.5 pl-[18px]">{info.hint}</p>
+    </div>
+  );
+};
 
 export const FarmerScannerPage: React.FC = () => {
   const navigate = useNavigate();
@@ -142,7 +193,7 @@ export const FarmerScannerPage: React.FC = () => {
    * attaching the original photo and the AI diagnosis JSON. Honest errors only:
    * a 4xx/5xx surfaces the backend message; nothing is fabricated.
    */
-  const handleLogObservation = async () => {
+  const handleLogObservation = async (askTechnician = false) => {
     if (!diagnosis) return;
     const cropCycleId = selectedCycle?.id ?? "";
     if (!cropCycleId) {
@@ -154,7 +205,17 @@ export const FarmerScannerPage: React.FC = () => {
 
     setLogging(true);
     try {
-      const title = diagnosis.diseaseDetected || "Resulta ng AI Scan";
+      const baseTitle =
+        diagnosis.diseaseNameFil || diagnosis.diseaseDetected || "Resulta ng AI Scan";
+      // Same tag the Konsultasyon view reads as "farmer asked for a technician".
+      const title = askTechnician
+        ? `[Hinihinging Tulong sa LGU Technician] ${baseTitle}`
+        : baseTitle;
+      // The server sends HIGH/CRITICAL observations to the technician queue.
+      const severity =
+        askTechnician && diagnosis.severity !== "CRITICAL"
+          ? "HIGH"
+          : diagnosis.severity || "LOW";
       const description = [
         diagnosis.description,
         diagnosis.recommendedAction
@@ -167,16 +228,19 @@ export const FarmerScannerPage: React.FC = () => {
         cropCycleId,
         title,
         description: description || "Resulta ng AI Plant Scan.",
-        severity: diagnosis.severity || "LOW",
+        severity,
         image: imageFile,
         aiDiagnosis: diagnosis as unknown as Record<string, unknown>,
       });
 
       if (res.autoEscalatedCase) {
-        toast.warning("Mataas ang Pinsala (Auto-Escalated)", {
-          description:
-            "Awtomatikong naipasa ang kaso sa LGU Agricultural Technician.",
-        });
+        toast.success(
+          askTechnician ? "Naipasa sa Technician" : "Mataas ang Pinsala: Naipasa sa Technician",
+          {
+            description:
+              "Makikita mo ang sagot ng technician sa Kasaysayan at sa Humingi ng Tulong.",
+          },
+        );
       } else {
         toast.success("Na-log bilang Obserbasyon!", {
           description: "Nai-save ang resulta ng scan sa record ng pananim.",
@@ -398,12 +462,20 @@ export const FarmerScannerPage: React.FC = () => {
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700">
                       <Sparkles className="w-4 h-4 text-emerald-600" />
-                      <span>Gemini Vision AI Diagnosis</span>
+                      <span>Resulta ng Pagsusuri ng AI</span>
                     </div>
                     <h3 className="text-base sm:text-lg font-black text-slate-900 leading-tight">
-                      {diagnosis.diseaseDetected ||
-                        "Malusog na Mais (Healthy Corn)"}
+                      {diagnosis.diseaseNameFil ||
+                        diagnosis.diseaseDetected ||
+                        "Malusog na Mais"}
                     </h3>
+                    {diagnosis.diseaseNameFil &&
+                    diagnosis.diseaseDetected &&
+                    diagnosis.diseaseNameFil !== diagnosis.diseaseDetected ? (
+                      <p className="text-[11px] font-semibold text-slate-500">
+                        ({diagnosis.diseaseDetected})
+                      </p>
+                    ) : null}
                   </div>
 
                   <span
@@ -416,9 +488,11 @@ export const FarmerScannerPage: React.FC = () => {
                           : "bg-emerald-100 text-emerald-800 border border-emerald-300"
                     }`}
                   >
-                    {diagnosis.severity || "LOW"} SEVERITY
+                    {SEVERITY_LABEL[diagnosis.severity || "LOW"]}
                   </span>
                 </div>
+
+                <ConfidenceBadge level={diagnosis.confidenceLevel ?? null} />
 
                 {/* Explanation & Symptoms */}
                 {diagnosis.description && (
@@ -429,16 +503,80 @@ export const FarmerScannerPage: React.FC = () => {
 
                 {/* Recommended Action */}
                 {diagnosis.recommendedAction && (
-                  <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-3.5 space-y-1">
+                  <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-3.5 space-y-2">
                     <p className="text-xs font-black text-emerald-950 flex items-center gap-1.5">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                      <span>Inirerekomendang Aksyon (DA Region II Guide):</span>
+                      <span>
+                        {diagnosis.grounded
+                          ? "Inirerekomendang Gawin (batay sa gabay ng DA):"
+                          : "Inirerekomendang Gawin (pangkalahatang payo ng AI):"}
+                      </span>
                     </p>
-                    <p className="text-xs text-emerald-900 font-medium leading-relaxed pl-1">
+                    <p className="text-sm text-emerald-900 font-medium leading-relaxed pl-1 whitespace-pre-line">
                       {diagnosis.recommendedAction}
                     </p>
+
+                    {/* References: only real knowledge-base matches are listed. */}
+                    <div className="border-t border-emerald-200/70 pt-2">
+                      {diagnosis.sources && diagnosis.sources.length > 0 ? (
+                        <>
+                          <p className="text-[11px] font-black text-emerald-900 flex items-center gap-1">
+                            <BookOpen className="w-3.5 h-3.5" /> Pinagbatayan:
+                          </p>
+                          <ul className="mt-1 space-y-0.5">
+                            {diagnosis.sources.map((s) => (
+                              <li
+                                key={`${s.title}|${s.source}`}
+                                className="text-[11px] text-emerald-900 leading-snug"
+                              >
+                                • {s.title}
+                                {s.source ? (
+                                  <span className="text-emerald-700"> ({s.source})</span>
+                                ) : null}
+                              </li>
+                            ))}
+                          </ul>
+                        </>
+                      ) : (
+                        <p className="text-[11px] text-slate-600 leading-snug">
+                          Walang nahanap na katugmang gabay ng DA, kaya pangkalahatang
+                          payo ito ng AI.
+                        </p>
+                      )}
+                    </div>
                   </div>
                 )}
+
+                {diagnosis.possibleLookalikes && diagnosis.possibleLookalikes.length > 0 ? (
+                  <p className="text-xs text-slate-600 leading-snug">
+                    <strong className="text-slate-800">Maaari ring:</strong>{" "}
+                    {diagnosis.possibleLookalikes.join(", ")}
+                  </p>
+                ) : null}
+
+                {/* Disclaimer + one tap to get an official answer */}
+                <div className="rounded-2xl border border-sky-200 bg-sky-50 p-3 space-y-2.5">
+                  <p className="text-xs text-sky-950 leading-snug flex gap-1.5">
+                    <Info className="w-4 h-4 shrink-0 text-sky-700" />
+                    <span>
+                      Gabay lamang ito ng AI at hindi kapalit ng pagsusuri ng technician.
+                    </span>
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void handleLogObservation(true)}
+                    disabled={logging || !selectedCycle}
+                    className="w-full min-h-12 rounded-2xl bg-sky-700 hover:bg-sky-800 text-white font-extrabold text-sm px-3 flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer disabled:opacity-50"
+                  >
+                    <UserCheck className="w-4 h-4" />
+                    <span>{logging ? "Ipinapasa…" : "Ipasuri sa Technician"}</span>
+                  </button>
+                  {!selectedCycle ? (
+                    <p className="text-[11px] text-sky-900">
+                      Pumili muna ng pananim sa ibaba para maipasa ang litrato.
+                    </p>
+                  ) : null}
+                </div>
 
                 {/* Farm + crop cycle selection for logging this result */}
                 <div className="pt-1">
@@ -448,7 +586,7 @@ export const FarmerScannerPage: React.FC = () => {
                 {/* Log as Observation (uses selected cycle + aiDiagnosis) */}
                 <button
                   type="button"
-                  onClick={handleLogObservation}
+                  onClick={() => void handleLogObservation(false)}
                   disabled={logging || !selectedCycle}
                   className="w-full rounded-2xl bg-purple-600 hover:bg-purple-700 text-white font-extrabold text-sm py-3.5 px-3 shadow-md flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer text-center disabled:opacity-50"
                 >

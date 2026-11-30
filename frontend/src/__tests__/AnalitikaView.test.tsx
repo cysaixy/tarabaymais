@@ -67,7 +67,8 @@ describe("AnalitikaView", () => {
     expect(screen.getByText("Rehistradong Sakahan")).toBeInTheDocument();
     expect(screen.getByText("Aktibong Taniman")).toBeInTheDocument();
     expect(screen.getByText("Bukas na Kaso")).toBeInTheDocument();
-    expect(screen.getByText("Karaniwang Oras ng Tugon")).toBeInTheDocument();
+    // Hidden until response time uses real first-response data.
+    expect(screen.queryByText("Karaniwang Oras ng Tugon")).not.toBeInTheDocument();
   });
 
   it("renders the hero chart with date labels on X axis", () => {
@@ -79,11 +80,9 @@ describe("AnalitikaView", () => {
     expect(screen.getByText("Okt 28")).toBeInTheDocument();
   });
 
-  it("renders response time panel with weekly labels", () => {
+  it("hides the response time panel for now", () => {
     render(<AnalitikaView {...mockProps} />);
-    expect(screen.getByText("Oras ng Tugon · Bawat Linggo")).toBeInTheDocument();
-    expect(screen.getByText("L1")).toBeInTheDocument();
-    expect(screen.getByText("L4")).toBeInTheDocument();
+    expect(screen.queryByText("Oras ng Tugon · Bawat Linggo")).not.toBeInTheDocument();
   });
 
   it("renders status panel with legend items", () => {

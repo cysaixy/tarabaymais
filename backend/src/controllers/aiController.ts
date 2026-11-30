@@ -8,6 +8,7 @@ import { invalidateAnalyticsCache } from "./analyticsController";
 import { computeScanVerdict } from "../lib/scanVerdict";
 import { AiUnavailableError, generateWithFallback } from "../lib/gemini";
 import { assertScanQuota } from "../lib/aiQuota";
+import { confidenceLevel, groundScanAdvice } from "../lib/scanGrounding";
 import { farmScope } from "../lib/jurisdiction";
 import { z } from "zod";
 
@@ -113,14 +114,24 @@ You are an expert agricultural botanist specializing in corn (maize) crops in th
 Analyze this image of a corn leaf or plant and provide a diagnosis in strict raw JSON format
 (no markdown code blocks, no trailing text).
 
+Rules:
+- "diseaseDetected": the common English name (e.g. "Fall Armyworm", "Corn Leaf Blight") or "None".
+- "diseaseNameFil": the name farmers use in Filipino/Tagalog, or the English name if there is none.
+- "description" and "recommendedAction": simple Filipino/Tagalog for an older farmer, no jargon.
+- "confidence": your honest probability (0 to 1). Use a low value if the photo is blurry, far, or unclear.
+- "possibleLookalikes": up to 2 other problems that look similar (English names), or [].
+- Never name a pesticide product or give a dose. If chemicals may be needed, say to consult a technician first.
+
 Expected JSON structure:
 {
   "isCornPlant": true,
   "diseaseDetected": "Disease or Pest Name or None",
+  "diseaseNameFil": "Pangalan sa Filipino",
   "confidence": 0.95,
   "severity": "LOW" | "MEDIUM" | "HIGH" | "CRITICAL",
-  "description": "Brief 2-sentence explanation of visible symptoms.",
-  "recommendedAction": "Immediate steps the farmer should take."
+  "description": "Maikling paliwanag ng nakikitang sintomas (2 pangungusap).",
+  "recommendedAction": "Mga agarang hakbang na hindi kemikal.",
+  "possibleLookalikes": ["Other Name"]
 }
 `.trim();
 
@@ -179,6 +190,23 @@ export const scanCropHealth = asyncHandler(
       description?: string;
       recommendedAction?: string;
       isCornPlant?: boolean;
+      diseaseNameFil?: string;
+      possibleLookalikes?: unknown;
+    };
+
+    // Base the advice on the DA knowledge base when it has a match, and keep
+    // chemical prescriptions out of farmer-facing text.
+    const advice = await groundScanAdvice(d);
+    const enriched = {
+      ...d,
+      recommendedAction: advice.recommendedAction,
+      aiRecommendedAction: d.recommendedAction ?? null,
+      grounded: advice.grounded,
+      sources: advice.sources,
+      confidenceLevel: confidenceLevel(d.confidence),
+      possibleLookalikes: Array.isArray(d.possibleLookalikes)
+        ? d.possibleLookalikes.filter((x): x is string => typeof x === "string").slice(0, 2)
+        : [],
     };
 
     // Persist every scan in PlantScan so the officer dashboard can use it.
@@ -193,7 +221,7 @@ export const scanCropHealth = asyncHandler(
       data: {
         farmerId: req.user!.id,
         cropCycleId: null,
-        rawResult: diagnosis as Prisma.InputJsonValue,
+        rawResult: enriched as Prisma.InputJsonValue,
         diagnosis: d.diseaseDetected ?? null,
         confidence: d.confidence != null ? d.confidence : null,
         severity: severityVal,
@@ -205,7 +233,7 @@ export const scanCropHealth = asyncHandler(
 
     return sendSuccess(res, 200, {
       data: {
-        diagnosis: d,
+        diagnosis: enriched,
         scanId: scan.id,
       },
     });

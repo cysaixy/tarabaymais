@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { notifyAnswerReady } from "../../lib/answerReadyNotice";
 import { toast } from "sonner";
 import {
   ChevronLeft,
@@ -232,6 +233,17 @@ export const FarmerChatPage: React.FC = () => {
         farmContextUsed: response.farmContextUsed,
       };
       appendToSendThread(botMsg);
+      void notifyAnswerReady({
+        answer: response.answer,
+        fallback: response.fallback ?? false,
+        onView: () => {
+          navigate("/farmer/chat");
+          setTimeout(
+            () => messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }),
+            150,
+          );
+        },
+      });
     } catch (err) {
       // No fabricated answers. Surface an honest error bubble (no citations)
       // and let the farmer retry. Distinguish offline from a server error.

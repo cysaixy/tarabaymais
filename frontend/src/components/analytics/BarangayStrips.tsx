@@ -134,7 +134,7 @@ export const BarangayStrips: React.FC<BarangayStripsProps> = ({
                     {item.name}
                   </h3>
                   <p className="text-[13px] font-medium text-[#4b5563] mt-0.5 truncate">
-                    {item.farmCount} sakahan · {item.hectares} ha
+                    {item.farmCount} sakahan · {item.hectares} ektarya
                   </p>
                 </div>
               </div>

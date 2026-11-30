@@ -65,14 +65,18 @@ describe("KpiOverview component", () => {
     expect(screen.getByText(/Aktibong Taniman ng Mais/i)).toBeInTheDocument();
   });
 
-  it("renders response time card with clock and delta", () => {
-    render(<KpiOverview {...defaultProps} />);
+  it("shows waiting reports instead of the old response-time card", () => {
+    render(<KpiOverview {...defaultProps} waitingCases={3} />);
+    expect(screen.getByText("Naghihintay ng Sagot")).toBeInTheDocument();
     expect(
-      screen.getByLabelText("68.00 oras na karaniwang tugon")
+      screen.getByLabelText("3 bagong ulat na naghihintay ng sagot")
     ).toBeInTheDocument();
-    expect(screen.getByText("Oras ng Tugon")).toBeInTheDocument();
-    expect(screen.getByText("oras")).toBeInTheDocument();
-    expect(screen.getByText(/27.4/)).toBeInTheDocument();
+    expect(screen.queryByText("Oras ng Tugon")).not.toBeInTheDocument();
+  });
+
+  it("says all new reports are answered when none are waiting", () => {
+    render(<KpiOverview {...defaultProps} waitingCases={0} />);
+    expect(screen.getByText(/Nasagot na ang lahat/)).toBeInTheDocument();
   });
 
   it("renders damage reports with vertical bars", () => {

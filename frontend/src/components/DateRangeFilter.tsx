@@ -28,7 +28,7 @@ const PRESETS: {
   },
   {
     value: "season",
-    label: "Itong Season",
+    label: "Ngayong Taniman",
     description: "Mula sa planting date ng napiling pananim",
   },
   { value: "all", label: "Lahat ng Panahon", description: "Buong kasaysayan" },

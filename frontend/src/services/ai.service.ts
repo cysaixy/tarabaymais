@@ -11,6 +11,14 @@ export interface ScanDiagnosisResult {
   symptoms?: string[];
   recommendations?: string[];
   rawText?: string;
+  /** Name farmers use in Filipino. */
+  diseaseNameFil?: string;
+  /** true when the advice came from the DA knowledge base. */
+  grounded?: boolean;
+  /** Knowledge-base documents the advice is based on. */
+  sources?: { title: string; source: string }[];
+  confidenceLevel?: "HIGH" | "MEDIUM" | "LOW";
+  possibleLookalikes?: string[];
 }
 
 export interface RagChatSource {

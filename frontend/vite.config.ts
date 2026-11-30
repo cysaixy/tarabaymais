@@ -65,6 +65,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Opens the chat when the farmer taps the "May sagot na si Maisy" notification.
+        importScripts: ["sw-notification-click.js"],
         runtimeCaching: [
           {
             // Authentication responses must never be shared through the

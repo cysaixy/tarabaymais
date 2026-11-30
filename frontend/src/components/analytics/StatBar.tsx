@@ -8,6 +8,8 @@ export interface StatBarProps {
   avgResponseHours: number;
   responseDelta?: { value: number; percent: number };
   isLoading?: boolean;
+  /** Off for now: the current number is not a real response time. */
+  showResponseTime?: boolean;
 }
 
 export const StatBarSkeleton: React.FC = () => (
@@ -36,6 +38,7 @@ export const StatBar: React.FC<StatBarProps> = ({
   avgResponseHours,
   responseDelta,
   isLoading = false,
+  showResponseTime = false,
 }) => {
   if (isLoading) return <StatBarSkeleton />;
 
@@ -72,7 +75,7 @@ export const StatBar: React.FC<StatBarProps> = ({
             {activeHectares}
           </span>
           <span className="text-[16px] font-extrabold text-[#1d4ed8] ml-1 leading-none">
-            ha
+            ektarya
           </span>
         </div>
         <span className="text-[13px] font-bold text-[#4b5563] uppercase tracking-wide truncate">
@@ -101,13 +104,13 @@ export const StatBar: React.FC<StatBarProps> = ({
         </span>
       </div>
 
-      {/* Divider 3 */}
+      {/* 4. KARANIWANG ORAS NG TUGON: hidden until real response times are wired in */}
+      {showResponseTime ? (
+      <>
       <div
         className="hidden md:block w-px h-8 bg-[#dde3d8] mx-4 shrink-0"
         aria-hidden="true"
       />
-
-      {/* 4. KARANIWANG ORAS NG TUGON */}
       <div className="flex-1 flex items-baseline gap-2 min-w-0">
         <div className="flex items-baseline shrink-0">
           <span
@@ -136,6 +139,8 @@ export const StatBar: React.FC<StatBarProps> = ({
           Karaniwang Oras ng Tugon
         </span>
       </div>
+      </>
+      ) : null}
     </div>
   );
 };

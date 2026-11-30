@@ -102,10 +102,22 @@ function formatHa(value: number): string {
   return value.toLocaleString(undefined, { maximumFractionDigits: 1 });
 }
 
+/** How long a case has waited, in plain Filipino (from its real submit time). */
+function waitingLabel(createdAt: string | undefined, now = Date.now()): string {
+  const t = createdAt ? new Date(createdAt).getTime() : NaN;
+  if (Number.isNaN(t)) return "Hindi alam kung kailan ipinadala";
+  const minutes = Math.max(0, Math.floor((now - t) / 60_000));
+  if (minutes < 60) return "Naghihintay nang wala pang isang oras";
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `Naghihintay nang ${hours} ${hours === 1 ? "oras" : "na oras"}`;
+  const days = Math.floor(hours / 24);
+  return `Naghihintay nang ${days} ${days === 1 ? "araw" : "na araw"}`;
+}
+
 const DATE_RANGE_OPTIONS = [
   { key: "7d", label: "7 araw" },
   { key: "30d", label: "30 araw" },
-  { key: "season", label: "Season" },
+  { key: "season", label: "Buong Taniman" },
 ] as const;
 
 export const TechnicianDashboardPage: React.FC = () => {
@@ -1153,7 +1165,7 @@ export const TechnicianDashboardPage: React.FC = () => {
           <div className="flex items-center gap-2 shrink-0">
             {/* Barangay filter */}
             <div className="hidden sm:flex items-center gap-1.5 text-xs font-semibold text-slate-500">
-              <span>FILTER</span>
+              <span>LUGAR</span>
             </div>
             <label className="hidden sm:flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
               <span className="sr-only">Piliin ang rehistradong barangay</span>
@@ -1274,20 +1286,15 @@ export const TechnicianDashboardPage: React.FC = () => {
               <KpiOverview
                 activeHectares={
                   typeof dynamicStages.totalActive === "string"
-                    ? parseFloat(dynamicStages.totalActive) || 15
-                    : Number(dynamicStages.totalActive) || 15
+                    ? parseFloat(dynamicStages.totalActive) || 0
+                    : Number(dynamicStages.totalActive) || 0
                 }
                 farmCount={registeredFarmCount}
                 farmsDelta={{ value: 0, percent: 0 }}
-                avgResponseHours={
-                  analyticsSummary
-                    ? analyticsSummary.disasterMetrics.averageDamagePercentage >
-                      0
-                      ? analyticsSummary.disasterMetrics.averageDamagePercentage
-                      : 68.0
-                    : 68.0
+                waitingCases={
+                  disasterReports.filter((r) => r.status === "SUBMITTED").length +
+                  expertCases.filter((c) => c.status === "SUBMITTED").length
                 }
-                responseDelta={{ value: 27.4, percent: 100 }}
                 damageReports={
                   analyticsSummary?.disasterMetrics.totalReports ??
                   disasterReports.length
@@ -1330,15 +1337,16 @@ export const TechnicianDashboardPage: React.FC = () => {
                   ) : (
                     <ul className="divide-y divide-slate-100 max-h-105 overflow-y-auto">
                       {urgentCases.map((item) => {
+                        // "Bago" = nobody has opened it yet (not a severity).
                         const isCritical = item.status === "SUBMITTED";
                         const statusLabel =
                           item.status === "SUBMITTED"
-                            ? "Kritikal"
+                            ? "Bago"
                             : item.status === "UNDER_REVIEW"
                               ? "Sinusuri"
                               : item.status === "INSPECTED"
-                                ? "Naiimbestigahan"
-                                : "Naimpeksyon";
+                                ? "Nainspeksyon na"
+                                : "May aksyon na";
 
                         return (
                           <li
@@ -1358,8 +1366,8 @@ export const TechnicianDashboardPage: React.FC = () => {
                               </span>
                               <span className="rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-bold text-blue-700">
                                 {item.type === "PINSALA"
-                                  ? "Pinsala"
-                                  : "Sinusuri"}
+                                  ? "Ulat ng Pinsala"
+                                  : "Konsultasyon"}
                               </span>
                             </div>
                             {/* Barangay */}
@@ -1373,11 +1381,8 @@ export const TechnicianDashboardPage: React.FC = () => {
                             </p>
                             {/* Footer row */}
                             <div className="flex items-center justify-between">
-                              <p className="text-[11px] text-slate-400">
-                                naghihintay ng{" "}
-                                {Number(item.waitingHa) > 0
-                                  ? `${formatHa((Number(item.waitingHa) / 100) * 2.5)} oras`
-                                  : "0 oras"}
+                              <p className="text-[11px] text-slate-500">
+                                {waitingLabel(item.createdAt)}
                               </p>
                               <button
                                 type="button"
@@ -1467,11 +1472,11 @@ export const TechnicianDashboardPage: React.FC = () => {
                       </div>
                       <div className="flex items-center gap-1.5">
                         <span className="h-2.5 w-2.5 rounded-full bg-[#F97316]" />
-                        <span>Sinusuri ang Ulat (Orange)</span>
+                        <span>Sinusuri ang Ulat</span>
                       </div>
                       <div className="flex items-center gap-1.5">
                         <span className="h-2.5 w-2.5 rounded-full bg-[#DC2626]" />
-                        <span>Kritikal (Automatic Pula)</span>
+                        <span>Malubhang Pinsala</span>
                       </div>
                     </div>
                   </div>
@@ -1494,8 +1499,8 @@ export const TechnicianDashboardPage: React.FC = () => {
                       <h3 className="text-sm font-extrabold text-slate-900">
                         Distribusyon ng Yugto ng Taniman
                       </h3>
-                      <p className="text-[11px] text-slate-400">
-                        Ayon sa ARAW (Days After Planting)
+                      <p className="text-[11px] text-slate-500">
+                        Ayon sa bilang ng araw mula nang itanim
                       </p>
                     </div>
                     <StageDonut stages={cropStagesData} />
@@ -1505,11 +1510,10 @@ export const TechnicianDashboardPage: React.FC = () => {
                   <div className="rounded-2xl bg-white border border-slate-200 shadow-2xs p-4">
                     <div className="mb-2">
                       <h3 className="text-sm font-extrabold text-slate-900">
-                        Trend ng Pagsusuri ng AI
+                        Takbo ng mga Pagsusuri ng AI
                       </h3>
-                      <p className="text-[11px] text-slate-400">
-                        Malusog vs May Pinsala (lingguhang bilang sa napiling
-                        panahon)
+                      <p className="text-[11px] text-slate-500">
+                        Bilang ng malusog at may pinsala bawat linggo
                       </p>
                     </div>
                     <ScanTrendsChart data={scanTrends} />
@@ -1521,8 +1525,8 @@ export const TechnicianDashboardPage: React.FC = () => {
                       <h3 className="text-sm font-extrabold text-slate-900">
                         Mga Pinsala o Sakit sa Pananim
                       </h3>
-                      <p className="text-[11px] text-slate-400">
-                        Top 8 ayon sa bilang ng kaso
+                      <p className="text-[11px] text-slate-500">
+                        Ang walong pinakamadalas, ayon sa bilang ng kaso
                       </p>
                     </div>
                     <TopIssuesChart data={topIssues} />
@@ -1579,7 +1583,7 @@ export const TechnicianDashboardPage: React.FC = () => {
                   ? "7 araw"
                   : dateRange === "30d"
                     ? "30 araw"
-                    : "Season"
+                    : "Buong Taniman"
               }
               isLoading={pipelineLoading}
               error={null}
@@ -1762,7 +1766,7 @@ export const TechnicianDashboardPage: React.FC = () => {
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                  Sukat ng Taniman na Apektado (ha)
+                  Sukat ng Taniman na Apektado (ektarya)
                 </label>
                 <input
                   type="number"

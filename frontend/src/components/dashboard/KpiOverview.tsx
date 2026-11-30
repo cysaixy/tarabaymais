@@ -14,10 +14,15 @@ export interface KpiOverviewProps {
   farmCount: number;
   /** Delta for registered farms or active parcels */
   farmsDelta?: DeltaData;
-  /** Average response time in hours (e.g. 68.0) */
-  avgResponseHours: number;
-  /** Delta for response time (e.g. +27.4, 100%) */
+  /**
+   * @deprecated The response-time card is hidden until real response times
+   * are wired in; kept so existing callers still compile.
+   */
+  avgResponseHours?: number;
+  /** @deprecated See avgResponseHours. */
   responseDelta?: DeltaData;
+  /** New reports (status SUBMITTED) that no technician has opened yet. */
+  waitingCases?: number;
   /** Count of damage / disaster reports (e.g. 5) */
   damageReports: number;
   /** Number of open / pending consultations (e.g. 0) */
@@ -65,7 +70,7 @@ export function getPeriodHeading(period: PeriodType = "30d"): string {
     case "7d":
       return "Buod ng Nakaraang 7 Araw";
     case "season":
-      return "Buod ng Kasalukuyang Season";
+      return "Buod ng Kasalukuyang Taniman";
     case "30d":
     default:
       return "Buod ng Nakaraang 30 Araw";
@@ -363,8 +368,7 @@ export const KpiOverview: React.FC<KpiOverviewProps> = ({
   activeHectares,
   farmCount,
   farmsDelta,
-  avgResponseHours,
-  responseDelta,
+  waitingCases = 0,
   damageReports,
   openConsultations,
   period = "30d",
@@ -374,15 +378,12 @@ export const KpiOverview: React.FC<KpiOverviewProps> = ({
   className = "",
   showHeader = true,
   showPeriodToggle = false,
-  caption = "Mga numero mula sa kasalukuyang dashboard ninyo. Ang hugis ng bukid ay pang-dekorasyon lang.",
+  caption = "Ang mga numero ay mula sa mga ulat at sakahang nakatala sa sistema.",
 }) => {
   const periodLabel = getPeriodLabel(period);
   const headingText = getPeriodHeading(period);
 
   const formattedFarmsDelta = formatDelta(farmsDelta, periodLabel);
-  const formattedResponseDelta = formatDelta(responseDelta);
-
-  const hoursDisplay = formatHours(avgResponseHours);
 
   return (
     <section
@@ -404,7 +405,7 @@ export const KpiOverview: React.FC<KpiOverviewProps> = ({
               {(["7d", "30d", "season"] as const).map((p) => {
                 const isActive = period === p;
                 const buttonText =
-                  p === "7d" ? "7 araw" : p === "30d" ? "30 araw" : "Season";
+                  p === "7d" ? "7 araw" : p === "30d" ? "30 araw" : "Buong Taniman";
                 return (
                   <button
                     key={p}
@@ -547,34 +548,32 @@ export const KpiOverview: React.FC<KpiOverviewProps> = ({
           <article
             className="order-3 md:order-none md:col-start-1 md:row-start-2 lg:col-span-5 lg:col-start-8 lg:row-start-1 min-h-[144px] lg:min-h-0 bg-white border border-[#dde3d8] p-4 sm:p-5 rounded-tl-[24px] rounded-tr-[24px] rounded-br-[68px] rounded-bl-[24px] flex items-center justify-between shadow-2xs"
           >
+            {/* Replaces "Oras ng Tugon" for now: a count staff can act on. */}
             <div className="flex flex-col justify-between h-full py-0.5">
               <div>
                 <p className="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-slate-500">
-                  Oras ng Tugon
+                  Naghihintay ng Sagot
                 </p>
                 <div className="flex items-baseline mt-1.5">
                   <span
-                    className="text-3xl sm:text-[44px] font-black text-slate-900 leading-none tracking-tight"
-                    aria-label={`${hoursDisplay} oras na karaniwang tugon`}
+                    className={`text-3xl sm:text-[44px] font-black leading-none tracking-tight ${
+                      waitingCases > 0 ? "text-[#b45309]" : "text-slate-900"
+                    }`}
+                    aria-label={`${waitingCases} bagong ulat na naghihintay ng sagot`}
                   >
-                    {hoursDisplay}
+                    {waitingCases}
                   </span>
                   <span className="text-base sm:text-lg font-bold text-slate-500 ml-1.5 leading-none">
-                    oras
+                    {waitingCases === 1 ? "ulat" : "na ulat"}
                   </span>
                 </div>
               </div>
 
-              {/* Delta in orange (#b45309) with outline SVG arrow */}
-              <div className="mt-1 text-xs sm:text-[13px] font-bold text-[#b45309] flex items-center gap-1.5">
-                <DeltaTrendArrow
-                  type={formattedResponseDelta?.type ?? "up"}
-                  className="w-3.5 h-3.5 shrink-0 stroke-current"
-                />
-                <span>
-                  {formattedResponseDelta?.text ?? "+27.4 (100%)"}
-                </span>
-              </div>
+              <p className="mt-1 text-xs sm:text-[13px] font-semibold text-slate-600">
+                {waitingCases > 0
+                  ? "Mga bagong ulat na hindi pa nabubuksan ng technician."
+                  : "Nasagot na ang lahat ng bagong ulat."}
+              </p>
             </div>
 
             {/* Right side thin clock illustration */}

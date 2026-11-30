@@ -17,7 +17,7 @@ describe("PanahonNgMaisCard", () => {
   it("renders the header with total hectares", () => {
     render(<PanahonNgMaisCard stages={mockStages} />);
     expect(screen.getByText("Panahon ng Mais")).toBeInTheDocument();
-    expect(screen.getByText("15 ha")).toBeInTheDocument();
+    expect(screen.getByText("15 ektarya")).toBeInTheDocument();
     expect(screen.getByText(/kabuuan/)).toBeInTheDocument();
   });
 
@@ -33,11 +33,11 @@ describe("PanahonNgMaisCard", () => {
     expect(largestBlockValue.className).toContain("text-[52px]");
   });
 
-  it("renders empty blocks with '— ha'", () => {
+  it("renders empty blocks with '— ektarya'", () => {
     render(<PanahonNgMaisCard stages={mockStages} />);
     expect(screen.getByText("2 · PAGLAGO")).toBeInTheDocument();
     expect(screen.getByText("4 · PAG-ANI")).toBeInTheDocument();
-    const dashes = screen.getAllByText("— ha");
+    const dashes = screen.getAllByText("— ektarya");
     expect(dashes.length).toBe(2);
   });
 

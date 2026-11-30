@@ -1,6 +1,8 @@
 import React from "react";
 import { StatBar } from "./StatBar";
 import { DamageHeroChart, type DamageReportDatePoint } from "./DamageHeroChart";
+// Turn back on once response time uses firstResponseAt from the backend.
+const SHOW_RESPONSE_PANEL = false;
 import { ResponsePanel, type WeeklyResponsePoint } from "./ResponsePanel";
 import { StatusPanel, type CaseStatusItem } from "./StatusPanel";
 import { StageStrip } from "./StageStrip";
@@ -79,23 +81,22 @@ export const AnalitikaView: React.FC<AnalitikaViewProps> = ({
           isLoading={isLoading}
         />
 
-        {/* 2) ROW A: 12-Column Grid (Hero Damage Chart 1-8, Oras ng Tugon 9-12) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-8">
-            <DamageHeroChart
-              data={damageReportsByDate}
-              totalReports={damageReportTotal}
-              periodLabel={activePeriodLabel}
-              isLoading={isLoading}
-            />
-          </div>
-          <div className="lg:col-span-4">
+        {/* 2) ROW A: Damage chart. The "Oras ng Tugon" panel is hidden for now
+            because its number was not a real response time. */}
+        <div className="grid grid-cols-1 gap-4">
+          <DamageHeroChart
+            data={damageReportsByDate}
+            totalReports={damageReportTotal}
+            periodLabel={activePeriodLabel}
+            isLoading={isLoading}
+          />
+          {SHOW_RESPONSE_PANEL ? (
             <ResponsePanel
               data={responseByWeek}
               avgResponseHours={stats.avgResponseHours}
               isLoading={isLoading}
             />
-          </div>
+          ) : null}
         </div>
 
         {/* 3) ROW B: 12-Column Grid, align-items: start (Katayuan 1-4, Taniman ayon sa Yugto 5-12) */}
