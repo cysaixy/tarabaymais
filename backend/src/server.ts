@@ -16,10 +16,12 @@ import userRoutes from "./routes/user.routes";
 import syncRoutes from "./routes/sync.routes";
 import officerRoutes from "./routes/officerRoutes";
 import notificationRoutes from "./routes/notificationRoutes";
+import knowledgeRoutes from "./routes/knowledgeRoutes";
 
 import { errorMiddleware } from "./middlewares/error.middleware";
 import { closeCache } from "./lib/cache";
 import { startInactivitySweep } from "./lib/inactivity";
+import { knowledgeQueue } from "./lib/knowledge/processor";
 import { isAllowedOrigin } from "./lib/cors";
 
 // Migrations run once per deploy via `npm run db:migrate:deploy` (prestart /
@@ -87,6 +89,7 @@ app.use("/api/v1/case", generalRateLimiter, caseRoutes);
 app.use("/api/v1/analytics", generalRateLimiter, analyticsRoutes);
 app.use("/api/v1/officer", generalRateLimiter, officerRoutes);
 app.use("/api/v1/notifications", generalRateLimiter, notificationRoutes);
+app.use("/api/v1/admin/knowledge", generalRateLimiter, knowledgeRoutes);
 app.use("/api/v1/", generalRateLimiter, activityRoutes);
 app.use("/api/v1/register", generalRateLimiter, userRoutes);
 app.use("/api/v1/sync", generalRateLimiter, syncRoutes);
@@ -102,13 +105,19 @@ app.use(errorMiddleware);
 const server = app.listen(port, () => {
   console.info(`[Server] Running at http://localhost:${port}`);
   startInactivitySweep();
+  knowledgeQueue.start();
 });
 
 // ── Graceful shutdown ─────────────────────────────────────────────────────────
 async function shutdown(signal: string) {
   console.info(`[Server] ${signal} received, shutting down gracefully...`);
+  // Before server.close, which can wait on open connections until the forced exit.
+  const queueStopped = knowledgeQueue
+    .stop()
+    .catch((err: unknown) => console.error("[Server] Error stopping document queue:", err));
   server.close(async () => {
     console.info("[Server] HTTP server closed");
+    await queueStopped;
     try {
       await closeCache();
       console.info("[Server] Redis connection closed");

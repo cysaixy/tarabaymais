@@ -17,11 +17,19 @@ const schema = z.object({
   SUPABASE_URL: z.string().url("SUPABASE_URL must be a URL"),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1, "SUPABASE_SERVICE_ROLE_KEY is required"),
   SUPABASE_STORAGE_BUCKET: z.string().optional(),
+  /** Private bucket for knowledge-base documents (default "knowledge-documents"). */
+  SUPABASE_KNOWLEDGE_BUCKET: z.string().optional(),
 
   GEMINI_API_KEY: z.string().min(1, "GEMINI_API_KEY is required"),
   GEMINI_API_KEY_RAG: z.string().optional(),
   GEMINI_MODEL: z.string().optional(),
   GEMINI_FALLBACK_MODELS: z.string().optional(),
+
+  /** AI used to process uploaded knowledge-base documents. */
+  KB_LLM_PROVIDER: z.enum(["gemini"]).default("gemini"),
+  KB_LLM_MODEL: z.string().min(1).default("gemini-3.5-flash-lite"),
+  /** Optional separate key, so big uploads don't use up the farmers' chat quota. */
+  KB_LLM_API_KEY: z.string().optional(),
 
   CACHE_ENABLED: z.string().optional(),
   REDIS_URL: z.string().optional(),

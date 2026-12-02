@@ -79,6 +79,16 @@ enum ScanReviewStatus {
   @@map("scan_review_status")
 }
 
+enum KnowledgeDocStatus {
+  PENDING    @map("pending")
+  PROCESSING @map("processing")
+  REVIEW     @map("review")
+  ACTIVE     @map("active")
+  FAILED     @map("failed")
+
+  @@map("knowledge_doc_status")
+}
+
 // ─── Models ───────────────────────────────────────────────────────────────────
 
 model User {
@@ -113,6 +123,7 @@ model User {
   assignedCases     ExpertRequest[]  @relation("TechnicianCases")
   verifiedDisasters DisasterReport[] @relation("VerifiedDisasters")
   plantScans        PlantScan[]
+  knowledgeDocuments KnowledgeDocument[]
 
   @@index([isActive, lastActiveAt], map: "idx_users_is_active_last_active_at")
   @@map("users")
@@ -301,8 +312,52 @@ model KnowledgeChunk {
   embedding Unsupported("vector(768)")?
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
+  /// Set for chunks made from an uploaded document; null for older script rows.
+  documentId String? @map("document_id") @db.VarChar(64)
+  chunkIndex Int?    @map("chunk_index")
+  section    String? @db.Text
+  metadata   Json?
+
+  document KnowledgeDocument? @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, chunkIndex], map: "knowledge_chunks_document_id_chunk_index_key")
   @@index([embedding], map: "idx_knowledge_chunks_embedding_hnsw")
   @@map("knowledge_chunks")
+}
+
+/// File uploaded by an officer for the RAG knowledge base. The row is also the
+/// processing job: PENDING means waiting in the queue (see lib/knowledge/queue.ts).
+model KnowledgeDocument {
+  id           String             @id @default(uuid()) @db.VarChar(64)
+  title        String             @db.VarChar(255)
+  sourceAgency String             @map("source_agency") @db.VarChar(255)
+  /// GUIDE, ADVISORY, RESEARCH, POLICY or OTHER (see lib/knowledge/documentInput.ts)
+  docType      String             @map("doc_type") @db.VarChar(50)
+  sourceUrl    String?            @map("source_url") @db.VarChar(500)
+  publishedAt  DateTime?          @map("published_at") @db.Date
+  /// Path inside the private storage bucket, not a public link.
+  fileUrl      String             @map("file_url") @db.VarChar(500)
+  fileName     String             @map("file_name") @db.VarChar(255)
+  mimeType     String             @map("mime_type") @db.VarChar(100)
+  fileSize     Int                @map("file_size")
+  /// SHA-256 of the file, so the same file cannot be uploaded twice.
+  contentHash  String             @unique @map("content_hash") @db.VarChar(64)
+  status       KnowledgeDocStatus @default(PENDING)
+  /// Current step while PROCESSING: EXTRACTING, CLEANING, ENRICHING or EMBEDDING.
+  stage        String?            @db.VarChar(20)
+  /// Times processing has started; also identifies which run owns the document.
+  attempts     Int                @default(0)
+  error        String?            @db.Text
+  uploadedBy   String             @map("uploaded_by") @db.VarChar(128)
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  /// Refreshed while processing; an old value means the run died.
+  updatedAt    DateTime           @updatedAt @map("updated_at") @db.Timestamptz
+
+  uploader User             @relation(fields: [uploadedBy], references: [id], onDelete: Restrict)
+  chunks   KnowledgeChunk[]
+
+  @@index([status, createdAt], map: "idx_knowledge_documents_status_created_at")
+  @@map("knowledge_documents")
 }
 
 /// Audit trail: every status change, assignment, and rejection on a case.

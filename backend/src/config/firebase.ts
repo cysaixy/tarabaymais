@@ -22,6 +22,23 @@ const hasValidConfig =
   !privateKey.toUpperCase().startsWith("PASTE_") &&
   privateKey.includes("-----BEGIN PRIVATE KEY-----");
 
+/**
+ * The simulated sign-in accepts any token, so it must never run on a real server.
+ * It needs NODE_ENV to say development or test; a missing NODE_ENV is not enough.
+ */
+const devAuthAllowed =
+  process.env.NODE_ENV === "development" ||
+  process.env.NODE_ENV === "test" ||
+  Boolean(process.env.NODE_TEST_CONTEXT);
+
+function requireDevAuthAllowed(problem: string): void {
+  if (devAuthAllowed) return;
+  throw new Error(
+    `[Firebase Admin] ${problem} Set FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL and FIREBASE_PRIVATE_KEY. ` +
+      "The simulated sign-in only runs with NODE_ENV=development.",
+  );
+}
+
 let app: App | undefined;
 let authInstance: Auth;
 let storageInstance: Storage | undefined;
@@ -43,10 +60,12 @@ if (hasValidConfig) {
     authInstance = getAuth(app);
     storageInstance = getStorage(app);
   } catch (err) {
+    requireDevAuthAllowed("Could not start with the given credentials.");
     console.warn("⚠️ Firebase Admin initialization failed, falling back to dev mode:", err);
     authInstance = createDevAuth();
   }
 } else {
+  requireDevAuthAllowed("Missing or placeholder credentials.");
   console.warn("⚠️ [Firebase Admin] Placeholder credentials detected in .env. Running in development mode with simulated auth.");
   authInstance = createDevAuth();
 }
