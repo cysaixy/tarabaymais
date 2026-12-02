@@ -4,10 +4,8 @@
  */
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  ChevronLeft,
   Calendar,
   Download,
   Loader2,
@@ -35,9 +33,9 @@ import {
   type DateRangePreset,
 } from "../../components/DateRangeFilter";
 import { exportObservationsToCSV } from "../../utils/csvExport";
+import { FarmerPageHeader } from "../../components/farmer/FarmerPageHeader";
 
 export const FarmerObservationsHistoryPage: React.FC = () => {
-  const navigate = useNavigate();
   const { selectedFarm, selectedCycle } = useFarmSelection();
   const cropCycleId = selectedCycle?.id;
 
@@ -115,8 +113,8 @@ export const FarmerObservationsHistoryPage: React.FC = () => {
 
   const handleExport = () => {
     if (filteredObservations.length === 0) {
-      toast.info("Walang data", {
-        description: "Walang mga obserbasyon para i-export",
+      toast.info("Walang makokopya", {
+        description: "Wala pang napansin sa listahang ito.",
       });
       return;
     }
@@ -133,8 +131,8 @@ export const FarmerObservationsHistoryPage: React.FC = () => {
         variety: selectedCycle?.variety,
       })),
     );
-    toast.success("Na-export na!", {
-      description: `${filteredObservations.length} obserbasyon nai-save bilang CSV`,
+    toast.success("Nakopya na!", {
+      description: `${filteredObservations.length} tala ang nasa file na mabubuksan sa Excel`,
     });
   };
 
@@ -172,36 +170,36 @@ export const FarmerObservationsHistoryPage: React.FC = () => {
       case "LOW":
         return {
           label: "Mababa",
-          color: "text-emerald-700",
-          bg: "bg-emerald-100",
+          color: "text-palay",
+          bg: "bg-palay-soft",
           icon: <AlertTriangle className="w-3.5 h-3.5" />,
         };
       case "MEDIUM":
         return {
           label: "Katamtaman",
-          color: "text-amber-700",
-          bg: "bg-amber-100",
+          color: "text-mais-dark",
+          bg: "bg-mais-soft",
           icon: <AlertTriangle className="w-3.5 h-3.5" />,
         };
       case "HIGH":
         return {
           label: "Mataas",
-          color: "text-orange-700",
-          bg: "bg-orange-100",
+          color: "text-kahel",
+          bg: "bg-mais-soft",
           icon: <AlertTriangle className="w-3.5 h-3.5" />,
         };
       case "CRITICAL":
         return {
           label: "Kritikal",
-          color: "text-red-700",
-          bg: "bg-red-100",
+          color: "text-pula-dark",
+          bg: "bg-pula-soft",
           icon: <AlertTriangle className="w-3.5 h-3.5" />,
         };
       default:
         return {
           label: severity,
-          color: "text-slate-700",
-          bg: "bg-slate-100",
+          color: "text-gabi",
+          bg: "bg-ulap",
           icon: <AlertTriangle className="w-3.5 h-3.5" />,
         };
     }
@@ -217,60 +215,51 @@ export const FarmerObservationsHistoryPage: React.FC = () => {
     : null;
 
   return (
-    <div className="w-full min-h-screen bg-slate-100 md:bg-slate-950 flex flex-col items-center justify-start p-0 md:p-6 lg:p-8 font-sans selection:bg-emerald-500/30">
-      <div className="w-full md:max-w-3xl bg-slate-50 text-slate-900 shadow-2xl flex flex-col h-dvh md:h-[92vh] md:max-h-230 overflow-hidden md:rounded-[36px] md:border-2 md:border-emerald-800/40 relative">
+    <div className="min-h-screen w-full bg-ulap font-body text-uling">
+      <div className="relative mx-auto flex h-dvh w-full max-w-2xl flex-col overflow-hidden">
         {/* Header */}
-        <header className="w-full bg-[#03543f] text-white px-4 sm:px-6 pt-4 pb-3 flex justify-between items-center shadow-md shrink-0 z-20">
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => navigate("/farmer/history")}
-              className="w-10 h-10 rounded-xl bg-emerald-800/80 hover:bg-emerald-700 border border-emerald-500/30 flex items-center justify-center text-white active:scale-95 transition cursor-pointer"
-              title="Bumalik sa History Hub"
-            >
-              <ChevronLeft className="w-6 h-6 stroke-[2.5]" />
-            </button>
-            <div>
-              <h1 className="text-base sm:text-lg font-bold text-white tracking-tight leading-tight">
-                Mga Obserbasyon sa Pananim
-              </h1>
-              <p className="text-[11px] sm:text-xs text-emerald-200/90 font-medium truncate max-w-70">
-                {locationLabel}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
+        <FarmerPageHeader
+          eyebrow="Talaan"
+          title="Mga napansin sa pananim"
+          subtitle={locationLabel}
+          backTo="/farmer/history"
+          backLabel="Bumalik sa Talaan"
+          maisy="scan"
+          actions={
+            <>
+            <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleExport}
               disabled={filteredObservations.length === 0 || loading}
-              className="px-3.5 py-1.5 rounded-full bg-white/20 hover:bg-white/30 text-white font-bold text-xs flex items-center gap-1.5 transition disabled:opacity-50"
-              aria-label="I-export bilang CSV"
+              className="inline-flex min-h-[52px] min-w-[52px] cursor-pointer items-center justify-center gap-1.5 rounded-full border border-guhit-strong bg-white px-3.5 font-display text-sm font-black text-uling shadow-sm transition disabled:cursor-not-allowed disabled:text-gabi"
+              aria-label="Kumuha ng kopya na mabubuksan sa Excel"
             >
-              <Download className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Export CSV</span>
+              <Download className="h-5 w-5" aria-hidden="true" />
+              <span className="hidden sm:inline">Kumuha ng kopya</span>
             </button>
           </div>
-        </header>
+            </>
+          }
+        />
 
         {/* Main Content */}
-        <main className="flex-1 p-4 sm:p-5 space-y-4 overflow-y-auto">
+        <main className="flex-1 p-4 sm:p-5 pb-32 sm:pb-32 space-y-4 overflow-y-auto">
           {/* Farm/Cycle Context */}
-          <div className="rounded-2xl border border-amber-200/80 bg-amber-50/50 p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-600 flex items-center justify-center text-white shrink-0">
+          <div className="rounded-2xl border border-mais/80 bg-mais-soft/50 p-4 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-kahel flex items-center justify-center text-white shrink-0">
               <AlertTriangle className="w-5 h-5 stroke-[2.2]" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="font-extrabold text-sm text-amber-900 leading-tight">
-                Mga Obserbasyon para sa{" "}
+              <p className="font-extrabold text-sm text-mais-dark leading-tight">
+                Mga napansin sa{" "}
                 <strong>
                   {selectedCycle?.variety || selectedCycle?.cropType || "Mais"}
                 </strong>
               </p>
-              <p className="text-xs text-amber-700/90 mt-0.5 leading-snug">
+              <p className="text-sm text-mais-dark/90 mt-0.5 leading-snug">
                 {selectedCycle
-                  ? `Itinarak: ${new Date(selectedCycle.plantingDate).toLocaleDateString("fil-PH", { month: "long", day: "numeric", year: "numeric" })}`
+                  ? `Itinanim: ${new Date(selectedCycle.plantingDate).toLocaleDateString("fil-PH", { month: "long", day: "numeric", year: "numeric" })}`
                   : "Walang napiling pananim"}
               </p>
             </div>
@@ -278,35 +267,35 @@ export const FarmerObservationsHistoryPage: React.FC = () => {
 
           {/* Stats Summary */}
           <div className="grid grid-cols-4 gap-2">
-            <div className="bg-white rounded-2xl p-3 border border-slate-200/80 text-center">
-              <p className="text-2xl font-black text-amber-700">
+            <div className="bg-white rounded-2xl p-3 border border-guhit/80 text-center">
+              <p className="text-2xl font-black text-mais-dark">
                 {stats.total}
               </p>
-              <p className="text-[10px] text-slate-500 font-medium mt-0.5">
+              <p className="text-[13px] text-gabi font-medium mt-0.5">
                 Kabuuan
               </p>
             </div>
-            <div className="bg-white rounded-2xl p-3 border border-slate-200/80 text-center">
-              <p className="text-2xl font-black text-blue-700">
+            <div className="bg-white rounded-2xl p-3 border border-guhit/80 text-center">
+              <p className="text-2xl font-black text-langit-dark">
                 {stats.withPhotos}
               </p>
-              <p className="text-[10px] text-slate-500 font-medium mt-0.5">
+              <p className="text-[13px] text-gabi font-medium mt-0.5">
                 May Litrato
               </p>
             </div>
-            <div className="bg-white rounded-2xl p-3 border border-slate-200/80 text-center">
-              <p className="text-2xl font-black text-emerald-700">
+            <div className="bg-white rounded-2xl p-3 border border-guhit/80 text-center">
+              <p className="text-2xl font-black text-palay">
                 {stats.withAI}
               </p>
-              <p className="text-[10px] text-slate-500 font-medium mt-0.5">
-                AI Diagnosis
+              <p className="text-[13px] text-gabi font-medium mt-0.5">
+                Nasuri
               </p>
             </div>
-            <div className="bg-white rounded-2xl p-3 border border-slate-200/80 text-center">
-              <p className="text-2xl font-black text-red-700">
+            <div className="bg-white rounded-2xl p-3 border border-guhit/80 text-center">
+              <p className="text-2xl font-black text-pula-dark">
                 {stats.bySeverity.CRITICAL || 0}
               </p>
-              <p className="text-[10px] text-slate-500 font-medium mt-0.5">
+              <p className="text-[13px] text-gabi font-medium mt-0.5">
                 Kritikal
               </p>
             </div>
@@ -320,7 +309,7 @@ export const FarmerObservationsHistoryPage: React.FC = () => {
               return (
                 <span
                   key={severity}
-                  className={`px-2.5 py-1 rounded-full text-[10px] font-bold whitespace-nowrap flex items-center gap-1 ${config.bg} ${config.color}`}
+                  className={`px-2.5 py-1 rounded-full text-[13px] font-bold whitespace-nowrap flex items-center gap-1 ${config.bg} ${config.color}`}
                 >
                   {config.icon} {config.label} ({count})
                 </span>
@@ -337,7 +326,7 @@ export const FarmerObservationsHistoryPage: React.FC = () => {
               onCustomChange={setCustomRange}
             />
             {customRange && (
-              <span className="text-[10px] text-slate-500 px-2 py-1 bg-slate-100 rounded-full">
+              <span className="text-[13px] text-gabi px-2 py-1 bg-ulap rounded-full">
                 {customRange.from.toLocaleDateString("fil-PH", {
                   month: "short",
                   day: "numeric",
@@ -353,39 +342,38 @@ export const FarmerObservationsHistoryPage: React.FC = () => {
 
           {/* List */}
           <div className="pt-2">
-            <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider">
-              LISTAHAN NG OBSERBASYON ({filteredObservations.length})
+            <h3 className="font-display text-sm font-black text-gabi uppercase tracking-wider">
+              Listahan ng napansin ({filteredObservations.length})
             </h3>
           </div>
 
           {loading ? (
-            <div className="py-12 text-center text-xs text-slate-500 flex flex-col items-center justify-center gap-2">
-              <Loader2 className="w-6 h-6 animate-spin text-amber-600" />
-              <span>Kinukuha ang mga obserbasyon...</span>
+            <div className="py-12 text-center text-sm text-gabi flex flex-col items-center justify-center gap-2">
+              <Loader2 className="w-6 h-6 animate-spin text-mais-dark" />
+              <span>Kinukuha ang mga tala…</span>
             </div>
           ) : error ? (
-            <div className="bg-white rounded-2xl p-6 text-center border border-slate-200/80 space-y-2">
-              <AlertTriangle className="w-10 h-10 text-red-500 mx-auto" />
-              <p className="text-xs font-bold text-slate-600">
+            <div className="bg-white rounded-2xl p-6 text-center border border-guhit/80 space-y-2">
+              <AlertTriangle className="w-10 h-10 text-pula mx-auto" />
+              <p className="text-sm font-bold text-gabi">
                 Hindi nakakuha ng datos
               </p>
-              <p className="text-[11px] text-slate-400">{error}</p>
+              <p className="text-[13px] text-gabi/70">{error}</p>
               <button
                 onClick={loadObservations}
-                className="mt-2 px-4 py-2 bg-amber-600 text-white text-xs font-bold rounded-xl hover:bg-amber-700"
+                className="mt-2 px-4 py-2 bg-kahel text-white text-sm font-bold rounded-xl hover:bg-kahel"
               >
                 Subukan Muli
               </button>
             </div>
           ) : filteredObservations.length === 0 ? (
-            <div className="bg-white rounded-2xl p-6 text-center border border-slate-200/80 space-y-1">
-              <ImageIcon className="w-12 h-12 text-slate-300 mx-auto" />
-              <p className="text-xs font-bold text-slate-600">
-                Walang mga obserbasyon na naitala
+            <div className="bg-white rounded-2xl p-6 text-center border border-guhit/80 space-y-1">
+              <ImageIcon className="w-12 h-12 text-gabi/70 mx-auto" />
+              <p className="text-sm font-bold text-gabi">
+                Wala pang naitalang napansin
               </p>
-              <p className="text-[11px] text-slate-400">
-                Gumamit ng <strong>Suriin ang Halaman</strong> o{" "}
-                <strong>I-report ang Sintomas</strong> sa dashboard
+              <p className="text-[13px] text-gabi/70">
+                Kunan ng litrato ang dahon o pindutin ang <strong>Itala ang napansin</strong> sa Tahanan
               </p>
             </div>
           ) : (
@@ -403,16 +391,16 @@ export const FarmerObservationsHistoryPage: React.FC = () => {
                     category="OBSERVATION"
                     date={observation.createdAt.split("T")[0]}
                     description={observation.description}
-                    detailHighlight={`${severityConfig.label} Severity${hasPhoto ? " • May Larawan" : ""}${hasAI ? " • AI" : ""}`}
+                    detailHighlight={`Pinsala: ${severityConfig.label}${hasPhoto ? " • May litrato" : ""}${hasAI ? " • Nasuri" : ""}`}
                     status="Synced"
                     onClick={() => openDetail(observation)}
                     expanded={selectedObservation?.id === observation.id}
                     onExpand={() => openDetail(observation)}
                   >
-                    <div className="space-y-3 pt-2 border-t border-slate-100">
+                    <div className="space-y-3 pt-2 border-t border-guhit">
                       {/* Photo Preview */}
                       {hasPhoto ? (
-                        <div className="relative aspect-video rounded-xl overflow-hidden bg-slate-100">
+                        <div className="relative aspect-video rounded-xl overflow-hidden bg-ulap">
                           <img
                             src={observation.imageUrl!}
                             alt={observation.title}
@@ -425,20 +413,20 @@ export const FarmerObservationsHistoryPage: React.FC = () => {
                               openImageViewer(observation);
                             }}
                             className="absolute bottom-2 right-2 bg-white/90 backdrop-blur-sm rounded-full p-2 shadow-lg hover:bg-white transition"
-                            aria-label="I-zoom ang litrato"
+                            aria-label="Palakihin ang litrato"
                           >
-                            <Search className="w-4 h-4 text-slate-700" />
+                            <Search className="w-4 h-4 text-gabi" />
                           </button>
                           <div className="absolute top-2 left-2 flex gap-1">
-                            <span className="bg-emerald-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">
-                              AI
-                            </span>
+                            <span className="bg-palay text-white text-[13px] font-bold px-1.5 py-0.5 rounded">
+ Nasuri
+ </span>
                           </div>
                         </div>
                       ) : (
-                        <div className="relative aspect-video rounded-xl overflow-hidden bg-slate-100 flex flex-col items-center justify-center text-slate-300">
+                        <div className="relative aspect-video rounded-xl overflow-hidden bg-ulap flex flex-col items-center justify-center text-gabi/70">
                           <ImageIcon className="w-10 h-10 mb-2 opacity-50" />
-                          <p className="text-[10px] font-medium text-slate-500 px-3">
+                          <p className="text-[13px] font-medium text-gabi px-3">
                             Walang litrato
                           </p>
                         </div>
@@ -446,11 +434,11 @@ export const FarmerObservationsHistoryPage: React.FC = () => {
 
                       <div className="grid grid-cols-2 gap-3">
                         <div
-                          className={`bg-slate-50 rounded-xl p-3 border ${severityConfig.bg}/50`}
+                          className={`bg-ulap rounded-xl p-3 border ${severityConfig.bg}/50`}
                         >
-                          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">
-                            Severity
-                          </p>
+                          <p className="text-[13px] font-bold text-gabi uppercase tracking-wide">
+ Antas ng pinsala
+ </p>
                           <p className="text-sm font-bold flex items-center gap-1">
                             {severityConfig.icon}{" "}
                             <span className={severityConfig.color}>
@@ -459,40 +447,40 @@ export const FarmerObservationsHistoryPage: React.FC = () => {
                           </p>
                         </div>
                         <div
-                          className={`bg-slate-50 rounded-xl p-3 border ${hasAI ? "bg-emerald-50 border-emerald-200/50" : "bg-slate-50 border-slate-200/50"}`}
+                          className={`bg-ulap rounded-xl p-3 border ${hasAI ? "bg-palay-soft border-guhit-strong/50" : "bg-ulap border-guhit/50"}`}
                         >
-                          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">
-                            AI Diagnosis
+                          <p className="text-[13px] font-bold text-gabi uppercase tracking-wide">
+                            Resulta ng pagsusuri
                           </p>
                           <p className="text-sm font-bold flex items-center gap-1">
                             {hasAI ? (
                               <>
-                                <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                                <span className="text-emerald-800">
+                                <Sparkles className="w-3.5 h-3.5 text-palay" />
+                                <span className="text-palay-dark">
                                   {observation.aiDiagnosis?.condition}
                                 </span>
                               </>
                             ) : (
-                              <span className="text-slate-500">
-                                Hindi na-scan
+                              <span className="text-gabi">
+                                Hindi nasuri
                               </span>
                             )}
                           </p>
                         </div>
                       </div>
 
-                      <div className="bg-slate-50 rounded-xl p-3">
-                        <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">
+                      <div className="bg-ulap rounded-xl p-3">
+                        <p className="text-[13px] font-bold text-gabi uppercase tracking-wide">
                           Buong Paglalarawan
                         </p>
-                        <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+                        <p className="text-sm text-gabi leading-relaxed whitespace-pre-line">
                           {observation.description}
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-2 text-[10px] text-slate-500">
+                      <div className="flex items-center gap-2 text-[13px] text-gabi">
                         <span className="flex items-center gap-1">
-                          <Calendar className="w-3 h-3" /> Nai-record:{" "}
+                          <Calendar className="w-3 h-3" /> Naitala:{" "}
                           {new Date(observation.createdAt).toLocaleDateString(
                             "fil-PH",
                             { month: "long", day: "numeric", year: "numeric" },
@@ -518,7 +506,7 @@ export const FarmerObservationsHistoryPage: React.FC = () => {
         title={selectedObservation?.title || ""}
         subtitle={
           selectedObservation && severityConfig
-            ? `${severityConfig.label} Severity • ${new Date(selectedObservation.createdAt).toLocaleDateString("fil-PH", { month: "long", day: "numeric", year: "numeric" })}`
+            ? `Pinsala: ${severityConfig.label} • ${new Date(selectedObservation.createdAt).toLocaleDateString("fil-PH", { month: "long", day: "numeric", year: "numeric" })}`
             : ""
         }
         category="observation"
@@ -531,21 +519,21 @@ export const FarmerObservationsHistoryPage: React.FC = () => {
             content:
               selectedObservation && severityConfig ? (
                 <div className="space-y-3">
-                  <div className="bg-slate-50 rounded-xl p-3">
-                    <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">
+                  <div className="bg-ulap rounded-xl p-3">
+                    <p className="text-[13px] font-bold text-gabi uppercase tracking-wide">
                       Buong Paglalarawan
                     </p>
-                    <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+                    <p className="text-sm text-gabi leading-relaxed whitespace-pre-line">
                       {selectedObservation.description}
                     </p>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div
-                      className={`bg-slate-50 rounded-xl p-3 border ${severityConfig.bg}/50`}
+                      className={`bg-ulap rounded-xl p-3 border ${severityConfig.bg}/50`}
                     >
-                      <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">
-                        Severity
-                      </p>
+                      <p className="text-[13px] font-bold text-gabi uppercase tracking-wide">
+ Antas ng pinsala
+ </p>
                       <p className="text-sm font-bold flex items-center gap-1">
                         {severityConfig.icon}
                         <span className={severityConfig.color}>
@@ -554,27 +542,27 @@ export const FarmerObservationsHistoryPage: React.FC = () => {
                       </p>
                     </div>
                     <div
-                      className={`bg-slate-50 rounded-xl p-3 border ${selectedObservation.aiDiagnosis?.condition ? "bg-emerald-50 border-emerald-200/50" : "bg-slate-50 border-slate-200/50"}`}
+                      className={`bg-ulap rounded-xl p-3 border ${selectedObservation.aiDiagnosis?.condition ? "bg-palay-soft border-guhit-strong/50" : "bg-ulap border-guhit/50"}`}
                     >
-                      <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">
-                        AI Diagnosis
+                      <p className="text-[13px] font-bold text-gabi uppercase tracking-wide">
+                        Resulta ng pagsusuri
                       </p>
                       <p className="text-sm font-bold flex items-center gap-1">
                         {selectedObservation.aiDiagnosis?.condition ? (
                           <>
-                            <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                            <span className="text-emerald-800">
+                            <Sparkles className="w-3.5 h-3.5 text-palay" />
+                            <span className="text-palay-dark">
                               {selectedObservation.aiDiagnosis.condition}
                             </span>
                           </>
                         ) : (
-                          <span className="text-slate-500">Hindi na-scan</span>
+                          <span className="text-gabi">Hindi nasuri</span>
                         )}
                       </p>
                     </div>
                   </div>
                   {selectedObservation.imageUrl && (
-                    <div className="relative aspect-video rounded-xl overflow-hidden bg-slate-100">
+                    <div className="relative aspect-video rounded-xl overflow-hidden bg-ulap">
                       <img
                         src={selectedObservation.imageUrl}
                         alt={selectedObservation.title}
@@ -589,15 +577,15 @@ export const FarmerObservationsHistoryPage: React.FC = () => {
                           );
                         }}
                         className="absolute bottom-2 right-2 bg-white/90 backdrop-blur-sm rounded-full p-2 shadow-lg hover:bg-white transition"
-                        aria-label="I-zoom ang litrato"
+                        aria-label="Palakihin ang litrato"
                       >
-                        <Search className="w-4 h-4 text-slate-700" />
+                        <Search className="w-4 h-4 text-gabi" />
                       </button>
                     </div>
                   )}
-                  <div className="flex items-center gap-2 text-[10px] text-slate-500">
+                  <div className="flex items-center gap-2 text-[13px] text-gabi">
                     <span className="flex items-center gap-1">
-                      <Calendar className="w-3 h-3" /> Nai-record:{" "}
+                      <Calendar className="w-3 h-3" /> Naitala:{" "}
                       {new Date(
                         selectedObservation.createdAt,
                       ).toLocaleDateString("fil-PH", {
@@ -617,7 +605,7 @@ export const FarmerObservationsHistoryPage: React.FC = () => {
             disabled: !selectedObservation?.imageUrl,
             content: selectedObservation?.imageUrl ? (
               <div className="space-y-3">
-                <div className="relative aspect-video rounded-xl overflow-hidden bg-slate-100">
+                <div className="relative aspect-video rounded-xl overflow-hidden bg-ulap">
                   <img
                     src={selectedObservation.imageUrl}
                     alt={selectedObservation.title}
@@ -632,34 +620,34 @@ export const FarmerObservationsHistoryPage: React.FC = () => {
                       );
                     }}
                     className="absolute inset-0 flex items-center justify-center bg-black/30 hover:bg-black/40 transition"
-                    aria-label="I-zoom ang litrato"
+                    aria-label="Palakihin ang litrato"
                   >
                     <Search className="w-8 h-8 text-white" />
                   </button>
                 </div>
-                <p className="text-xs text-slate-500 text-center">
-                  Tap para i-zoom • Swipe para mag-navigate
+                <p className="text-sm text-gabi text-center">
+                  Pindutin ang litrato para palakihin
                 </p>
               </div>
             ) : (
-              <div className="text-center py-8 text-slate-500">
+              <div className="text-center py-8 text-gabi">
                 <ImageIcon className="w-12 h-12 mx-auto mb-2" />
-                <p>Walang litrato para sa obserbasyong ito</p>
+                <p>Walang litrato ang talang ito</p>
               </div>
             ),
           },
           {
             id: "timeline",
-            label: "Timeline",
+            label: "Mga petsa",
             icon: <Clock className="w-3.5 h-3.5" />,
             content: selectedObservation ? (
-              <div className="space-y-3 border-l-2 border-slate-200 pl-4">
+              <div className="space-y-3 border-l-2 border-guhit pl-4">
                 <div className="relative">
-                  <div className="absolute -left-1.5 top-0 w-2 h-2 rounded-full bg-amber-600 border-2 border-white" />
-                  <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">
-                    Nai-record
-                  </p>
-                  <p className="text-sm text-slate-700">
+                  <div className="absolute -left-1.5 top-0 w-2 h-2 rounded-full bg-kahel border-2 border-white" />
+                  <p className="text-[13px] font-bold text-gabi uppercase tracking-wide">
+ Naitala
+ </p>
+                  <p className="text-sm text-gabi">
                     {new Date(selectedObservation.createdAt).toLocaleString(
                       "fil-PH",
                       {
@@ -675,29 +663,29 @@ export const FarmerObservationsHistoryPage: React.FC = () => {
                 </div>
                 {selectedObservation.aiDiagnosis?.condition && (
                   <div className="relative">
-                    <div className="absolute -left-1.5 top-0 w-2 h-2 rounded-full bg-emerald-600 border-2 border-white" />
-                    <p className="text-[10px] font-bold text-emerald-600 uppercase tracking-wide">
-                      AI Diagnosis
+                    <div className="absolute -left-1.5 top-0 w-2 h-2 rounded-full bg-palay border-2 border-white" />
+                    <p className="text-[13px] font-bold text-palay uppercase tracking-wide">
+                      Resulta ng pagsusuri
                     </p>
-                    <p className="text-sm text-emerald-800">
+                    <p className="text-sm text-palay-dark">
                       {selectedObservation.aiDiagnosis.condition}
                     </p>
-                    <p className="text-[10px] text-emerald-600/80">
-                      Kumpyansa:{" "}
+                    <p className="text-[13px] text-palay/80">
+                      Gaano katiyak:{" "}
                       {selectedObservation.aiDiagnosis.confidence
                         ? Math.round(
                             (selectedObservation.aiDiagnosis
                               .confidence as number) * 100,
                           ) + "%"
-                        : "N/A"}
+                        : "hindi alam"}
                     </p>
                   </div>
                 )}
                 {selectedObservation.imageUrl && (
                   <div className="relative">
-                    <div className="absolute -left-1.5 top-0 w-2 h-2 rounded-full bg-blue-600 border-2 border-white" />
-                    <p className="text-[10px] font-bold text-blue-600 uppercase tracking-wide">
-                      Litrato Na-upload
+                    <div className="absolute -left-1.5 top-0 w-2 h-2 rounded-full bg-langit border-2 border-white" />
+                    <p className="text-[13px] font-bold text-langit uppercase tracking-wide">
+                      May kasamang litrato
                     </p>
                   </div>
                 )}

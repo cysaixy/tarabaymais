@@ -20,12 +20,12 @@ export const LoadingState: React.FC<LoadingStateProps> = ({
     <div
       role="status"
       aria-live="polite"
-      className={`flex flex-col items-center justify-center gap-3 text-emerald-700 ${
+      className={`flex flex-col items-center justify-center gap-3 text-palay ${
         fullScreen ? "min-h-[60vh]" : "py-10"
       }`}
     >
       <Loader2 className="h-10 w-10 animate-spin" aria-hidden="true" />
-      <p className="text-base font-semibold text-slate-600">{label}</p>
+      <p className="text-base font-semibold text-gabi">{label}</p>
     </div>
   );
 };

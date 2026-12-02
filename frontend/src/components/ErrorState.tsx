@@ -25,16 +25,16 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
   return (
     <div
       role="alert"
-      className="flex flex-col items-center justify-center gap-3 rounded-3xl border-2 border-red-100 bg-red-50/70 px-6 py-10 text-center"
+      className="flex flex-col items-center justify-center gap-3 rounded-3xl border-2 border-pula-soft bg-pula-soft/70 px-6 py-10 text-center"
     >
-      <AlertTriangle className="h-12 w-12 text-red-500" aria-hidden="true" />
-      <h3 className="text-lg font-bold text-red-700">{title}</h3>
-      <p className="max-w-xs text-sm font-medium text-red-600/80">{message}</p>
+      <AlertTriangle className="h-12 w-12 text-pula" aria-hidden="true" />
+      <h3 className="font-display text-lg font-bold text-pula-dark">{title}</h3>
+      <p className="max-w-xs text-sm font-medium text-pula/80">{message}</p>
       {onRetry ? (
         <button
           type="button"
           onClick={onRetry}
-          className="mt-2 inline-flex min-h-12 items-center gap-2 rounded-2xl bg-red-600 px-6 text-base font-bold text-white shadow-sm transition-colors hover:bg-red-700"
+          className="mt-2 inline-flex min-h-12 items-center gap-2 rounded-2xl bg-pula px-6 text-base font-bold text-white shadow-sm transition-colors hover:bg-pula-dark"
         >
           <RefreshCw className="h-5 w-5" aria-hidden="true" />
           {retryLabel}

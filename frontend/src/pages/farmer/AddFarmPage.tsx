@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { ChevronLeft, Save, MapPin, RefreshCw } from "lucide-react";
+import { Save, MapPin, RefreshCw } from "lucide-react";
 import { ApiError } from "../../lib/api";
 import { createFarm } from "../../services/farm.service";
 import { queueOfflineAction } from "../../services/sync.service";
@@ -13,14 +13,15 @@ import {
 import { findNearestBarangay } from "../../lib/nearestBarangay";
 import { MapContainer, TileLayer, useMap } from "react-leaflet";
 import L from "leaflet";
+import { FarmerPageHeader } from "../../components/farmer/FarmerPageHeader";
+import { B } from "../../lib/farmerStyle";
 
 interface FieldErrors {
   [key: string]: string[] | undefined;
 }
 
-const labelClass = "mb-1.5 block text-sm font-bold text-slate-700";
-const inputClass =
-  "w-full min-h-[52px] rounded-2xl border-2 border-slate-200 bg-white px-4 text-base font-semibold text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200";
+const labelClass = "mb-1.5 block font-display text-base font-black text-uling";
+const inputClass = B.input;
 
 // Approximate center of Cagayan Valley
 const CAGAYAN_CENTER: [number, number] = [17.6137, 121.7271];
@@ -37,7 +38,7 @@ function LocationPicker({
   const markerRef = useRef<L.Marker | null>(null);
 
   return (
-    <div className="w-full min-h-50 rounded-2xl border-2 border-slate-200 bg-white overflow-hidden">
+    <div className="w-full min-h-50 rounded-2xl border-2 border-guhit bg-white overflow-hidden">
       <MapContainer
         center={value ? [value.latitude, value.longitude] : CAGAYAN_CENTER}
         zoom={value ? 13 : 10}
@@ -156,12 +157,12 @@ const AddFarmPage = () => {
         setBarangay(detected.barangay);
         setAutoFilled(true);
         if (fromGps) {
-          toast.success("Nakuha ang lokasyon mula sa GPS.", {
+          toast.success("Nakuha ang iyong lokasyon.", {
             description: `Brgy. ${detected.barangay}, ${detected.municipality}. Palitan kung mali.`,
           });
         }
       } else if (fromGps) {
-        toast.success("Lokasyon na-set mula sa GPS.", {
+        toast.success("Nakuha ang iyong lokasyon.", {
           description: "Pakipili na lang ang Munisipyo at Barangay.",
         });
       }
@@ -188,7 +189,7 @@ const AddFarmPage = () => {
         true,
       );
     } catch {
-      toast.error("Hindi makuha ang GPS lokasyon. Maaari pumindot sa mapa.");
+      toast.error("Hindi makuha ang iyong lokasyon. Maaari mong pindutin ang mapa.");
     } finally {
       setLocating(false);
     }
@@ -216,14 +217,14 @@ const AddFarmPage = () => {
         await queueOfflineAction({
           actionType: "CREATE_FARM",
           payload,
-          displayTitle: "I-rehistro ang Sakahan",
+          displayTitle: "Bagong sakahan",
         });
-        toast.success("Na-queue ang sakahan para sa i-sync.", {
-          description: "I-i-sync ang sakahan kapag bumalik ang koneksyon.",
+        toast.success("Naitabi muna sa telepono ang sakahan.", {
+          description: "Ipapadala ito kapag may signal na.",
         });
         navigate("/farmer/farms", { replace: true });
       } catch {
-        toast.error("Hindi ma-queue ang sakahan. Subukan muli.");
+        toast.error("Hindi naitabi ang sakahan. Subukan muli.");
       } finally {
         setSubmitting(false);
       }
@@ -251,26 +252,16 @@ const AddFarmPage = () => {
   };
 
   return (
-    <div className="w-full min-h-screen bg-slate-100 md:bg-slate-950 flex flex-col items-center p-0 md:p-6 lg:p-8 font-sans">
-      <div className="w-full md:max-w-xl bg-slate-50 text-slate-900 shadow-2xl flex flex-col md:rounded-[36px] md:border-2 md:border-emerald-800/40 min-h-screen relative pb-10">
-        <header className="w-full bg-[#03543f] text-white px-5 sm:px-8 pt-5 pb-4 flex items-center gap-3 shadow-md">
-          <button
-            type="button"
-            onClick={() => navigate("/farmer/farms")}
-            aria-label="Bumalik"
-            className="w-11 h-11 rounded-2xl bg-emerald-800/50 hover:bg-emerald-700 flex items-center justify-center shrink-0"
-          >
-            <ChevronLeft className="w-6 h-6" />
-          </button>
-          <div>
-            <h1 className="text-lg sm:text-2xl font-black tracking-tight leading-tight">
-              Magdagdag ng Sakahan
-            </h1>
-            <p className="text-xs sm:text-sm text-emerald-200/90 font-medium mt-0.5">
-              Irehistro ang bagong sakahan
-            </p>
-          </div>
-        </header>
+    <div className="min-h-screen w-full bg-ulap pb-12 font-body text-uling">
+      <div className="mx-auto flex min-h-screen w-full max-w-2xl flex-col">
+        <FarmerPageHeader
+          eyebrow="Bagong sakahan"
+          title="Idagdag ang sakahan mo"
+          subtitle="Irehistro ang bagong sakahan"
+          backTo="/farmer/farms"
+          backLabel="Bumalik sa mga sakahan"
+          maisy="happy"
+        />
 
         <form
           onSubmit={handleSubmit}
@@ -283,10 +274,10 @@ const AddFarmPage = () => {
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
-              placeholder="Hal. Sakahan sa Hilaga"
+              placeholder="Halimbawa: Sakahan sa Hilaga"
             />
             {err("name") && (
-              <p className="mt-1 text-sm font-semibold text-red-600">
+              <p className="mt-1 text-sm font-semibold text-pula">
                 {err("name")}
               </p>
             )}
@@ -302,23 +293,23 @@ const AddFarmPage = () => {
                 disabled={locating}
                 className={`flex w-full items-center justify-center gap-2 min-h-13 rounded-xl border-2 ${
                   locating
-                    ? "border-dashed border-slate-300 bg-slate-100 text-slate-500"
-                    : "border-emerald-500 bg-emerald-50 text-emerald-700"
-                } px-4 text-base font-semibold transition hover:bg-emerald-100 disabled:opacity-60 cursor-pointer`}
+                    ? "border-dashed border-guhit-strong bg-ulap text-gabi"
+                    : "border-palay bg-palay-soft text-palay"
+                } px-4 text-base font-semibold transition hover:bg-palay-soft disabled:opacity-60 cursor-pointer`}
               >
                 <MapPin className="h-5 w-5" aria-hidden="true" />
                 {locating
-                  ? "Naghahanap ng GPS..."
+                  ? "Hinahanap ang lokasyon…"
                   : "Gamitin ang aking Lokasyon"}
               </button>
               {location && (
-                <div className="flex items-center gap-2 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2">
+                <div className="flex items-center gap-2 rounded-xl bg-palay-soft border border-guhit-strong px-3 py-2">
                   <MapPin
-                    className="h-4 w-4 text-emerald-600"
+                    className="h-4 w-4 text-palay"
                     aria-hidden="true"
                   />
-                  <span className="text-sm text-emerald-700">
-                    GPS: {location.latitude.toFixed(4)},{" "}
+                  <span className="text-sm text-palay">
+                    Lokasyon: {location.latitude.toFixed(4)},{" "}
                     {location.longitude.toFixed(4)}
                   </span>
                   <button
@@ -327,7 +318,7 @@ const AddFarmPage = () => {
                       setLocation(null);
                       setAutoFilled(false);
                     }}
-                    className="text-emerald-500 hover:text-emerald-700"
+                    className="text-palay hover:text-palay"
                     aria-label="Alisin ang lokasyon"
                   >
                     <RefreshCw className="h-4 w-4" />
@@ -336,9 +327,8 @@ const AddFarmPage = () => {
               )}
               <LocationPicker value={location} onChange={applyLocation} />
             </div>
-            <p className="mt-1 text-xs text-slate-500">
-              Pindutin ang GPS o ang mapa — kusang mapupunan ang Munisipyo at
-              Barangay.
+            <p className="mt-1 text-sm text-gabi">
+              Gamitin ang lokasyon mo o pindutin ang mapa. Kusang mapupunan ang bayan at barangay.
             </p>
           </div>
 
@@ -364,7 +354,7 @@ const AddFarmPage = () => {
               ))}
             </select>
             {err("municipality") && (
-              <p className="mt-1 text-sm font-semibold text-red-600">
+              <p className="mt-1 text-sm font-semibold text-pula">
                 {err("municipality")}
               </p>
             )}
@@ -394,12 +384,12 @@ const AddFarmPage = () => {
               ))}
             </select>
             {autoFilled && (
-              <p className="mt-1 text-sm font-semibold text-emerald-700">
-                Kusang napunan mula sa GPS. Palitan kung mali.
+              <p className="mt-1 text-sm font-semibold text-palay">
+                Napunan ito mula sa iyong lokasyon. Palitan kung mali.
               </p>
             )}
             {err("barangay") && (
-              <p className="mt-1 text-sm font-semibold text-red-600">
+              <p className="mt-1 text-sm font-semibold text-pula">
                 {err("barangay")}
               </p>
             )}
@@ -416,17 +406,17 @@ const AddFarmPage = () => {
               value={areaHectares}
               onChange={(e) => setAreaHectares(e.target.value)}
               required
-              placeholder="Hal. 2.5"
+              placeholder="Halimbawa: 2.5"
             />
             {err("areaHectares") && (
-              <p className="mt-1 text-sm font-semibold text-red-600">
+              <p className="mt-1 text-sm font-semibold text-pula">
                 {err("areaHectares")}
               </p>
             )}
           </div>
 
           {error && (
-            <p className="rounded-2xl bg-red-50 border-2 border-red-100 px-4 py-3 text-sm font-semibold text-red-700">
+            <p className="rounded-2xl bg-pula-soft border-2 border-pula-soft px-4 py-3 text-sm font-semibold text-pula-dark">
               {error}
             </p>
           )}
@@ -435,7 +425,7 @@ const AddFarmPage = () => {
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-emerald-600 text-lg font-black text-white shadow-md transition-colors hover:bg-emerald-700 disabled:opacity-60"
+              className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-palay text-lg font-black text-white shadow-md transition-colors hover:bg-palay disabled:opacity-60"
             >
               <Save className="h-5 w-5" />
               {submitting ? "Isinasave..." : "I-save ang Sakahan"}
@@ -443,7 +433,7 @@ const AddFarmPage = () => {
             <button
               type="button"
               onClick={() => navigate("/farmer/farms")}
-              className="inline-flex min-h-13 items-center justify-center rounded-2xl bg-slate-100 text-base font-bold text-slate-600 transition-colors hover:bg-slate-200"
+              className="inline-flex min-h-13 items-center justify-center rounded-2xl bg-ulap text-base font-bold text-gabi transition-colors hover:bg-guhit"
             >
               Kanselahin
             </button>

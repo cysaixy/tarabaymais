@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  ChevronLeft,
   RefreshCw,
   ClipboardCheck,
   CheckCircle2,
@@ -24,6 +23,7 @@ import { useFarmSelection } from "../../context/farmSelectionContext";
 import { LoadingState } from "../../components/LoadingState";
 import { ErrorState } from "../../components/ErrorState";
 import { FarmCycleSelector } from "../../components/FarmCycleSelector";
+import { FarmerPageHeader } from "../../components/farmer/FarmerPageHeader";
 
 /**
  * Optional category suggestions. These are *not* a restriction — the farmer
@@ -179,9 +179,9 @@ export const FarmerActivityPage: React.FC = () => {
           },
         });
         setQueueCount((prev) => prev + 1);
-        toast.info("Nai-save sa Offline Storage (Queue)", {
+        toast.info("Naitabi muna sa telepono", {
           description:
-            "Walang signal ngayon. Awtomatikong mai-sync sa DA server pagbalik ng koneksyon.",
+            "Walang signal ngayon. Ipapadala ito kapag may signal na.",
         });
         navigate("/farmer");
       } else {
@@ -189,7 +189,7 @@ export const FarmerActivityPage: React.FC = () => {
         const description =
           err instanceof ApiError
             ? err.message
-            : "May problema sa server. Pakisuri ang detalye at subukang muli.";
+            : "Nagkaroon ng problema. Tingnan ang isinulat mo at subukan muli.";
         toast.error("Hindi Nai-save ang Gawain", { description });
       }
     } finally {
@@ -204,45 +204,35 @@ export const FarmerActivityPage: React.FC = () => {
   // Context label shown in the header (municipality from the selected farm).
   const headerContext = selectedFarm
     ? `${selectedFarm.municipality}, Cagayan • ${selectedFarm.name}`
-    : "Cagayan • Corn Field";
+    : "Cagayan";
 
   return (
-    <div className="w-full min-h-screen bg-slate-100 md:bg-slate-950 flex flex-col items-center justify-start p-0 md:p-6 lg:p-8 font-sans selection:bg-blue-500/30">
+    <div className="min-h-screen w-full bg-ulap pb-10 font-body text-uling">
       {/* Responsive Container: Mobile Viewport (412x917 edge-to-edge) vs Tablet/Desktop Card (md/lg) */}
-      <div className="w-full md:max-w-md lg:max-w-lg bg-slate-50 text-slate-900 shadow-2xl flex flex-col justify-between overflow-x-hidden md:rounded-[36px] md:border-2 md:border-emerald-800/40 min-h-screen relative pb-6">
+      <div className="mx-auto flex min-h-screen w-full max-w-2xl flex-col">
         {/* ========================================================= */}
         {/* 1. TOP HEADER (Deep Emerald #03543f)                      */}
         {/* ========================================================= */}
-        <header className="w-full bg-[#03543f] text-white px-4 sm:px-6 pt-4 pb-3 flex justify-between items-center shadow-md shrink-0">
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => navigate("/farmer")}
-              className="w-10 h-10 rounded-xl bg-emerald-800/80 hover:bg-emerald-700 border border-emerald-500/30 flex items-center justify-center text-white active:scale-95 transition cursor-pointer"
-              title="Bumalik sa Dashboard"
-            >
-              <ChevronLeft className="w-6 h-6 stroke-[2.5]" />
-            </button>
-            <div>
-              <h1 className="text-base sm:text-lg font-bold text-white tracking-tight leading-tight">
-                Mag-record ng Gawain
-              </h1>
-              <p className="text-[11px] sm:text-xs text-emerald-200/90 font-medium">
-                {headerContext}
-              </p>
-            </div>
-          </div>
-
-          {/* Offline Queue Badge Button */}
-          <button
-            onClick={handleQueueClick}
-            type="button"
-            className="bg-[#f59e0b] hover:bg-[#d97706] active:scale-95 text-amber-950 font-black text-xs px-3.5 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>{queueCount} Queue</span>
-          </button>
-        </header>
+        <FarmerPageHeader
+          eyebrow="Magtala ng gawain"
+          title="Ano ang ginawa mo?"
+          subtitle={headerContext}
+          maisy="happy"
+          backLabel="Bumalik sa Tahanan"
+          actions={
+            queueCount > 0 ? (
+              <button
+                type="button"
+                onClick={handleQueueClick}
+                aria-label={`May ${queueCount} talang hindi pa naipapadala`}
+                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full bg-kahel px-3.5 font-display text-sm font-black text-white shadow-md"
+              >
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                {queueCount} hindi pa naipapadala
+              </button>
+            ) : undefined
+          }
+        />
 
         {/* ========================================================= */}
         {/* 2. MAIN CARD CONTENT CONTAINER                            */}
@@ -265,7 +255,7 @@ export const FarmerActivityPage: React.FC = () => {
           {!selectionLoading && !selectionError && (
             <form
               onSubmit={handleSubmit}
-              className="w-full bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80 space-y-4"
+              className="w-full bg-white rounded-3xl p-5 shadow-sm border border-guhit/80 space-y-4"
             >
               {/* Shared farm + crop cycle selector (drives cropCycleId) */}
               <FarmCycleSelector label="Para saang pananim?" />
@@ -274,13 +264,13 @@ export const FarmerActivityPage: React.FC = () => {
               <div>
                 <div className="flex items-center gap-2 text-[#2563eb]">
                   <ClipboardCheck className="w-5 h-5 stroke-[2.4]" />
-                  <h2 className="text-base sm:text-lg font-black tracking-tight text-[#2563eb]">
-                    Record Farm Activity
+                  <h2 className="font-display text-base sm:text-lg font-black tracking-tight text-[#2563eb]">
+                    Itala ang gawain
                   </h2>
                 </div>
-                <p className="text-xs text-slate-500 font-medium mt-1 leading-snug">
+                <p className="text-sm text-gabi font-medium mt-1 leading-snug">
                   Itala ang pataba, patubig, o pagpuksa sa peste sa{" "}
-                  <span className="font-bold text-slate-700">
+                  <span className="font-bold text-gabi">
                     {selectedCycle?.variety ?? "mais"}
                   </span>
                   {selectedFarm ? ` (${selectedFarm.name}).` : "."}
@@ -289,10 +279,10 @@ export const FarmerActivityPage: React.FC = () => {
 
               {/* Section 1: Mungkahing Uri (optional category suggestions) */}
               <div className="space-y-2">
-                <label className="block text-xs font-bold text-slate-800">
+                <label className="block text-sm font-bold text-uling">
                   Mungkahing Uri (Opsyonal)
                 </label>
-                <p className="text-[11px] text-slate-500 font-medium -mt-0.5">
+                <p className="text-[13px] text-gabi font-medium -mt-0.5">
                   Pumili ng kategorya o magtype na lang sa ibaba.
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -303,10 +293,10 @@ export const FarmerActivityPage: React.FC = () => {
                         key={act.id}
                         type="button"
                         onClick={() => handleSelectSuggestion(act.id, act.hint)}
-                        className={`h-10 rounded-full border px-3.5 flex items-center gap-1.5 text-xs font-bold transition active:scale-[0.98] cursor-pointer ${
+                        className={`h-10 rounded-full border px-3.5 flex items-center gap-1.5 text-sm font-bold transition active:scale-[0.98] cursor-pointer ${
                           isSelected
-                            ? "border-[#2563eb] bg-blue-50/70 text-[#1d4ed8] shadow-xs"
-                            : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
+                            ? "border-[#2563eb] bg-langit-soft/70 text-[#1d4ed8] shadow-xs"
+                            : "border-guhit bg-white hover:bg-ulap text-gabi"
                         }`}
                       >
                         {isSelected && (
@@ -323,7 +313,7 @@ export const FarmerActivityPage: React.FC = () => {
 
               {/* Section 2: Petsa ng Isinagawang Gawain */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-800">
+                <label className="block text-sm font-bold text-uling">
                   Petsa ng Isinagawang Gawain
                 </label>
                 <div className="relative">
@@ -332,52 +322,52 @@ export const FarmerActivityPage: React.FC = () => {
                     value={performedAt}
                     max={todayIso()}
                     onChange={(e) => setPerformedAt(e.target.value)}
-                    className="w-full rounded-2xl border border-slate-300 bg-white px-3.5 py-3 text-xs sm:text-sm font-semibold text-slate-800 outline-none transition"
+                    className="w-full rounded-2xl border border-guhit-strong bg-white px-3.5 py-3 text-[15px] font-semibold text-uling outline-none transition"
                   />
-                  <Calendar className="w-4 h-4 text-slate-400 absolute right-3.5 top-3.5 pointer-events-none" />
+                  <Calendar className="w-4 h-4 text-gabi/70 absolute right-3.5 top-3.5 pointer-events-none" />
                 </div>
               </div>
 
               {/* Section 3: Anong Gawain / Dami, Sako, o Brand (primary input) */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-800">
+                <label className="block text-sm font-bold text-uling">
                   Anong Ginawa? (Dami, Sako, o Brand)
                 </label>
                 <input
                   type="text"
                   value={quantityBrand}
                   onChange={(e) => setQuantityBrand(e.target.value)}
-                  placeholder="Hal. 2 sako ng Urea, o isulat ang ginawa"
-                  className="w-full rounded-2xl border border-slate-300 bg-white px-3.5 py-3 text-xs sm:text-sm font-semibold text-slate-800 outline-none transition"
+                  placeholder="Halimbawa: 2 sako ng Urea, o isulat ang ginawa"
+                  className="w-full rounded-2xl border border-guhit-strong bg-white px-3.5 py-3 text-[15px] font-semibold text-uling outline-none transition"
                 />
               </div>
 
               {/* Section 4: Karagdagang Detalye */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-800">
+                <label className="block text-sm font-bold text-uling">
                   Karagdagang Detalye
                 </label>
                 <textarea
                   rows={3}
                   value={additionalDetails}
                   onChange={(e) => setAdditionalDetails(e.target.value)}
-                  placeholder="Hal. Side-dress Urea sa gitna ng plot bago ang ulan..."
-                  className="w-full rounded-2xl border border-slate-300 bg-white p-3.5 text-xs font-medium text-slate-800 outline-none transition leading-relaxed resize-none"
+                  placeholder="Halimbawa: Paglalagay ng Urea sa gilid ng tanim bago umulan..."
+                  className="w-full rounded-2xl border border-guhit-strong bg-white p-3.5 text-sm font-medium text-uling outline-none transition leading-relaxed resize-none"
                 />
               </div>
 
               {/* Section 5: Sync Status Indicator Box */}
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/90 p-3.5 flex items-center gap-2.5 text-xs text-slate-600">
+              <div className="rounded-2xl border border-guhit bg-ulap/90 p-3.5 flex items-center gap-2.5 text-sm text-gabi">
                 {isOnline ? (
                   <>
-                    <Sparkles className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span>Ise-save agad sa online server.</span>
+                    <Sparkles className="w-4 h-4 text-langit shrink-0" />
+                    <span>Maipapadala agad dahil may signal.</span>
                   </>
                 ) : (
                   <>
-                    <WifiOff className="w-4 h-4 text-amber-600 shrink-0" />
+                    <WifiOff className="w-4 h-4 text-mais-dark shrink-0" />
                     <span>
-                      Itatabi muna sa offline queue habang mahina ang signal.
+                      Itatabi muna sa telepono habang mahina ang signal.
                     </span>
                   </>
                 )}

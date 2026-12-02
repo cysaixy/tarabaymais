@@ -35,31 +35,31 @@ export function OfflineBanner() {
       if (automatic) return;
       toast.error("Walang koneksyon sa internet!", {
         description:
-          "Maaari mong i-sync ang mga rekord kapag balik na ang signal.",
+          "Maaari mong ipadala ang mga tala kapag may signal na.",
       });
       return;
     }
     syncInProgress.current = true;
     setSyncing(true);
-    const toastId = toast.loading("Isini-sync ang mga rekord sa server...");
+    const toastId = toast.loading("Ipinapadala ang mga tala…");
     try {
       const result = await syncPendingOfflineActions();
       if (result.failed > 0) {
         const firstError = result.results.find(
           (item) => item.status !== "SUCCESS",
         )?.error;
-        toast.warning("May ilang rekord na hindi pa nai-sync.", {
+        toast.warning("May ilang talang hindi pa naipadala.", {
           id: toastId,
           description: `${result.processed} naipadala; ${result.failed} nanatili sa queue para subukang muli.${firstError ? ` Dahilan: ${firstError}` : ""}`,
         });
       } else {
-        toast.success("Matagumpay na nai-sync!", {
+        toast.success("Naipadala na ang lahat ng tala!", {
           id: toastId,
           description: "Lahat ng nakabinbing record ay naipadala na sa server.",
         });
       }
     } catch {
-      toast.error("Hindi natapos ang pag-sync.", {
+      toast.error("Hindi natapos ang pagpapadala.", {
         id: toastId,
         description: "Subukan muli kapag may koneksyon na.",
       });
@@ -87,8 +87,8 @@ export function OfflineBanner() {
   if (!isOffline && !hasPending) return null;
 
   const bg = isOnlineWithPending
-    ? "bg-emerald-600 border-emerald-400/70"
-    : "bg-amber-600 border-amber-400/70";
+    ? "bg-palay border-palay/70"
+    : "bg-kahel border-mais/70";
 
   return (
     <div
@@ -97,27 +97,27 @@ export function OfflineBanner() {
       <div className="flex items-center gap-2 min-w-0 flex-1">
         {isOnlineWithPending ? (
           <>
-            <CheckCircle2 className="w-5 h-5 text-emerald-300 shrink-0" />
-            <span className="text-emerald-100">
-              Balik na ang online!{" "}
-              <span className="font-black">{pendingCount}</span> na pagbabago
-              ang hindi pa nai-sync.
+            <CheckCircle2 className="w-5 h-5 text-palay-soft shrink-0" />
+            <span className="text-white">
+              May signal na!{" "}
+              <span className="font-black">{pendingCount}</span> na tala
+              ang hindi pa naipapadala.
             </span>
           </>
         ) : isOfflineWithPending ? (
           <>
-            <WifiOff className="w-5 h-5 text-amber-300 shrink-0" />
-            <span className="text-amber-100">
-              Naka-offline • <span className="font-black">{pendingCount}</span>{" "}
-              pagbabago ang naghihintay mag-sync.
+            <WifiOff className="w-5 h-5 text-white shrink-0" />
+            <span className="text-white">
+              Walang signal · <span className="font-black">{pendingCount}</span>{" "}
+              tala ang naghihintay maipadala.
             </span>
           </>
         ) : (
           // State A: offline, no pending
           <>
-            <WifiOff className="w-5 h-5 text-amber-300 shrink-0" />
-            <span className="text-amber-100">
-              Naka-offline ka. Nakapagpapatuloy ka sa offline mode.
+            <WifiOff className="w-5 h-5 text-white shrink-0" />
+            <span className="text-white">
+              Walang signal. Maaari ka pa ring magtala; ipapadala ito kapag may signal na.
             </span>
           </>
         )}
@@ -128,18 +128,18 @@ export function OfflineBanner() {
           type="button"
           onClick={() => void syncQueue()}
           disabled={syncing}
-          aria-label="I-sync ngayon ang nakabinbing rekord"
-          className="shrink-0 min-h-12 px-4 py-2 rounded-xl bg-white text-emerald-700 font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+          aria-label="Ipadala ngayon ang mga nakatabing tala"
+          className="shrink-0 min-h-12 px-4 py-2 rounded-xl bg-white text-palay font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
         >
           {syncing ? (
             <>
               <RefreshCw className="w-4 h-4 animate-spin" />
-              <span>Isini-sync...</span>
+              <span>Ipinapadala…</span>
             </>
           ) : (
             <>
-              <Wifi className="w-4 h-4 text-emerald-700" />
-              <span>I-sync Ngayon</span>
+              <Wifi className="w-4 h-4 text-palay" />
+              <span>Ipadala ngayon</span>
             </>
           )}
         </button>

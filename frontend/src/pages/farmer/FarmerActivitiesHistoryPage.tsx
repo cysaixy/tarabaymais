@@ -4,10 +4,8 @@
  */
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  ChevronLeft,
   Calendar,
   Download,
   Loader2,
@@ -32,9 +30,9 @@ import {
   exportActivitiesToCSV,
   type ActivityForExport,
 } from "../../utils/csvExport";
+import { FarmerPageHeader } from "../../components/farmer/FarmerPageHeader";
 
 export const FarmerActivitiesHistoryPage: React.FC = () => {
-  const navigate = useNavigate();
   const { selectedFarm, selectedCycle } = useFarmSelection();
   const cropCycleId = selectedCycle?.id;
 
@@ -113,8 +111,8 @@ export const FarmerActivitiesHistoryPage: React.FC = () => {
 
   const handleExport = () => {
     if (filteredActivities.length === 0) {
-      toast.info("Walang data", {
-        description: "Walang mga gawain para i-export",
+      toast.info("Walang makokopya", {
+        description: "Wala pang gawain sa listahang ito.",
       });
       return;
     }
@@ -130,8 +128,8 @@ export const FarmerActivitiesHistoryPage: React.FC = () => {
       variety: selectedCycle?.variety,
     }));
     exportActivitiesToCSV(exportData);
-    toast.success("Na-export na!", {
-      description: `${filteredActivities.length} gawain nai-save bilang CSV`,
+    toast.success("Nakopya na!", {
+      description: `${filteredActivities.length} gawain ang nasa file na mabubuksan sa Excel`,
     });
   };
 
@@ -156,29 +154,29 @@ export const FarmerActivitiesHistoryPage: React.FC = () => {
         return {
           label: "Pataba",
           icon: <Send className="w-4 h-4" />,
-          color: "text-blue-600",
-          bg: "bg-blue-100",
+          color: "text-langit",
+          bg: "bg-langit-soft",
         };
       case "PEST_CONTROL":
         return {
-          label: "Peste Control",
+          label: "Pagkontrol ng peste",
           icon: <AlertTriangle className="w-4 h-4" />,
-          color: "text-red-600",
-          bg: "bg-red-100",
+          color: "text-pula",
+          bg: "bg-pula-soft",
         };
       case "IRRIGATION":
         return {
           label: "Patubig",
           icon: <Loader2 className="w-4 h-4" />,
-          color: "text-cyan-600",
-          bg: "bg-cyan-100",
+          color: "text-langit",
+          bg: "bg-langit-soft",
         };
       default:
         return {
           label: type,
           icon: <Loader2 className="w-4 h-4" />,
-          color: "text-slate-600",
-          bg: "bg-slate-100",
+          color: "text-gabi",
+          bg: "bg-ulap",
         };
     }
   };
@@ -188,60 +186,51 @@ export const FarmerActivitiesHistoryPage: React.FC = () => {
     : "Pumili ng sakahan";
 
   return (
-    <div className="w-full min-h-screen bg-slate-100 md:bg-slate-950 flex flex-col items-center justify-start p-0 md:p-6 lg:p-8 font-sans selection:bg-emerald-500/30">
-      <div className="w-full md:max-w-3xl bg-slate-50 text-slate-900 shadow-2xl flex flex-col h-dvh md:h-[92vh] md:max-h-230 overflow-hidden md:rounded-[36px] md:border-2 md:border-emerald-800/40 relative">
+    <div className="min-h-screen w-full bg-ulap font-body text-uling">
+      <div className="relative mx-auto flex h-dvh w-full max-w-2xl flex-col overflow-hidden">
         {/* Header */}
-        <header className="w-full bg-[#03543f] text-white px-4 sm:px-6 pt-4 pb-3 flex justify-between items-center shadow-md shrink-0 z-20">
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => navigate("/farmer/history")}
-              className="w-10 h-10 rounded-xl bg-emerald-800/80 hover:bg-emerald-700 border border-emerald-500/30 flex items-center justify-center text-white active:scale-95 transition cursor-pointer"
-              title="Bumalik sa History Hub"
-            >
-              <ChevronLeft className="w-6 h-6 stroke-[2.5]" />
-            </button>
-            <div>
-              <h1 className="text-base sm:text-lg font-bold text-white tracking-tight leading-tight">
-                Mga Gawain sa Sakahan
-              </h1>
-              <p className="text-[11px] sm:text-xs text-emerald-200/90 font-medium truncate max-w-70">
-                {locationLabel}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
+        <FarmerPageHeader
+          eyebrow="Talaan"
+          title="Mga gawain sa sakahan"
+          subtitle={locationLabel}
+          backTo="/farmer/history"
+          backLabel="Bumalik sa Talaan"
+          maisy="happy"
+          actions={
+            <>
+            <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleExport}
               disabled={filteredActivities.length === 0 || loading}
-              className="px-3.5 py-1.5 rounded-full bg-white/20 hover:bg-white/30 text-white font-bold text-xs flex items-center gap-1.5 transition disabled:opacity-50"
-              aria-label="I-export bilang CSV"
+              className="inline-flex min-h-[52px] min-w-[52px] cursor-pointer items-center justify-center gap-1.5 rounded-full border border-guhit-strong bg-white px-3.5 font-display text-sm font-black text-uling shadow-sm transition disabled:cursor-not-allowed disabled:text-gabi"
+              aria-label="Kumuha ng kopya na mabubuksan sa Excel"
             >
-              <Download className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Export CSV</span>
+              <Download className="h-5 w-5" aria-hidden="true" />
+              <span className="hidden sm:inline">Kumuha ng kopya</span>
             </button>
           </div>
-        </header>
+            </>
+          }
+        />
 
         {/* Main Content */}
-        <main className="flex-1 p-4 sm:p-5 space-y-4 overflow-y-auto">
+        <main className="flex-1 p-4 sm:p-5 pb-32 sm:pb-32 space-y-4 overflow-y-auto">
           {/* Farm/Cycle Context */}
-          <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/50 p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white shrink-0">
+          <div className="rounded-2xl border border-guhit-strong/80 bg-palay-soft/50 p-4 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-palay flex items-center justify-center text-white shrink-0">
               <Send className="w-5 h-5 stroke-[2.2]" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="font-extrabold text-sm text-emerald-900 leading-tight">
+              <p className="font-extrabold text-sm text-palay-dark leading-tight">
                 Mga Gawain para sa{" "}
                 <strong>
                   {selectedCycle?.variety || selectedCycle?.cropType || "Mais"}
                 </strong>
               </p>
-              <p className="text-xs text-emerald-700/90 mt-0.5 leading-snug">
+              <p className="text-sm text-palay/90 mt-0.5 leading-snug">
                 {selectedCycle
-                  ? `Itinarak: ${new Date(selectedCycle.plantingDate).toLocaleDateString("fil-PH", { month: "long", day: "numeric", year: "numeric" })} • DAP: ${Math.floor((Date.now() - new Date(selectedCycle.plantingDate).getTime()) / (1000 * 60 * 60 * 24))}`
+                  ? `Itinanim: ${new Date(selectedCycle.plantingDate).toLocaleDateString("fil-PH", { month: "long", day: "numeric", year: "numeric" })} • ${Math.floor((Date.now() - new Date(selectedCycle.plantingDate).getTime()) / (1000 * 60 * 60 * 24))} araw mula pagtatanim`
                   : "Walang napiling pananim"}
               </p>
             </div>
@@ -249,27 +238,27 @@ export const FarmerActivitiesHistoryPage: React.FC = () => {
 
           {/* Stats Summary */}
           <div className="grid grid-cols-3 gap-2.5">
-            <div className="bg-white rounded-2xl p-3 border border-slate-200/80 text-center">
-              <p className="text-2xl font-black text-emerald-700">
+            <div className="bg-white rounded-2xl p-3 border border-guhit/80 text-center">
+              <p className="text-2xl font-black text-palay">
                 {stats.total}
               </p>
-              <p className="text-[10px] text-slate-500 font-medium mt-0.5">
+              <p className="text-[13px] text-gabi font-medium mt-0.5">
                 Kabuuan ng Gawain
               </p>
             </div>
-            <div className="bg-white rounded-2xl p-3 border border-slate-200/80 text-center">
-              <p className="text-2xl font-black text-blue-700">
+            <div className="bg-white rounded-2xl p-3 border border-guhit/80 text-center">
+              <p className="text-2xl font-black text-langit-dark">
                 {formatCurrency(stats.totalCost)}
               </p>
-              <p className="text-[10px] text-slate-500 font-medium mt-0.5">
-                Total na Gastos
+              <p className="text-[13px] text-gabi font-medium mt-0.5">
+                Kabuuang gastos
               </p>
             </div>
-            <div className="bg-white rounded-2xl p-3 border border-slate-200/80 text-center">
-              <p className="text-2xl font-black text-amber-700">
+            <div className="bg-white rounded-2xl p-3 border border-guhit/80 text-center">
+              <p className="text-2xl font-black text-mais-dark">
                 {Object.keys(stats.byType).length}
               </p>
-              <p className="text-[10px] text-slate-500 font-medium mt-0.5">
+              <p className="text-[13px] text-gabi font-medium mt-0.5">
                 Uri ng Gawain
               </p>
             </div>
@@ -284,7 +273,7 @@ export const FarmerActivitiesHistoryPage: React.FC = () => {
               onCustomChange={setCustomRange}
             />
             {customRange && (
-              <span className="text-[10px] text-slate-500 px-2 py-1 bg-slate-100 rounded-full">
+              <span className="text-[13px] text-gabi px-2 py-1 bg-ulap rounded-full">
                 {customRange.from.toLocaleDateString("fil-PH", {
                   month: "short",
                   day: "numeric",
@@ -306,7 +295,7 @@ export const FarmerActivitiesHistoryPage: React.FC = () => {
               return (
                 <span
                   key={type}
-                  className={`px-2.5 py-1 rounded-full text-[10px] font-bold whitespace-nowrap flex items-center gap-1 ${config.bg} ${config.color}`}
+                  className={`px-2.5 py-1 rounded-full text-[13px] font-bold whitespace-nowrap flex items-center gap-1 ${config.bg} ${config.color}`}
                 >
                   {config.icon} {config.label} ({count})
                 </span>
@@ -316,38 +305,38 @@ export const FarmerActivitiesHistoryPage: React.FC = () => {
 
           {/* List */}
           <div className="pt-2">
-            <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider">
-              LISTAHAN NG GAWAIN ({filteredActivities.length})
+            <h3 className="font-display text-sm font-black text-gabi uppercase tracking-wider">
+              Listahan ng gawain ({filteredActivities.length})
             </h3>
           </div>
 
           {loading ? (
-            <div className="py-12 text-center text-xs text-slate-500 flex flex-col items-center justify-center gap-2">
-              <Loader2 className="w-6 h-6 animate-spin text-emerald-600" />
+            <div className="py-12 text-center text-sm text-gabi flex flex-col items-center justify-center gap-2">
+              <Loader2 className="w-6 h-6 animate-spin text-palay" />
               <span>Kinukuha ang mga gawain...</span>
             </div>
           ) : error ? (
-            <div className="bg-white rounded-2xl p-6 text-center border border-slate-200/80 space-y-2">
-              <AlertTriangle className="w-10 h-10 text-red-500 mx-auto" />
-              <p className="text-xs font-bold text-slate-600">
+            <div className="bg-white rounded-2xl p-6 text-center border border-guhit/80 space-y-2">
+              <AlertTriangle className="w-10 h-10 text-pula mx-auto" />
+              <p className="text-sm font-bold text-gabi">
                 Hindi nakakuha ng datos
               </p>
-              <p className="text-[11px] text-slate-400">{error}</p>
+              <p className="text-[13px] text-gabi/70">{error}</p>
               <button
                 onClick={loadActivities}
-                className="mt-2 px-4 py-2 bg-emerald-600 text-white text-xs font-bold rounded-xl hover:bg-emerald-700"
+                className="mt-2 px-4 py-2 bg-palay text-white text-sm font-bold rounded-xl hover:bg-palay"
               >
                 Subukan Muli
               </button>
             </div>
           ) : filteredActivities.length === 0 ? (
-            <div className="bg-white rounded-2xl p-6 text-center border border-slate-200/80 space-y-1">
-              <Loader2 className="w-12 h-12 text-slate-300 mx-auto" />
-              <p className="text-xs font-bold text-slate-600">
-                Walang mga gawain na naitala
+            <div className="bg-white rounded-2xl p-6 text-center border border-guhit/80 space-y-1">
+              <Loader2 className="w-12 h-12 text-gabi/70 mx-auto" />
+              <p className="text-sm font-bold text-gabi">
+                Wala pang naitalang gawain
               </p>
-              <p className="text-[11px] text-slate-400">
-                Magsimula sa pag-record ng pataba, patubig, o peste control
+              <p className="text-[13px] text-gabi/70">
+                Itala ang abono, patubig o pagkontrol ng peste
               </p>
             </div>
           ) : (
@@ -374,36 +363,36 @@ export const FarmerActivitiesHistoryPage: React.FC = () => {
                     expanded={selectedActivity?.id === activity.id}
                     onExpand={() => openDetail(activity)}
                   >
-                    <div className="space-y-3 pt-2 border-t border-slate-100">
+                    <div className="space-y-3 pt-2 border-t border-guhit">
                       <div className="grid grid-cols-2 gap-3">
-                        <div className="bg-slate-50 rounded-xl p-3">
-                          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">
+                        <div className="bg-ulap rounded-xl p-3">
+                          <p className="text-[13px] font-bold text-gabi uppercase tracking-wide">
                             Uri ng Gawain
                           </p>
-                          <p className="text-sm font-bold text-slate-900 flex items-center gap-1">
+                          <p className="text-sm font-bold text-uling flex items-center gap-1">
                             {typeConfig.icon} {typeConfig.label}
                           </p>
                         </div>
-                        <div className="bg-slate-50 rounded-xl p-3">
-                          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">
+                        <div className="bg-ulap rounded-xl p-3">
+                          <p className="text-[13px] font-bold text-gabi uppercase tracking-wide">
                             Gastos
                           </p>
-                          <p className="text-sm font-bold text-emerald-700">
+                          <p className="text-sm font-bold text-palay">
                             {formatCurrency(activity.costAmount)}
                           </p>
                         </div>
                       </div>
-                      <div className="bg-slate-50 rounded-xl p-3">
-                        <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">
+                      <div className="bg-ulap rounded-xl p-3">
+                        <p className="text-[13px] font-bold text-gabi uppercase tracking-wide">
                           Buong Paglalarawan
                         </p>
-                        <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+                        <p className="text-sm text-gabi leading-relaxed whitespace-pre-line">
                           {activity.description}
                         </p>
                       </div>
-                      <div className="flex items-center gap-2 text-[10px] text-slate-500">
+                      <div className="flex items-center gap-2 text-[13px] text-gabi">
                         <span className="flex items-center gap-1">
-                          <Calendar className="w-3 h-3" /> Nai-record:{" "}
+                          <Calendar className="w-3 h-3" /> Naitala:{" "}
                           {new Date(activity.createdAt).toLocaleDateString(
                             "fil-PH",
                             { month: "long", day: "numeric", year: "numeric" },
@@ -433,7 +422,7 @@ export const FarmerActivitiesHistoryPage: React.FC = () => {
         }
         subtitle={
           selectedActivity
-            ? `DAP ${Math.floor((Date.now() - new Date(selectedCycle?.plantingDate || "").getTime()) / (1000 * 60 * 60 * 24))} • ${new Date(selectedActivity.performedAt).toLocaleDateString("fil-PH", { month: "long", day: "numeric", year: "numeric" })}`
+            ? `${Math.floor((Date.now() - new Date(selectedCycle?.plantingDate || "").getTime()) / (1000 * 60 * 60 * 24))} araw mula pagtatanim • ${new Date(selectedActivity.performedAt).toLocaleDateString("fil-PH", { month: "long", day: "numeric", year: "numeric" })}`
             : ""
         }
         category="activity"
@@ -445,28 +434,28 @@ export const FarmerActivitiesHistoryPage: React.FC = () => {
             icon: <FileText className="w-3.5 h-3.5" />,
             content: selectedActivity ? (
               <div className="space-y-3">
-                <div className="bg-slate-50 rounded-xl p-3">
-                  <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">
+                <div className="bg-ulap rounded-xl p-3">
+                  <p className="text-[13px] font-bold text-gabi uppercase tracking-wide">
                     Buong Paglalarawan
                   </p>
-                  <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+                  <p className="text-sm text-gabi leading-relaxed whitespace-pre-line">
                     {selectedActivity.description}
                   </p>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="bg-emerald-50 rounded-xl p-3 border border-emerald-200/50">
-                    <p className="text-[10px] font-bold text-emerald-700 uppercase tracking-wide">
+                  <div className="bg-palay-soft rounded-xl p-3 border border-guhit-strong/50">
+                    <p className="text-[13px] font-bold text-palay uppercase tracking-wide">
                       Gastos
                     </p>
-                    <p className="text-xl font-black text-emerald-800">
+                    <p className="text-xl font-black text-palay-dark">
                       {formatCurrency(selectedActivity.costAmount)}
                     </p>
                   </div>
-                  <div className="bg-blue-50 rounded-xl p-3 border border-blue-200/50">
-                    <p className="text-[10px] font-bold text-blue-700 uppercase tracking-wide">
+                  <div className="bg-langit-soft rounded-xl p-3 border border-langit/40">
+                    <p className="text-[13px] font-bold text-langit-dark uppercase tracking-wide">
                       Uri
                     </p>
-                    <p className="text-sm font-bold text-blue-800 flex items-center gap-1">
+                    <p className="text-sm font-bold text-langit-dark flex items-center gap-1">
                       {(() => {
                         const tc = getTypeConfig(
                           selectedActivity!.activityType,
@@ -480,7 +469,7 @@ export const FarmerActivitiesHistoryPage: React.FC = () => {
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 text-[10px] text-slate-500">
+                <div className="flex items-center gap-2 text-[13px] text-gabi">
                   <span className="flex items-center gap-1">
                     <Calendar className="w-3 h-3" /> Petsa ng Gawain:{" "}
                     {new Date(selectedActivity.performedAt).toLocaleDateString(

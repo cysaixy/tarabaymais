@@ -73,9 +73,11 @@ export default defineConfig({
             // service-worker cache. The app stores `/auth/me` per Firebase UID
             // in AuthProvider instead, which makes offline startup safe on a
             // shared device.
+            // Admin pages must not approve or delete based on an old saved answer.
             urlPattern: ({ url }) =>
               url.pathname.startsWith("/api/v1/") &&
-              !url.pathname.startsWith("/api/v1/auth/"),
+              !url.pathname.startsWith("/api/v1/auth/") &&
+              !url.pathname.startsWith("/api/v1/admin/"),
             handler: "NetworkFirst",
             options: {
               cacheName: "api-cache",

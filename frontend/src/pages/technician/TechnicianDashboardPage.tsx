@@ -9,6 +9,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   AlertTriangle,
+  BookOpen,
   LogOut,
   X,
   Loader2,
@@ -32,7 +33,6 @@ import {
   type CaseStatus,
 } from "../../services/case.service";
 import {
-  getAnalyticsSummary,
   getBarangayDistribution,
   downloadAnalyticsReport,
   type BarangayDistribution,
@@ -43,14 +43,10 @@ import {
   getCropStages,
   getFarmsGeo,
   getTopIssues,
-  getDisasters,
-  getBarangays,
   getScanTrends,
   type CropStage,
   type FarmGeoFeatureProperties,
   type TopIssue,
-  type DisasterGroup,
-  type BarangayRow,
   type ScanTrendPoint,
 } from "../../services/officerAnalytics.service";
 import {
@@ -61,26 +57,27 @@ import {
   cagayanBarangays,
   registeredLocationKey,
 } from "../../data/cagayanBarangays";
-import { LoadingState } from "../../components/LoadingState";
-import { EmptyState } from "../../components/EmptyState";
 import {
   AccountSheet,
   type AccountMenuItem,
 } from "../../components/AccountSheet";
 import { NotificationBell } from "../../components/NotificationBell";
 import { clearReadNotifications } from "../../lib/notificationReadTracking";
-import { GlobalFilterProvider } from "../../context/filterContext";
-import { StageDonut } from "../../components/dashboard/StageDonut";
-import { TopIssuesChart } from "../../components/dashboard/TopIssuesChart";
-import { DisasterLossChart } from "../../components/dashboard/DisasterLossChart";
-import { BarangayTable } from "../../components/dashboard/BarangayTable";
-import { ScanTrendsChart } from "../../components/dashboard/ScanTrendsChart";
-import { KpiOverview, PanahonNgMaisCard } from "../../components/dashboard";
+import { BuodView } from "../../components/admin/BuodView";
+import { FarmSearch } from "../../components/admin/FarmSearch";
+import {
+  actionQueue,
+  inSeason,
+  isOpen,
+  SEASON_DAYS,
+  type QueueItem,
+} from "../../lib/adminMetrics";
 import { AnalitikaView } from "../../components/analytics";
 import { PinsalaView } from "../../components/pinsala";
 import { KonsultasyonView } from "../../components/konsultasyon";
 import { UlatView } from "../../components/ulat";
 import { AccountsView } from "../../components/accounts";
+import { KnowledgeView } from "../../components/kaalaman";
 import {
   formatRangeLabel,
   rangeForPreset,
@@ -95,30 +92,9 @@ export type TabKey =
   | "PINSALA"
   | "KONSULTASYON"
   | "ULAT"
-  | "ACCOUNTS";
+  | "ACCOUNTS"
+  | "KAALAMAN";
 type MapLayer = "TANIMAN" | "PINSALA" | "KONSULTASYON";
-
-function formatHa(value: number): string {
-  return value.toLocaleString(undefined, { maximumFractionDigits: 1 });
-}
-
-/** How long a case has waited, in plain Filipino (from its real submit time). */
-function waitingLabel(createdAt: string | undefined, now = Date.now()): string {
-  const t = createdAt ? new Date(createdAt).getTime() : NaN;
-  if (Number.isNaN(t)) return "Hindi alam kung kailan ipinadala";
-  const minutes = Math.max(0, Math.floor((now - t) / 60_000));
-  if (minutes < 60) return "Naghihintay nang wala pang isang oras";
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `Naghihintay nang ${hours} ${hours === 1 ? "oras" : "na oras"}`;
-  const days = Math.floor(hours / 24);
-  return `Naghihintay nang ${days} ${days === 1 ? "araw" : "na araw"}`;
-}
-
-const DATE_RANGE_OPTIONS = [
-  { key: "7d", label: "7 araw" },
-  { key: "30d", label: "30 araw" },
-  { key: "season", label: "Buong Taniman" },
-] as const;
 
 export const TechnicianDashboardPage: React.FC = () => {
   const navigate = useNavigate();
@@ -135,23 +111,11 @@ export const TechnicianDashboardPage: React.FC = () => {
   const [pipelineLoading, setPipelineLoading] = useState(true);
 
   // ── Live Analytics & Crop Stages from Backend ─────────────────────────────
+  /** Every registered farm in the staff member's area, with or without GPS. */
   const [totalFarms, setTotalFarms] = useState<number | null>(null);
-  const [totalActiveHectares, setTotalActiveHectares] = useState<number | null>(
-    null,
-  );
   const [cropStagesData, setCropStagesData] = useState<
     Record<string, CropStage>
   >({});
-  const [analyticsSummary, setAnalyticsSummary] = useState<{
-    totalFarmers: number;
-    activeCropCycles: number;
-    pendingExpertCases: number;
-    disasterMetrics: {
-      totalReports: number;
-      totalEstimatedLossPHP: number;
-      averageDamagePercentage: number;
-    };
-  } | null>(null);
 
   // ── Live Barangay Distribution from Backend ───────────────────────────────
   const [barangays, setBarangays] = useState<BarangayDistribution[]>([]);
@@ -160,8 +124,6 @@ export const TechnicianDashboardPage: React.FC = () => {
 
   // ── Chart data from Officer Analytics endpoints ───────────────────────────
   const [topIssues, setTopIssues] = useState<TopIssue[]>([]);
-  const [disasterGroups, setDisasterGroups] = useState<DisasterGroup[]>([]);
-  const [barangayRows, setBarangayRows] = useState<BarangayRow[]>([]);
   const [scanTrends, setScanTrends] = useState<ScanTrendPoint[]>([]);
 
   // ── Export state ──────────────────────────────────────────────────────────
@@ -178,6 +140,8 @@ export const TechnicianDashboardPage: React.FC = () => {
   const [mapLayer, setMapLayer] = useState<MapLayer>("TANIMAN");
   const [farmMarkers, setFarmMarkers] = useState<FarmMarkerData[]>([]);
   const [focusTrigger] = useState(0);
+  // A farm picked in the search box: the map flies to it and opens its card.
+  const [farmFocus, setFarmFocus] = useState<{ id: string; trigger: number } | null>(null);
 
   // ── Damage (Pinsala) Tab State ────────────────────────────────────────────
   const [selectedDisaster, setSelectedDisaster] =
@@ -232,39 +196,28 @@ export const TechnicianDashboardPage: React.FC = () => {
     [selectedDisaster, selectedCase],
   );
 
-  // ── Fetch Overview & Crop Stages (Live API) ───────────────────────────────
+  // ── Fetch crop stages, farms, top issues and AI scan trend (Live API) ─────
+  // Farms always cover the staff member's whole area (they feed the place
+  // filter and the farm search); the other numbers follow the chosen barangay.
   const fetchAnalytics = useCallback(
-    async (params?: { barangay?: string; from?: string; to?: string }) => {
-      const q = params ?? {};
+    async (params: { from: string; to: string; barangay?: string }) => {
+      const area = params.barangay ? { barangay: params.barangay } : {};
+      const period = { ...area, from: params.from, to: params.to };
       try {
-        const summary = await getAnalyticsSummary();
-        setTotalFarms(summary.totalFarms);
-        setTotalActiveHectares(
-          Math.round(Number(summary.totalActiveHectares) * 10) / 10,
-        );
-        setAnalyticsSummary({
-          totalFarmers: summary.totalFarmers,
-          activeCropCycles: summary.activeCropCycles,
-          pendingExpertCases: summary.pendingExpertCases,
-          disasterMetrics: summary.disasterMetrics,
-        });
-      } catch {
-        /* Non-fatal */
-      }
-
-      try {
-        const stagesRes = await getCropStages(q);
+        const stagesRes = await getCropStages(area);
         if (stagesRes?.stages) setCropStagesData(stagesRes.stages);
       } catch {
         /* Non-fatal */
       }
 
       try {
-        const geo = await getFarmsGeo(q);
+        const geo = await getFarmsGeo({});
         if (geo?.features) {
           const markers: FarmMarkerData[] = [];
+          let farmCount = 0;
           for (const feat of geo.features) {
             if (!("kind" in feat.properties)) {
+              farmCount += 1;
               const p = feat.properties as FarmGeoFeatureProperties;
               let lat: number;
               let lng: number;
@@ -300,6 +253,7 @@ export const TechnicianDashboardPage: React.FC = () => {
               markers.push({
                 id: p.id,
                 name: p.name,
+                ownerName: p.ownerName ?? null,
                 barangay: p.barangay,
                 municipality: p.municipality,
                 hectares: p.hectares,
@@ -313,34 +267,21 @@ export const TechnicianDashboardPage: React.FC = () => {
             }
           }
           setFarmMarkers(markers);
+          setTotalFarms(farmCount);
         }
       } catch {
         /* Non-fatal */
       }
 
       try {
-        const issues = await getTopIssues(q);
+        const issues = await getTopIssues(period);
         setTopIssues(issues);
       } catch {
         /* Non-fatal */
       }
 
       try {
-        const disasters = await getDisasters({ ...q, groupBy: "barangay" });
-        setDisasterGroups(disasters.groups);
-      } catch {
-        /* Non-fatal */
-      }
-
-      try {
-        const rows = await getBarangays();
-        setBarangayRows(rows);
-      } catch {
-        /* Non-fatal */
-      }
-
-      try {
-        const trends = await getScanTrends(q);
+        const trends = await getScanTrends(period);
         setScanTrends(trends);
       } catch {
         /* Non-fatal */
@@ -390,40 +331,8 @@ export const TechnicianDashboardPage: React.FC = () => {
       ).length,
     [disasterReports],
   );
-  const totalPending = pendingConsultations + pendingDisasters;
 
   // ── Dynamic Crop Stages ───────────────────────────────────────────────────
-  const dynamicStages = useMemo(() => {
-    const s1 =
-      (cropStagesData["SEEDLING"]?.totalAreaHectares || 0) +
-      (cropStagesData["PAGTATANIM"]?.totalAreaHectares || 0);
-    const s2 =
-      (cropStagesData["VEGETATIVE"]?.totalAreaHectares || 0) +
-      (cropStagesData["PAGLAGO"]?.totalAreaHectares || 0);
-    const s3 =
-      (cropStagesData["TASSELING"]?.totalAreaHectares || 0) +
-      (cropStagesData["SILKING"]?.totalAreaHectares || 0) +
-      (cropStagesData["GRAIN_FILL"]?.totalAreaHectares || 0) +
-      (cropStagesData["PAGBUBUNGA"]?.totalAreaHectares || 0);
-    const s4 =
-      (cropStagesData["HARVEST_READY"]?.totalAreaHectares || 0) +
-      (cropStagesData["HARVEST"]?.totalAreaHectares || 0) +
-      (cropStagesData["PAG_ANI"]?.totalAreaHectares || 0);
-    const totalActive = s1 + s2 + s3 + s4 || (totalActiveHectares ?? 0);
-    return {
-      planting: s1 > 0 ? formatHa(s1) : "—",
-      vegetative: s2 > 0 ? formatHa(s2) : "—",
-      flowering: s3 > 0 ? formatHa(s3) : "—",
-      harvest: s4 > 0 ? formatHa(s4) : "—",
-      totalActive:
-        totalActive > 0
-          ? formatHa(totalActive)
-          : totalActiveHectares !== null
-            ? formatHa(totalActiveHectares)
-            : "0",
-    };
-  }, [cropStagesData, totalActiveHectares]);
-
   const cropStageList = useMemo(() => {
     const s1 =
       (cropStagesData["SEEDLING"]?.totalAreaHectares || 0) +
@@ -624,8 +533,8 @@ export const TechnicianDashboardPage: React.FC = () => {
 
   const technicianRoleSubtitle =
     profile?.role === "OFFICER"
-      ? "Municipal Officer"
-      : "Agricultural Technician";
+      ? "Opisyal ng Munisipyo"
+      : "Teknisyan sa Agrikultura";
 
   const formattedDate = useMemo(() => {
     try {
@@ -634,16 +543,14 @@ export const TechnicianDashboardPage: React.FC = () => {
         month: "long",
         day: "numeric",
       })
-        .format(new Date())
-        .toLocaleUpperCase("fil-PH");
+        .format(new Date());
     } catch {
       return new Date()
         .toLocaleDateString(undefined, {
           weekday: "long",
           month: "long",
           day: "numeric",
-        })
-        .toUpperCase();
+        });
     }
   }, []);
 
@@ -681,58 +588,19 @@ export const TechnicianDashboardPage: React.FC = () => {
     [],
   );
 
-  // ── Urgent cases for BUOD tab (combines disasters + expert cases) ─────────
-  const urgentCases = useMemo(() => {
-    const dc = disasterReports
-      .filter((r) => ["SUBMITTED", "UNDER_REVIEW"].includes(r.status))
-      .map((r) => ({
-        id: r.id,
-        type: "PINSALA" as const,
-        title: r.disasterType,
-        barangay: r.farm?.barangay || "—",
-        status: r.status,
-        waitingHa: r.damagePercentage,
-        createdAt: r.createdAt ?? "",
-      }));
-    const ec = expertCases
-      .filter((c) => ["SUBMITTED", "UNDER_REVIEW"].includes(c.status))
-      .map((c) => ({
-        id: c.id,
-        type: "KONSULTASYON" as const,
-        title: c.observation?.title || "Konsultasyon",
-        barangay: c.observation?.cropCycle?.farm?.barangay || "—",
-        status: c.status,
-        waitingHa: 0,
-        createdAt: c.createdAt ?? "",
-      }));
-    return [...dc, ...ec].sort(
-      (a, b) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-    );
-  }, [disasterReports, expertCases]);
-
-  // ── Date range + registered barangay filter ──────────────────────────────
-  const [dateRange, setDateRange] = useState<"7d" | "30d" | "season">("30d");
+  // ── Registered barangay filter; the numbers always cover this season ─────
   const [selectedRegisteredLocation, setSelectedRegisteredLocation] =
     useState("");
 
-  // Derive ISO from/to dates from the selected range
   const filterDates = useMemo(() => {
-    const now = new Date();
     const pad = (n: number) => String(n).padStart(2, "0");
     const toISO = (d: Date) =>
       `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-    const to = toISO(now);
+    const now = new Date();
     const from = new Date(now);
-    if (dateRange === "7d") from.setDate(from.getDate() - 7);
-    else if (dateRange === "30d") from.setDate(from.getDate() - 30);
-    else from.setDate(from.getDate() - 90); // season ≈ 90 days
-    return { from: toISO(from), to };
-  }, [dateRange]);
-
-  useEffect(() => {
-    fetchAnalytics(filterDates);
-  }, [fetchAnalytics, filterDates]);
+    from.setDate(from.getDate() - SEASON_DAYS);
+    return { from: toISO(from), to: toISO(now) };
+  }, []);
 
   // Build filter options from farm records returned by the registered-farms API.
   const registeredFarmLocations = useMemo(() => {
@@ -838,6 +706,103 @@ export const TechnicianDashboardPage: React.FC = () => {
     (location) => location.key === selectedRegisteredLocation,
   );
 
+  const selectedBarangay = selectedLocation?.barangay;
+  useEffect(() => {
+    void fetchAnalytics({ ...filterDates, barangay: selectedBarangay });
+  }, [fetchAnalytics, filterDates, selectedBarangay]);
+
+  // ── Cases and farms in the chosen place (Buod and Analitika) ─────────────
+  const inSelectedPlace = useCallback(
+    (municipality?: string | null, barangay?: string | null) =>
+      !selectedLocation ||
+      registeredLocationKey(municipality ?? "", barangay ?? "") ===
+        selectedLocation.key,
+    [selectedLocation],
+  );
+  const placeDisasters = useMemo(
+    () =>
+      disasterReports.filter((r) =>
+        inSelectedPlace(r.farm?.municipality, r.farm?.barangay),
+      ),
+    [disasterReports, inSelectedPlace],
+  );
+  const placeExperts = useMemo(
+    () =>
+      expertCases.filter((c) =>
+        inSelectedPlace(
+          c.observation?.cropCycle?.farm?.municipality,
+          c.observation?.cropCycle?.farm?.barangay,
+        ),
+      ),
+    [expertCases, inSelectedPlace],
+  );
+  const placeFarms = useMemo(
+    () =>
+      enrichedFarmMarkers.filter((f) =>
+        inSelectedPlace(f.municipality, f.barangay),
+      ),
+    [enrichedFarmMarkers, inSelectedPlace],
+  );
+  const buodQueue = useMemo(
+    () => actionQueue(placeDisasters, placeExperts),
+    [placeDisasters, placeExperts],
+  );
+  const seasonDamageReports = useMemo(
+    () =>
+      placeDisasters.filter(
+        (r) => r.status !== "REJECTED" && inSeason(r.createdAt),
+      ).length,
+    [placeDisasters],
+  );
+  const openConsultationsInPlace = useMemo(
+    () => placeExperts.filter((c) => isOpen(c.status)).length,
+    [placeExperts],
+  );
+  const activeHectares = useMemo(
+    () => cropStageList.reduce((sum, stage) => sum + stage.ha, 0),
+    [cropStageList],
+  );
+
+  const openQueueItem = useCallback(
+    (item: QueueItem) => {
+      if (item.type === "PINSALA") {
+        const dr = disasterReports.find((r) => r.id === item.id);
+        if (dr) {
+          setSelectedDisaster(dr);
+          setActiveTab("PINSALA");
+        }
+      } else {
+        const ec = expertCases.find((c) => c.id === item.id);
+        if (ec) {
+          setSelectedCase(ec);
+          setActiveTab("KONSULTASYON");
+        }
+      }
+    },
+    [disasterReports, expertCases],
+  );
+
+  const focusFarmOnMap = useCallback(
+    (farm: FarmMarkerData) => {
+      setActiveTab("BUOD");
+      setMapLayer("TANIMAN");
+      if (
+        selectedRegisteredLocation &&
+        registeredLocationKey(farm.municipality, farm.barangay) !==
+          selectedRegisteredLocation
+      ) {
+        setSelectedRegisteredLocation("");
+      }
+      setFarmFocus((prev) => ({ id: farm.id, trigger: (prev?.trigger ?? 0) + 1 }));
+      window.setTimeout(() => {
+        document
+          .getElementById("mapa-titulo")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
+    },
+    [selectedRegisteredLocation],
+  );
+
   const filteredDisasterReports = useMemo(
     () =>
       disasterReports.filter((report) => {
@@ -928,111 +893,6 @@ export const TechnicianDashboardPage: React.FC = () => {
     : (totalFarms ??
       barangays.reduce((sum, barangay) => sum + barangay.farmCount, 0));
 
-  // ── Analitika Real Data Mappings ─────────────────────────────────────────
-  const analitikaAvgResponseHours = useMemo(() => {
-    if (
-      analyticsSummary &&
-      analyticsSummary.disasterMetrics.averageDamagePercentage > 0
-    ) {
-      return (
-        Math.round(
-          analyticsSummary.disasterMetrics.averageDamagePercentage * 10,
-        ) / 10
-      );
-    }
-    return 0;
-  }, [analyticsSummary]);
-
-  const analitikaDamageReportsByDate = useMemo(() => {
-    if (disasterReports.length === 0) return [];
-    const tagalogMonths = [
-      "Ene",
-      "Peb",
-      "Mar",
-      "Abr",
-      "May",
-      "Hun",
-      "Hul",
-      "Ago",
-      "Set",
-      "Okt",
-      "Nob",
-      "Dis",
-    ];
-    const countsByDate = new Map<string, number>();
-    disasterReports.forEach((r) => {
-      if (!r.createdAt) return;
-      const d = new Date(r.createdAt);
-      if (isNaN(d.getTime())) return;
-      const key = `${tagalogMonths[d.getMonth()]} ${d.getDate()}`;
-      countsByDate.set(key, (countsByDate.get(key) || 0) + 1);
-    });
-    return Array.from(countsByDate.entries()).map(([date, count]) => ({
-      date,
-      count,
-    }));
-  }, [disasterReports]);
-
-  const analitikaResponseByWeek = useMemo(() => {
-    if (scanTrends.length > 0) {
-      return scanTrends.slice(-4).map((_, i) => ({
-        weekLabel: `L${i + 1}`,
-        hours: analitikaAvgResponseHours,
-      }));
-    }
-    if (analitikaAvgResponseHours > 0) {
-      return [
-        { weekLabel: "L1", hours: analitikaAvgResponseHours },
-        { weekLabel: "L2", hours: analitikaAvgResponseHours },
-        { weekLabel: "L3", hours: analitikaAvgResponseHours },
-        { weekLabel: "L4", hours: analitikaAvgResponseHours },
-      ];
-    }
-    return [];
-  }, [scanTrends, analitikaAvgResponseHours]);
-
-  const analitikaStatusBreakdown = useMemo(() => {
-    const sinusuri =
-      disasterReports.filter((r) => r.status === "UNDER_REVIEW").length +
-      expertCases.filter((c) => c.status === "UNDER_REVIEW").length;
-    const nainspeksyon =
-      disasterReports.filter((r) => r.status === "INSPECTED").length +
-      expertCases.filter((c) => c.status === "INSPECTED").length;
-    const aprubado =
-      disasterReports.filter((r) => r.status === "RESOLVED").length +
-      expertCases.filter((c) => c.status === "RESOLVED").length;
-
-    return [
-      { status: "Sinusuri" as const, count: sinusuri },
-      { status: "Nainspeksyon" as const, count: nainspeksyon },
-      { status: "Aprubado" as const, count: aprubado },
-    ];
-  }, [disasterReports, expertCases]);
-
-  const analitikaBarangays = useMemo(() => {
-    let list = barangayRows.map((r) => ({
-      name: r.barangay,
-      farmCount: r.farms,
-      hectares: r.hectares,
-      openCases: r.openCases,
-      damageReports: r.disasterCount,
-      risk: r.riskScore,
-    }));
-    if (selectedRegisteredLocation) {
-      const selectedLocationObj = registeredFarmLocations.find(
-        (l) => l.key === selectedRegisteredLocation,
-      );
-      if (selectedLocationObj) {
-        list = list.filter((b) =>
-          b.name
-            .toLowerCase()
-            .includes(selectedLocationObj.barangay.toLowerCase()),
-        );
-      }
-    }
-    return list;
-  }, [barangayRows, selectedRegisteredLocation, registeredFarmLocations]);
-
   // ── Nav items ─────────────────────────────────────────────────────────────
   type NavItem = {
     key: TabKey;
@@ -1057,85 +917,97 @@ export const TechnicianDashboardPage: React.FC = () => {
     },
     { key: "ULAT", label: "Ulat", icon: FileSpreadsheet },
     { key: "ACCOUNTS", label: "Mga Account", icon: Users },
+    // The knowledge base is shared by every farmer, so only officers manage it.
+    ...(profile?.role === "OFFICER"
+      ? [{ key: "KAALAMAN" as const, label: "Kaalaman", icon: BookOpen }]
+      : []),
   ];
 
   return (
-    <div className="flex h-screen bg-[#F1F5F9] overflow-hidden">
+    <div className="flex h-screen overflow-hidden bg-ulap font-body">
       {/* ══════════════════════════════════════════════════════════════════════
           LEFT SIDEBAR
       ══════════════════════════════════════════════════════════════════════ */}
-      <aside className="hidden md:flex flex-col w-42 shrink-0 bg-[#0B2347] text-white">
-        {/* Logo */}
-        <div className="flex items-center gap-2.5 px-4 pt-5 pb-4">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FBBF24]">
-            <Sprout className="h-5 w-5 text-[#0B2347]" strokeWidth={2.5} />
-          </div>
-          <div>
-            <p className="text-sm font-black leading-tight">TarabayMais</p>
-            <p className="text-[10px] text-slate-400 leading-tight">
-              DA Region II
-            </p>
-          </div>
+      <aside
+        aria-label="Menu ng admin"
+        className="hidden w-60 shrink-0 flex-col gap-6 border-r border-guhit bg-white px-[18px] py-6 md:flex"
+      >
+        <div className="flex items-center gap-3">
+          <span className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-[14px] bg-mais text-uling">
+            <Sprout aria-hidden="true" className="h-[26px] w-[26px]" strokeWidth={2.2} />
+          </span>
+          <span className="flex flex-col">
+            <strong className="font-display text-xl font-black leading-tight text-uling">
+              TarabayMais
+            </strong>
+            <span className="text-sm text-gabi">DA Region II</span>
+          </span>
         </div>
 
-        {/* Nav */}
-        <nav className="flex-1 px-2 pt-2 space-y-0.5">
-          {navItems.map(({ key, label, icon: Icon, badge }) => {
-            const isActive = activeTab === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setActiveTab(key)}
-                className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold transition cursor-pointer ${
-                  isActive
-                    ? "bg-[#1E3A8A] text-white"
-                    : "text-slate-300 hover:bg-white/10 hover:text-white"
-                }`}
-              >
-                <Icon
-                  className="h-4 w-4 shrink-0"
-                  strokeWidth={isActive ? 2.5 : 2}
-                />
-                <span className="flex-1 text-left">{label}</span>
-                {badge !== undefined && badge > 0 && (
-                  <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 text-[10px] font-black text-slate-900 px-1">
-                    {badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+        <nav aria-label="Pangunahing menu ng admin">
+          <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+            {navItems.map(({ key, label, icon: Icon, badge }) => {
+              const isActive = activeTab === key;
+              return (
+                <li key={key}>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab(key)}
+                    aria-current={isActive ? "page" : undefined}
+                    className={`flex min-h-[50px] w-full cursor-pointer items-center gap-3 rounded-2xl px-3.5 text-left font-display text-base transition ${
+                      isActive
+                        ? "bg-palay font-black text-white"
+                        : "font-extrabold text-uling hover:bg-ulap"
+                    }`}
+                  >
+                    <Icon
+                      aria-hidden="true"
+                      className="h-[22px] w-[22px] shrink-0"
+                      strokeWidth={isActive ? 2.4 : 2}
+                    />
+                    <span className="flex-1">{label}</span>
+                    {badge !== undefined && badge > 0 && (
+                      <span
+                        aria-label={`${badge} bago`}
+                        className={`ml-auto min-w-7 rounded-full px-2 text-center font-display text-sm font-black leading-7 ${
+                          key === "PINSALA"
+                            ? "bg-pula-soft text-pula-dark"
+                            : "bg-langit-soft text-langit-dark"
+                        }`}
+                      >
+                        {badge}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         </nav>
 
-        {/* Maisy box at bottom */}
-        <div className="mx-2 mb-3 rounded-2xl bg-white/10 p-3 space-y-1.5">
-          <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-400/20">
-              <img
-                src="/assets/mascot-maisy.png"
-                alt="Maisy"
-                className="h-6 w-6 object-contain"
-                style={{ imageRendering: "pixelated" }}
-              />
-            </div>
-            <p className="text-xs font-bold text-white">Maisy</p>
+        <div className="mt-auto flex flex-col gap-3 rounded-[18px] bg-ulap p-3.5">
+          <div className="flex items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-langit font-display text-base font-black text-white"
+            >
+              {technicianInitials}
+            </span>
+            <span className="flex min-w-0 flex-col">
+              <strong className="truncate text-[15px] leading-snug text-uling">
+                {technicianDisplayName}
+              </strong>
+              <span className="truncate text-sm text-gabi">
+                {technicianRoleSubtitle}
+              </span>
+            </span>
           </div>
-          <p className="text-[11px] text-slate-300 leading-relaxed">
-            {totalPending === 0
-              ? "Lahat ng kaso ay naayos na. Magandang trabaho!"
-              : `May ${totalPending} bukás na kaso. Simulan sa mga Kritikal.`}
-          </p>
-        </div>
-
-        {/* Logout */}
-        <div className="px-2 pb-4">
           <button
             type="button"
             onClick={() => setConfirmLogout(true)}
-            className="w-full flex items-center justify-center gap-2 rounded-xl border border-white/20 py-2 text-xs font-bold text-slate-300 hover:bg-white/10 transition cursor-pointer"
+            className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-guhit-strong bg-white font-display text-[15px] font-extrabold text-uling transition hover:bg-palay-soft"
           >
-            <LogOut className="h-3.5 w-3.5" />
+            <LogOut aria-hidden="true" className="h-[18px] w-[18px]" />
             Mag-logout
           </button>
         </div>
@@ -1146,99 +1018,90 @@ export const TechnicianDashboardPage: React.FC = () => {
       ══════════════════════════════════════════════════════════════════════ */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* ── TOP BAR ──────────────────────────────────────────────────────── */}
-        <header className="bg-white border-b border-slate-200 px-5 py-3 flex items-center justify-between gap-4 shrink-0">
-          {/* Left: date + greeting */}
-          <div className="min-w-0">
-            <p className="text-[10px] font-bold tracking-widest text-slate-400 uppercase truncate">
-              {formattedDate}
-            </p>
-            <h1 className="text-lg sm:text-xl font-black text-slate-900 leading-tight truncate">
-              Mabuhay,{" "}
-              {profile?.firstName ||
-                user?.displayName?.split(" ")[0] ||
-                "DA Field"}
-              !
-            </h1>
+        <header className="shrink-0 border-b border-guhit bg-ulap px-4 py-3 sm:px-7 sm:py-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="m-0 truncate text-[15px] font-bold text-gabi">
+                {formattedDate}
+              </p>
+              {activeTab === "BUOD" || activeTab === "ANALITIKA" ? (
+                <h1 className="m-0 font-display text-[28px] font-black leading-tight text-uling sm:text-[32px]">
+                  {activeTab === "BUOD" ? "Buod" : "Analitika"}
+                </h1>
+              ) : (
+                <p className="m-0 truncate font-display text-xl font-black leading-tight text-uling">
+                  Mabuhay,{" "}
+                  {profile?.firstName ||
+                    user?.displayName?.split(" ")[0] ||
+                    "DA Field"}
+                  !
+                </p>
+              )}
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2.5">
+              <NotificationBell
+                userId={userId}
+                expertCases={expertCases}
+                disasterCases={disasterReports}
+                onOpenCase={() => setActiveTab("KONSULTASYON")}
+                onViewAll={() => setActiveTab("KONSULTASYON")}
+                isOpen={isNotifOpen}
+                onOpenChange={setIsNotifOpen}
+              />
+              <button
+                ref={profileTriggerRef}
+                type="button"
+                aria-label="Buksan ang menu ng account"
+                onClick={() => {
+                  activeTriggerRef.current = profileTriggerRef.current;
+                  setIsAccountOpen(true);
+                }}
+                className="flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-langit font-display text-base font-black text-white transition hover:opacity-90"
+              >
+                {technicianInitials}
+              </button>
+            </div>
           </div>
 
-          {/* Right: filter + notif + avatar */}
-          <div className="flex items-center gap-2 shrink-0">
-            {/* Barangay filter */}
-            <div className="hidden sm:flex items-center gap-1.5 text-xs font-semibold text-slate-500">
-              <span>LUGAR</span>
-            </div>
-            <label className="hidden sm:flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-              <span className="sr-only">Piliin ang rehistradong barangay</span>
-              <select
-                aria-label="Piliin ang rehistradong barangay"
-                value={selectedRegisteredLocation}
-                onChange={(event) =>
-                  setSelectedRegisteredLocation(event.target.value)
-                }
-                className="max-w-40 bg-transparent outline-none cursor-pointer"
-              >
-                <option value="">Lahat ng Barangay</option>
-                {registeredFarmLocations.map((location) => (
-                  <option key={location.key} value={location.key}>
-                    {location.barangay} · {location.municipality}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            {/* Date range toggle */}
-            <div className="hidden sm:flex items-center rounded-full border border-slate-200 bg-white p-1 gap-0.5">
-              {DATE_RANGE_OPTIONS.map(({ key, label }) => {
-                const isActive = dateRange === key;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setDateRange(key)}
-                    className={`rounded-full px-3.5 py-1 text-xs font-semibold transition cursor-pointer ${
-                      isActive
-                        ? "bg-[#D1FAE5] text-[#065F46] font-bold"
-                        : "text-slate-500 hover:text-slate-700"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Notif Bell */}
-            <NotificationBell
-              userId={userId}
-              expertCases={expertCases}
-              disasterCases={disasterReports}
-              onOpenCase={() => setActiveTab("KONSULTASYON")}
-              onViewAll={() => setActiveTab("KONSULTASYON")}
-              isOpen={isNotifOpen}
-              onOpenChange={setIsNotifOpen}
+          <div className="mt-3 flex flex-wrap items-center gap-2.5">
+            <FarmSearch
+              farms={enrichedFarmMarkers}
+              onSelect={focusFarmOnMap}
+              className="min-w-0 max-w-md flex-[1_1_280px]"
             />
-
-            {/* Avatar */}
-            <button
-              ref={profileTriggerRef}
-              type="button"
-              onClick={() => {
-                activeTriggerRef.current = profileTriggerRef.current;
-                setIsAccountOpen(true);
-              }}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FBBF24] text-sm font-black text-[#0B2347] hover:opacity-90 transition cursor-pointer"
-            >
-              {technicianInitials}
-            </button>
+            {(activeTab === "BUOD" ||
+              activeTab === "ANALITIKA" ||
+              activeTab === "ULAT") && (
+              <label className="flex min-h-12 min-w-0 items-center gap-2 rounded-full border border-guhit-strong bg-white pl-4 pr-3 text-[15px] text-uling">
+                <MapPin aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-palay" />
+                <span className="shrink-0 text-gabi">Lugar:</span>
+                <select
+                  aria-label="Piliin ang barangay"
+                  value={selectedRegisteredLocation}
+                  onChange={(event) =>
+                    setSelectedRegisteredLocation(event.target.value)
+                  }
+                  className="min-w-0 max-w-52 cursor-pointer bg-transparent font-bold outline-none"
+                >
+                  <option value="">Lahat ng barangay</option>
+                  {registeredFarmLocations.map((location) => (
+                    <option key={location.key} value={location.key}>
+                      {location.barangay} · {location.municipality}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
           </div>
         </header>
 
         {/* ── MOBILE NAV BAR (bottom) ───────────────────────────────────────── */}
         <nav
           aria-label="Mobile Navigation"
-          className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0B2347] border-t border-slate-700"
+          className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-guhit bg-white"
         >
-          <div className="grid grid-cols-6 h-14">
+          <div className="grid auto-cols-fr grid-flow-col h-16">
             {navItems.map(({ key, label, icon: Icon, badge }) => {
               const isActive = activeTab === key;
               return (
@@ -1247,11 +1110,11 @@ export const TechnicianDashboardPage: React.FC = () => {
                   type="button"
                   onClick={() => setActiveTab(key)}
                   className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 overflow-hidden transition ${
-                    isActive ? "text-white" : "text-slate-400"
+                    isActive ? "text-palay" : "text-gabi"
                   }`}
                 >
                   {isActive && (
-                    <span className="absolute top-0 inset-x-3 h-0.5 rounded-b-full bg-amber-400" />
+                    <span className="absolute top-0 inset-x-3 h-1 rounded-b-full bg-palay" />
                   )}
                   <div className="relative">
                     <Icon
@@ -1265,7 +1128,7 @@ export const TechnicianDashboardPage: React.FC = () => {
                     )}
                   </div>
                   <span
-                    className={`max-w-full truncate px-0.5 text-[10px] ${isActive ? "font-extrabold" : "font-medium"}`}
+                    className={`max-w-full truncate px-0.5 font-display text-[11px] ${isActive ? "font-black" : "font-bold"}`}
                   >
                     {label}
                   </span>
@@ -1276,282 +1139,100 @@ export const TechnicianDashboardPage: React.FC = () => {
         </nav>
 
         {/* ── SCROLLABLE CONTENT ───────────────────────────────────────────── */}
-        <main className="flex-1 overflow-y-auto pb-16 md:pb-0">
+        <main className="flex-1 overflow-y-auto pb-20 md:pb-0">
           {/* ══════════════════════════════════════════════════════════════════
               TAB: BUOD
           ══════════════════════════════════════════════════════════════════ */}
           {activeTab === "BUOD" && (
-            <div className="p-4 sm:p-5 space-y-4">
-              {/* Asymmetrical KPI Overview (Replaces equal-sized KPI cards) */}
-              <KpiOverview
-                activeHectares={
-                  typeof dynamicStages.totalActive === "string"
-                    ? parseFloat(dynamicStages.totalActive) || 0
-                    : Number(dynamicStages.totalActive) || 0
-                }
+            <div className="mx-auto w-full max-w-[1200px] px-4 py-5 sm:px-7">
+              <BuodView
+                activeHectares={activeHectares}
                 farmCount={registeredFarmCount}
-                farmsDelta={{ value: 0, percent: 0 }}
-                waitingCases={
-                  disasterReports.filter((r) => r.status === "SUBMITTED").length +
-                  expertCases.filter((c) => c.status === "SUBMITTED").length
-                }
-                damageReports={
-                  analyticsSummary?.disasterMetrics.totalReports ??
-                  disasterReports.length
-                }
-                openConsultations={
-                  analyticsSummary?.pendingExpertCases ?? pendingConsultations
-                }
-                period={dateRange}
-                onPeriodChange={setDateRange}
+                queue={buodQueue}
+                seasonDamageReports={seasonDamageReports}
+                openConsultations={openConsultationsInPlace}
+                stages={cropStageList}
+                topIssues={topIssues}
                 isLoading={pipelineLoading}
-                showHeader={true}
-                showPeriodToggle={false}
-              />
-
-              {/* Two-column main content */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                {/* LEFT: Kailangan ng Aksyon Ngayon */}
-                <div className="lg:col-span-5 rounded-2xl bg-white border border-slate-200 shadow-2xs overflow-hidden">
-                  <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100">
-                    <h2 className="text-sm font-extrabold text-slate-900">
-                      Kailangan ng Aksyon Ngayon
-                    </h2>
-                    <span className="text-xs font-bold text-slate-500">
-                      {urgentCases.length} sa{" "}
-                      {disasterReports.length + expertCases.length}
-                    </span>
-                  </div>
-
-                  {pipelineLoading ? (
-                    <div className="p-5">
-                      <LoadingState label="Kinukuha ang mga kaso..." />
-                    </div>
-                  ) : urgentCases.length === 0 ? (
-                    <div className="p-5">
-                      <EmptyState
-                        title="Walang nakabinbing aksyon"
-                        message="Lahat ng kaso ay naayos na."
-                      />
-                    </div>
-                  ) : (
-                    <ul className="divide-y divide-slate-100 max-h-105 overflow-y-auto">
-                      {urgentCases.map((item) => {
-                        // "Bago" = nobody has opened it yet (not a severity).
-                        const isCritical = item.status === "SUBMITTED";
-                        const statusLabel =
-                          item.status === "SUBMITTED"
-                            ? "Bago"
-                            : item.status === "UNDER_REVIEW"
-                              ? "Sinusuri"
-                              : item.status === "INSPECTED"
-                                ? "Nainspeksyon na"
-                                : "May aksyon na";
-
-                        return (
-                          <li
-                            key={item.id}
-                            className="px-5 py-3.5 hover:bg-slate-50 transition"
-                          >
-                            {/* Top row: badges */}
-                            <div className="flex items-center gap-2 mb-1.5">
-                              <span
-                                className={`rounded-full px-2 py-0.5 text-[10px] font-black ${
-                                  isCritical
-                                    ? "bg-rose-100 text-rose-700"
-                                    : "bg-amber-100 text-amber-700"
-                                }`}
-                              >
-                                {statusLabel}
-                              </span>
-                              <span className="rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-bold text-blue-700">
-                                {item.type === "PINSALA"
-                                  ? "Ulat ng Pinsala"
-                                  : "Konsultasyon"}
-                              </span>
-                            </div>
-                            {/* Barangay */}
-                            <p className="text-[11px] text-slate-400 font-semibold mb-0.5 flex items-center gap-1">
-                              <MapPin className="w-3 h-3 text-slate-400" />
-                              <span>{item.barangay}</span>
-                            </p>
-                            {/* Title */}
-                            <p className="text-sm font-extrabold text-slate-900 mb-2 line-clamp-1">
-                              {item.title}
-                            </p>
-                            {/* Footer row */}
-                            <div className="flex items-center justify-between">
-                              <p className="text-[11px] text-slate-500">
-                                {waitingLabel(item.createdAt)}
-                              </p>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (item.type === "PINSALA") {
-                                    const dr = disasterReports.find(
-                                      (r) => r.id === item.id,
-                                    );
-                                    if (dr) {
-                                      setSelectedDisaster(dr);
-                                      setActiveTab("PINSALA");
-                                    }
-                                  } else {
-                                    const ec = expertCases.find(
-                                      (c) => c.id === item.id,
-                                    );
-                                    if (ec) {
-                                      setSelectedCase(ec);
-                                      setActiveTab("KONSULTASYON");
-                                    }
-                                  }
-                                }}
-                                className="rounded-xl bg-[#065F46] hover:bg-emerald-800 px-4 py-1.5 text-xs font-black text-white transition active:scale-95 cursor-pointer"
-                              >
-                                Buksan
-                              </button>
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </div>
-
-                {/* RIGHT: Map + Crop Stages */}
-                <div className="lg:col-span-7 space-y-4">
-                  {/* Map Card */}
-                  <div className="rounded-2xl bg-white border border-slate-200 shadow-2xs p-4 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h2 className="text-sm font-extrabold text-slate-900">
+                onOpenCase={openQueueItem}
+                onGoTo={setActiveTab}
+                mapSection={
+                  <section
+                    aria-labelledby="mapa-titulo"
+                    className="flex min-w-0 flex-col gap-3.5 rounded-3xl border border-guhit bg-white p-5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2.5">
+                      <h2
+                        id="mapa-titulo"
+                        className="m-0 scroll-mt-4 font-display text-[22px] font-black leading-tight text-uling"
+                      >
                         Mapa ng mga Sakahan
                       </h2>
-                      {/* Layer toggle */}
-                      <div className="inline-flex rounded-lg border border-slate-200 p-0.5 bg-white">
+                      <div
+                        role="group"
+                        aria-label="Ipakita sa mapa"
+                        className="flex gap-1 rounded-full bg-ulap p-1"
+                      >
                         {(
                           ["TANIMAN", "PINSALA", "KONSULTASYON"] as MapLayer[]
                         ).map((layer) => {
                           const isActive = mapLayer === layer;
-                          const label =
-                            layer === "TANIMAN"
-                              ? "Taniman"
-                              : layer === "PINSALA"
-                                ? "Pinsala"
-                                : "Konsultasyon";
                           return (
                             <button
                               key={layer}
                               type="button"
+                              aria-pressed={isActive}
                               onClick={() => setMapLayer(layer)}
-                              className={`px-3 py-1 text-[11px] font-bold rounded-md transition cursor-pointer ${
+                              className={`min-h-10 cursor-pointer rounded-full px-3 font-display text-sm transition ${
                                 isActive
-                                  ? "bg-[#0B2347] text-white shadow-2xs"
-                                  : "text-slate-600 hover:text-slate-900"
+                                  ? "bg-palay-dark font-black text-white"
+                                  : "font-extrabold text-uling hover:bg-white"
                               }`}
                             >
-                              {label}
+                              {layer === "TANIMAN"
+                                ? "Taniman"
+                                : layer === "PINSALA"
+                                  ? "Pinsala"
+                                  : "Konsultasyon"}
                             </button>
                           );
                         })}
                       </div>
                     </div>
-
-                    <div className="relative w-full h-65 sm:h-75 rounded-xl overflow-hidden">
+                    <div className="relative h-[360px] w-full overflow-hidden rounded-[18px]">
                       <TechnicianLeafletMap
                         selectedLocationKey={selectedRegisteredLocation}
                         onSelectLocation={setSelectedRegisteredLocation}
                         farms={visibleFarmMarkers}
                         focusTrigger={focusTrigger}
+                        focusFarmId={farmFocus?.id}
+                        focusFarmTrigger={farmFocus?.trigger ?? 0}
                       />
                     </div>
-
-                    {/* Legend */}
-                    <div className="flex items-center flex-wrap gap-4 text-[11px] text-slate-600 font-medium">
-                      <div className="flex items-center gap-1.5">
-                        <span className="h-2.5 w-2.5 rounded-full bg-[#059669]" />
-                        <span>Malusog</span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="h-2.5 w-2.5 rounded-full bg-[#F97316]" />
-                        <span>Sinusuri ang Ulat</span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="h-2.5 w-2.5 rounded-full bg-[#DC2626]" />
-                        <span>Malubhang Pinsala</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Panahon ng Mais */}
-                  <PanahonNgMaisCard
-                    stages={cropStageList}
-                    isLoading={pipelineLoading}
-                  />
-                </div>
-              </div>
-
-              {/* ── Bottom charts: matches reference layout ── */}
-              <GlobalFilterProvider>
-                {/* Row 1: Donut | Scan Trend | Top Issues */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  {/* 1. Crop Stage Donut */}
-                  <div className="rounded-2xl bg-white border border-slate-200 shadow-2xs p-4">
-                    <div className="mb-2">
-                      <h3 className="text-sm font-extrabold text-slate-900">
-                        Distribusyon ng Yugto ng Taniman
-                      </h3>
-                      <p className="text-[11px] text-slate-500">
-                        Ayon sa bilang ng araw mula nang itanim
-                      </p>
-                    </div>
-                    <StageDonut stages={cropStagesData} />
-                  </div>
-
-                  {/* 2. Scan Trend Area Chart */}
-                  <div className="rounded-2xl bg-white border border-slate-200 shadow-2xs p-4">
-                    <div className="mb-2">
-                      <h3 className="text-sm font-extrabold text-slate-900">
-                        Takbo ng mga Pagsusuri ng AI
-                      </h3>
-                      <p className="text-[11px] text-slate-500">
-                        Bilang ng malusog at may pinsala bawat linggo
-                      </p>
-                    </div>
-                    <ScanTrendsChart data={scanTrends} />
-                  </div>
-
-                  {/* 3. Top Issues (pests/diseases) */}
-                  <div className="rounded-2xl bg-white border border-slate-200 shadow-2xs p-4">
-                    <div className="mb-3">
-                      <h3 className="text-sm font-extrabold text-slate-900">
-                        Mga Pinsala o Sakit sa Pananim
-                      </h3>
-                      <p className="text-[11px] text-slate-500">
-                        Ang walong pinakamadalas, ayon sa bilang ng kaso
-                      </p>
-                    </div>
-                    <TopIssuesChart data={topIssues} />
-                  </div>
-                </div>
-
-                {/* Row 2: Disaster Loss Bar | Barangay Table */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  {/* Disaster Loss Bar Chart */}
-                  <div className="rounded-2xl bg-white border border-slate-200 shadow-2xs p-4">
-                    <div className="mb-2">
-                      <h3 className="text-sm font-extrabold text-slate-900">
-                        Pinsala at Tinatayang Lugi
-                      </h3>
-                      <p className="text-[11px] text-slate-400">
-                        Ayon sa Barangay
-                      </p>
-                    </div>
-                    <DisasterLossChart data={disasterGroups} />
-                  </div>
-
-                  {/* Barangay Table */}
-                  <BarangayTable data={barangayRows} />
-                </div>
-              </GlobalFilterProvider>
+                    <ul
+                      aria-label="Kahulugan ng kulay"
+                      className="m-0 flex list-none flex-wrap gap-x-[18px] gap-y-2 p-0 text-[15px] text-uling"
+                    >
+                      <li className="flex items-center gap-2">
+                        <span aria-hidden="true" className="h-3.5 w-3.5 rounded-full bg-palay" />
+                        Malusog o walang ulat
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <span aria-hidden="true" className="h-3.5 w-3.5 rounded-full bg-kahel" />
+                        Sinusuri ang ulat
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <span aria-hidden="true" className="h-3.5 w-3.5 rounded-full bg-pula" />
+                        Malubhang pinsala
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <span aria-hidden="true" className="h-4 w-4 rounded-full border-2 border-palay bg-palay/40" />
+                        Malaking bilog: lahat ng sakahan sa barangay
+                      </li>
+                    </ul>
+                  </section>
+                }
+              />
             </div>
           )}
 
@@ -1559,35 +1240,15 @@ export const TechnicianDashboardPage: React.FC = () => {
               TAB: ANALITIKA
           ══════════════════════════════════════════════════════════════════ */}
           {activeTab === "ANALITIKA" && (
-            <AnalitikaView
-              stats={{
-                farmCount: registeredFarmCount,
-                activeHectares:
-                  parseFloat(dynamicStages.totalActive) ||
-                  (totalActiveHectares ?? 0),
-                openCases:
-                  analyticsSummary?.pendingExpertCases ?? pendingConsultations,
-                avgResponseHours: analitikaAvgResponseHours,
-              }}
-              damageReportTotal={
-                analyticsSummary?.disasterMetrics.totalReports ??
-                disasterReports.length
-              }
-              damageReportsByDate={analitikaDamageReportsByDate}
-              responseByWeek={analitikaResponseByWeek}
-              statusBreakdown={analitikaStatusBreakdown}
-              stageHectares={cropStageList}
-              barangays={analitikaBarangays}
-              dateRangeLabel={
-                dateRange === "7d"
-                  ? "7 araw"
-                  : dateRange === "30d"
-                    ? "30 araw"
-                    : "Buong Taniman"
-              }
-              isLoading={pipelineLoading}
-              error={null}
-            />
+            <div className="mx-auto w-full max-w-[1200px] px-4 py-5 sm:px-7">
+              <AnalitikaView
+                disasters={placeDisasters}
+                experts={placeExperts}
+                farms={placeFarms}
+                scanTrends={scanTrends}
+                isLoading={pipelineLoading}
+              />
+            </div>
           )}
 
           {/* ══════════════════════════════════════════════════════════════════
@@ -1680,6 +1341,7 @@ export const TechnicianDashboardPage: React.FC = () => {
               TAB: MGA ACCOUNT
           ══════════════════════════════════════════════════════════════════ */}
           {activeTab === "ACCOUNTS" && <AccountsView />}
+          {activeTab === "KAALAMAN" && <KnowledgeView />}
         </main>
       </div>
 
@@ -1753,14 +1415,10 @@ export const TechnicianDashboardPage: React.FC = () => {
                     }
                     className="w-full rounded-xl border border-slate-300 p-2.5 text-xs sm:text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none"
                   >
-                    <option value="Bagyo (Typhoon)">Bagyo (Typhoon)</option>
-                    <option value="Baha (Flash Flood)">
-                      Baha (Flash Flood)
-                    </option>
-                    <option value="Fall Armyworm">Fall Armyworm</option>
-                    <option value="Tagtuyot (Drought)">
-                      Tagtuyot (Drought)
-                    </option>
+                    <option value="Bagyo (Typhoon)">Bagyo</option>
+                    <option value="Baha (Flash Flood)">Biglaang baha</option>
+                    <option value="Fall Armyworm">Harabas</option>
+                    <option value="Tagtuyot (Drought)">Tagtuyot</option>
                   </select>
                 </div>
               </div>

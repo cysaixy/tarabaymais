@@ -4,7 +4,6 @@
  */
 
 import React, { useState, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   ChevronLeft,
@@ -23,9 +22,9 @@ import {
   syncPendingOfflineActions,
   type SyncActionItem,
 } from "../../services/sync.service";
+import { FarmerPageHeader } from "../../components/farmer/FarmerPageHeader";
 
 export const FarmerSyncQueuePage: React.FC = () => {
-  const navigate = useNavigate();
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [syncing, setSyncing] = useState(false);
   const [clearing, setClearing] = useState(false);
@@ -45,7 +44,7 @@ export const FarmerSyncQueuePage: React.FC = () => {
     const handleOnline = () => {
       setIsOnline(true);
       toast.success("May koneksyon na sa internet!", {
-        description: "Maaari mo nang i-sync ang mga nakabinbing rekord.",
+        description: "Maaari mo nang ipadala ang mga nakatabing tala.",
       });
       loadQueue();
     };
@@ -67,18 +66,18 @@ export const FarmerSyncQueuePage: React.FC = () => {
 
   const handleSyncNow = async () => {
     if (queue.length === 0) {
-      toast.info("Lahat ay naka-sync na!", { description: "Walang pending records sa iyong telepono." });
+      toast.info("Naipadala na ang lahat!", { description: "Walang nakatabing tala sa iyong telepono." });
       return;
     }
     if (!navigator.onLine) {
       toast.error("Walang koneksyon sa internet!", {
-        description: "Hindi pa maipapadala ang mga rekord. Mananatili itong ligtas sa telepono hanggang magkaroon ng signal.",
+        description: "Hindi pa maipapadala ang mga tala. Mananatili itong ligtas sa telepono hanggang magkaroon ng signal.",
       });
       return;
     }
 
     setSyncing(true);
-    const toastId = toast.loading("Isini-sync ang mga rekord sa DA Server...");
+    const toastId = toast.loading("Ipinapadala ang mga tala…");
 
     try {
       const result = await syncPendingOfflineActions();
@@ -87,18 +86,18 @@ export const FarmerSyncQueuePage: React.FC = () => {
         const firstError = result.results.find(
           (item) => item.status !== "SUCCESS",
         )?.error;
-        toast.warning("May ilang rekord na hindi pa nai-sync.", {
+        toast.warning("May ilang talang hindi pa naipadala.", {
           id: toastId,
           description: `${result.processed} naipadala; ${result.failed} nanatili sa queue.${firstError ? ` Dahilan: ${firstError}` : ""}`,
         });
       } else {
-        toast.success("Matagumpay na nai-sync sa PostgreSQL Server!", {
+        toast.success("Naipadala na ang lahat ng tala!", {
           id: toastId,
-          description: `${result.processed} rekord ang nai-record sa DA Database.`,
+          description: `${result.processed} tala ang naipadala.`,
         });
       }
     } catch {
-      toast.error("Hindi matapos ang pag-sync", {
+      toast.error("Hindi natapos ang pagpapadala", {
         id: toastId,
         description: "Nagkaroon ng problema sa network. Nakatago pa rin ang mga tala sa telepono.",
       });
@@ -119,7 +118,7 @@ export const FarmerSyncQueuePage: React.FC = () => {
     try {
       await clearOfflineQueue();
       loadQueue();
-      toast.success("Queue na-clear", { description: "Lahat ng nakabinbing rekord ay naalis na." });
+      toast.success("Naalis na ang lahat", { description: "Wala nang nakatabing tala." });
     } catch {
       toast.error("Hindi na-clear ang queue", { description: "Subukan muli." });
     } finally {
@@ -148,103 +147,80 @@ export const FarmerSyncQueuePage: React.FC = () => {
   const pendingCount = queue.length;
 
   return (
-    <div className="w-full min-h-screen bg-slate-100 md:bg-slate-950 flex flex-col items-center justify-start p-0 md:p-6 lg:p-8 font-sans selection:bg-emerald-500/30">
-      <div className="w-full md:max-w-3xl bg-slate-50 text-slate-900 shadow-2xl flex flex-col h-[100dvh] md:h-[92vh] md:max-h-[920px] overflow-hidden md:rounded-[36px] md:border-2 md:border-emerald-800/40 relative">
+    <div className="min-h-screen w-full bg-ulap font-body text-uling">
+      <div className="relative mx-auto flex h-dvh w-full max-w-2xl flex-col overflow-hidden">
 
         {/* Header */}
-        <header className="w-full bg-[#03543f] text-white px-4 sm:px-6 pt-4 pb-3 flex justify-between items-center shadow-md shrink-0 z-20">
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => navigate("/farmer/history")}
-              className="w-10 h-10 rounded-xl bg-emerald-800/80 hover:bg-emerald-700 border border-emerald-500/30 flex items-center justify-center text-white active:scale-95 transition cursor-pointer"
-              title="Bumalik sa History Hub"
-            >
-              <ChevronLeft className="w-6 h-6 stroke-[2.5]" />
-            </button>
-            <div>
-              <h1 className="text-base sm:text-lg font-bold text-white tracking-tight leading-tight">
-                Offline Sync Queue
-              </h1>
-              <p className="text-[11px] sm:text-xs text-emerald-200/90 font-medium">
-                Mga rekord na nakatabi habang offline
-              </p>
-            </div>
-          </div>
-
-          <div
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${
+        <FarmerPageHeader
+          eyebrow="Talaan"
+          title="Mga talang hindi pa naipapadala"
+          subtitle="Itinabi ito sa telepono habang walang signal"
+          backTo="/farmer/history"
+          backLabel="Bumalik sa Talaan"
+          maisy="night"
+          actions={
+            <>
+            <div
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[13px] font-bold border transition ${
               isOnline
-                ? "bg-emerald-950/80 text-emerald-300 border-emerald-600/50"
-                : "bg-amber-950/80 text-amber-300 border-amber-600/50"
+                ? "bg-palay-soft text-palay-dark border-guhit-strong"
+                : "bg-mais-soft text-mais-dark border-mais"
             }`}
           >
             {isOnline ? (
               <>
-                <Wifi className="w-3 h-3 text-emerald-400" />
-                <span>Online</span>
+                <Wifi className="w-3 h-3 text-palay" />
+                <span>May signal</span>
               </>
             ) : (
               <>
-                <WifiOff className="w-3 h-3 text-amber-400" />
-                <span>Offline</span>
+                <WifiOff className="w-3 h-3 text-mais-dark" />
+                <span>Walang signal</span>
               </>
             )}
           </div>
-        </header>
+            </>
+          }
+        />
 
         {/* Main Content */}
-        <main className="flex-1 p-4 sm:p-5 space-y-4 overflow-y-auto">
+        <main className="flex-1 p-4 sm:p-5 pb-32 sm:pb-32 space-y-4 overflow-y-auto">
 
           {/* Sync Card */}
-          <div className="w-full bg-[#0b1329] text-white rounded-3xl p-5 shadow-xl border border-slate-800 space-y-4">
+          <div className="w-full bg-white rounded-3xl p-5 border border-guhit space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <Database className="w-5 h-5 text-emerald-400 stroke-[2.2]" />
-                <h2 className="text-sm font-bold tracking-tight text-white">
-                  Local Queue at PostgreSQL Sync
+                <Database className="w-5 h-5 text-palay stroke-[2.2]" />
+                <h2 className="font-display text-[19px] font-black text-uling">
+                  Nakatabi sa telepono
                 </h2>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 divide-x divide-slate-800 bg-[#070d1e] rounded-2xl p-4 border border-slate-800/80">
-              <div className="text-center pr-2">
-                <p className="text-2xl sm:text-3xl font-black text-amber-400">
-                  {pendingCount}
-                </p>
-                <p className="text-[10px] sm:text-[11px] text-slate-300 font-medium mt-0.5 leading-snug">
-                  Pending Sync sa Phone
-                </p>
-              </div>
-              <div className="text-center pl-2">
-                <p className="text-2xl sm:text-3xl font-black text-emerald-400">
-                  {pendingCount > 0 ? "..." : "0"}
-                </p>
-                <p className="text-[10px] sm:text-[11px] text-slate-300 font-medium mt-0.5 leading-snug">
-                  Naka-save sa Server
-                </p>
-              </div>
-            </div>
+            <p className="flex items-baseline gap-2">
+              <span className="font-display text-4xl font-black text-uling">{pendingCount}</span>
+              <span className="text-base text-gabi">talang hindi pa naipapadala</span>
+            </p>
 
             <button
               type="button"
               onClick={handleSyncNow}
               disabled={syncing || pendingCount === 0 || !isOnline}
-              className={`w-full h-12 rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition active:scale-[0.99] cursor-pointer shadow-md ${
+              className={`w-full min-h-14 rounded-2xl font-display font-black text-base flex items-center justify-center gap-2 transition active:scale-[0.99] cursor-pointer shadow-md ${
                 pendingCount > 0 && isOnline
-                  ? "bg-[#059669] hover:bg-[#047857] text-white"
-                  : "bg-slate-800 text-slate-400 cursor-not-allowed"
+                  ? "bg-palay hover:bg-palay-dark text-white"
+                  : "bg-guhit text-gabi cursor-not-allowed shadow-none"
               }`}
             >
               <RefreshCw className={`w-4 h-4 ${syncing ? "animate-spin" : ""}`} />
               <span>
                 {syncing
-                  ? "Kasalukuyang isini-sync..."
+                  ? "Ipinapadala…"
                   : pendingCount > 0 && isOnline
-                  ? `I-sync ang ${pendingCount} na Rekord Ngayon`
+                  ? `Ipadala ang ${pendingCount} tala ngayon`
                   : pendingCount > 0
-                  ? "Kailangan ng koneksyon para i-sync"
-                  : "Lahat ay Naka-sync Na"}
+                  ? "Kailangan ng signal para maipadala"
+                  : "Naipadala na ang lahat"}
               </span>
             </button>
 
@@ -253,36 +229,36 @@ export const FarmerSyncQueuePage: React.FC = () => {
                 type="button"
                 onClick={handleClearQueue}
                 disabled={clearing}
-                className="w-full h-10 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 font-bold text-xs flex items-center justify-center gap-2 border border-rose-600/30 transition disabled:opacity-50"
+                className="w-full min-h-12 cursor-pointer rounded-2xl bg-pula-soft hover:bg-pula/20 text-pula-dark font-display font-black text-base flex items-center justify-center gap-2 border border-pula/30 transition disabled:opacity-50"
               >
                 <Trash2 className="w-4 h-4" />
-                <span>{clearing ? "Nino-clear..." : "Alisin ang Lahat sa Queue"}</span>
+                <span>{clearing ? "Inaalis…" : "Alisin ang lahat"}</span>
               </button>
             )}
           </div>
 
           {/* Queue Items */}
           <div className="pt-2">
-            <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider">
-              MGA NAKABINBING RECORD ({pendingCount})
+            <h3 className="font-display text-sm font-black text-gabi uppercase tracking-wider">
+              Mga nakatabing tala ({pendingCount})
             </h3>
           </div>
 
           {pendingCount === 0 ? (
-            <div className="bg-white rounded-2xl p-8 text-center border border-slate-200/80 space-y-2">
-              <CheckCircle2 className="w-16 h-16 text-emerald-400 mx-auto" />
-              <p className="text-xs font-bold text-slate-600">Walang pending na rekord</p>
-              <p className="text-[11px] text-slate-400">Lahat ng datos ay naka-sync na sa DA Server</p>
+            <div className="bg-white rounded-2xl p-8 text-center border border-guhit/80 space-y-2">
+              <CheckCircle2 className="w-16 h-16 text-palay mx-auto" />
+              <p className="text-sm font-bold text-gabi">Walang nakatabing tala</p>
+              <p className="text-[13px] text-gabi/70">Naipadala na ang lahat ng tala</p>
             </div>
           ) : (
             <div className="space-y-3 pb-6">
               {queue.map((q) => {
-                const payload = (q.payload || {}) as Record<string, unknown>;
+                
                 const expanded = expandedId === q.clientRefId;
                 return (
                   <div
                     key={q.clientRefId}
-                    className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden hover:border-slate-300 transition"
+                    className="bg-white rounded-2xl border border-guhit/80 shadow-xs overflow-hidden hover:border-guhit-strong transition"
                   >
                     <button
                       type="button"
@@ -290,43 +266,40 @@ export const FarmerSyncQueuePage: React.FC = () => {
                       className="w-full p-4 flex justify-between items-start gap-2 text-left cursor-pointer"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center text-amber-700 shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-mais-soft flex items-center justify-center text-mais-dark shrink-0">
                           {getActionIcon(q.actionType)}
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
-                            <h4 className="text-xs sm:text-sm font-bold text-slate-900 truncate">
+                            <h4 className="font-display text-[15px] font-bold text-uling truncate">
                               {q.displayTitle || formatActionType(q.actionType)}
                             </h4>
                           </div>
-                          <p className="text-[10px] text-slate-400 mt-0.5">
-                            {q.clientTimestamp ? new Date(q.clientTimestamp).toLocaleString("fil-PH") : "Walang timestamp"}
+                          <p className="text-[13px] text-gabi/70 mt-0.5">
+                            {q.clientTimestamp ? new Date(q.clientTimestamp).toLocaleString("fil-PH") : "Walang petsa"}
                           </p>
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="rounded-full bg-amber-100 text-amber-900 font-extrabold text-[10px] px-2 py-0.5 border border-amber-300/60">
-                          Pending
-                        </span>
-                        <ChevronLeft className={`w-4 h-4 text-slate-400 transition-transform ${expanded ? "rotate-180" : ""}`} />
+                        <span className="rounded-full bg-mais-soft text-mais-dark font-extrabold text-[13px] px-2 py-0.5 border border-mais/60">
+ Hindi pa
+ </span>
+                        <ChevronLeft className={`w-4 h-4 text-gabi/70 transition-transform ${expanded ? "rotate-180" : ""}`} />
                       </div>
                     </button>
 
                     {expanded && (
-                      <div className="px-4 pb-4 border-t border-slate-100/70 pt-3 bg-slate-50/50">
-                        <div className="space-y-2 text-xs text-slate-600">
-                          <div className="bg-white p-3 rounded-xl border border-slate-200/80">
-                            <p className="font-bold text-slate-900">Action Type</p>
-                            <p className="text-slate-700">{q.actionType}</p>
+                      <div className="px-4 pb-4 border-t border-guhit/70 pt-3 bg-ulap/50">
+                        <div className="space-y-2 text-sm text-gabi">
+                          <div className="bg-white p-3 rounded-xl border border-guhit/80">
+                            <p className="font-bold text-uling">Uri ng tala</p>
+                            <p className="text-gabi">{formatActionType(q.actionType)}</p>
                           </div>
-                          <div className="bg-white p-3 rounded-xl border border-slate-200/80">
-                            <p className="font-bold text-slate-900">Client Ref ID</p>
-                            <p className="font-mono text-slate-700 break-all">{q.clientRefId}</p>
+                          <div className="bg-white p-3 rounded-xl border border-guhit/80">
+                            <p className="font-bold text-uling">Numero ng tala</p>
+                            <p className="font-mono text-gabi break-all">{q.clientRefId}</p>
                           </div>
-                          <div className="bg-white p-3 rounded-xl border border-slate-200/80">
-                            <p className="font-bold text-slate-900">Payload</p>
-                            <pre className="text-[9px] text-slate-700 mt-1 overflow-x-auto whitespace-pre-wrap">{JSON.stringify(payload, null, 2)}</pre>
-                          </div>
+                          
                         </div>
                       </div>
                     )}

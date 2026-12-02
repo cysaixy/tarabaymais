@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  ChevronLeft,
   RefreshCw,
   Camera,
   CheckCircle2,
@@ -24,6 +23,7 @@ import { useNetworkStatus } from "../../hooks/useNetworkStatus";
 import { ApiError } from "../../lib/api";
 import { LoadingState } from "../../components/LoadingState";
 import { FarmCycleSelector } from "../../components/FarmCycleSelector";
+import { FarmerPageHeader } from "../../components/farmer/FarmerPageHeader";
 
 const SYMPTOM_OPTIONS = [
   "Butas-butas na dahon (Uod/FAW)",
@@ -107,7 +107,7 @@ export const FarmerObservationPage: React.FC = () => {
         ? selectedSymptoms[0]
         : "Obserbasyon sa Sakahan";
 
-    const fullDescription = `${description.trim()}\n\n[Tantiya na Naapektuhan: ${affectedPercent}% ng Sakahan]${
+    const fullDescription = `${description.trim()}\n\n[Tantiya na Naapektuhan: ${affectedPercent}% ng sakahan]${
       selectedSymptoms.length > 1
         ? `\n[Iba pang Sintomas: ${selectedSymptoms.slice(1).join(", ")}]`
         : ""
@@ -131,13 +131,13 @@ export const FarmerObservationPage: React.FC = () => {
       });
 
       if (res.autoEscalatedCase) {
-        toast.warning("Mataas ang Pinsala (Auto-Escalated)", {
+        toast.warning("Mataas ang pinsala", {
           description:
-            "Awtomatikong naipasa ang kaso sa LGU Agricultural Technician para sa agarang pagsusuri.",
+            "Ipinasa na ito sa technician para masuri agad.",
         });
       } else {
         toast.success("Matagumpay na Naitala!", {
-          description: "Nai-save ang obserbasyon sa record ng inyong sakahan.",
+          description: "Nasa talaan na ng iyong sakahan.",
         });
       }
 
@@ -153,8 +153,8 @@ export const FarmerObservationPage: React.FC = () => {
         const description =
           err instanceof ApiError
             ? err.message
-            : "May problema sa server. Pakisuri ang detalye at subukang muli.";
-        toast.error("Hindi Nai-save ang Obserbasyon", { description });
+            : "Nagkaroon ng problema. Tingnan ang isinulat mo at subukan muli.";
+        toast.error("Hindi naitala ang napansin", { description });
         setSubmitting(false);
         return;
       }
@@ -186,10 +186,10 @@ export const FarmerObservationPage: React.FC = () => {
 
       setQueueCount((prev) => prev + 1);
 
-      toast.info("Nai-save sa Offline Storage (Queue)", {
+      toast.info("Naitabi muna sa telepono", {
         description: imageBase64
-          ? "Nai-save na ang litrato para i-sync kapag may koneksyon na."
-          : "Nai-save nang walang litrato dahil offline. I-attach muli ang litrato kapag may koneksyon na.",
+          ? "Naitabi ang litrato at ipapadala kapag may signal na."
+          : "Naitabi nang walang litrato dahil walang signal. Idagdag muli ang litrato kapag may signal na.",
       });
 
       navigate("/farmer");
@@ -199,48 +199,38 @@ export const FarmerObservationPage: React.FC = () => {
   };
 
   const handleQueueClick = () => {
-    toast.info("Offline Sync Queue", {
-      description: `May ${queueCount} nakatagong ulat/obserbasyon sa telepono na handang i-sync.`,
+    toast.info("Mga talang hindi pa naipapadala", {
+      description: `May ${queueCount} talang nakatabi sa telepono na ipapadala kapag may signal.`,
     });
   };
 
   return (
-    <div className="w-full min-h-screen bg-slate-100 md:bg-slate-950 flex flex-col items-center justify-start p-0 md:p-6 lg:p-8 font-sans selection:bg-purple-500/30">
+    <div className="min-h-screen w-full bg-ulap pb-10 font-body text-uling">
       {/* Responsive Container: Mobile Viewport (412x917 edge-to-edge) vs Tablet/Desktop Card (md/lg) */}
-      <div className="w-full md:max-w-md lg:max-w-lg bg-slate-50 text-slate-900 shadow-2xl flex flex-col justify-between overflow-x-hidden md:rounded-[36px] md:border-2 md:border-emerald-800/40 min-h-screen relative pb-6">
+      <div className="mx-auto flex min-h-screen w-full max-w-2xl flex-col">
         {/* ========================================================= */}
         {/* 1. TOP HEADER (Deep Emerald #03543f)                      */}
         {/* ========================================================= */}
-        <header className="w-full bg-[#03543f] text-white px-4 sm:px-6 pt-4 pb-3 flex justify-between items-center shadow-md shrink-0">
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => navigate("/farmer")}
-              className="w-10 h-10 rounded-xl bg-emerald-800/80 hover:bg-emerald-700 border border-emerald-500/30 flex items-center justify-center text-white active:scale-95 transition cursor-pointer"
-              title="Bumalik sa Dashboard"
-            >
-              <ChevronLeft className="w-6 h-6 stroke-[2.5]" />
-            </button>
-            <div>
-              <h1 className="text-base sm:text-lg font-bold text-white tracking-tight leading-tight">
-                Pagsusuri sa Tanim
-              </h1>
-              <p className="text-[11px] sm:text-xs text-emerald-200/90 font-medium">
-                {selectedFarm?.municipality || "Cagayan"}, Cagayan • Corn Field
-              </p>
-            </div>
-          </div>
-
-          {/* Offline Queue Badge Button */}
-          <button
-            onClick={handleQueueClick}
-            type="button"
-            className="bg-[#f59e0b] hover:bg-[#d97706] active:scale-95 text-amber-950 font-black text-xs px-3.5 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>{queueCount} Queue</span>
-          </button>
-        </header>
+        <FarmerPageHeader
+          eyebrow="Itala ang napansin"
+          title="Ano ang nakita mo?"
+          subtitle={`${selectedFarm?.municipality ? `${selectedFarm.municipality}, ` : ""}Cagayan`}
+          maisy="scan"
+          backLabel="Bumalik sa Tahanan"
+          actions={
+            queueCount > 0 ? (
+              <button
+                type="button"
+                onClick={handleQueueClick}
+                aria-label={`May ${queueCount} talang hindi pa naipapadala`}
+                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full bg-kahel px-3.5 font-display text-sm font-black text-white shadow-md"
+              >
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                {queueCount} hindi pa naipapadala
+              </button>
+            ) : undefined
+          }
+        />
 
         {/* ========================================================= */}
         {/* 2. MAIN CARD CONTENT CONTAINER                            */}
@@ -249,21 +239,20 @@ export const FarmerObservationPage: React.FC = () => {
           {selectionLoading ? (
             <LoadingState label="Kinukuha ang inyong taniman..." />
           ) : (
-            <div className="w-full bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80 space-y-5">
+            <div className="w-full bg-white rounded-3xl p-5 shadow-sm border border-guhit/80 space-y-5">
               {/* Shared farm + crop cycle selector (drives cropCycleId) */}
               <FarmCycleSelector label="Para saang pananim?" />
 
               {/* Card Header */}
               <div>
-                <div className="flex items-center gap-2 text-[#7e22ce]">
+                <div className="flex items-center gap-2 text-palay">
                   <Camera className="w-5 h-5 stroke-[2.4]" />
-                  <h2 className="text-base sm:text-lg font-black tracking-tight text-[#7e22ce]">
-                    Record Crop Observation
+                  <h2 className="font-display text-base sm:text-lg font-black tracking-tight text-palay">
+                    Itala ang napansin
                   </h2>
                 </div>
-                <p className="text-xs text-slate-500 font-medium mt-1 leading-snug">
-                  Mag-upload o kumuha ng litrato at itala ang mga nakikitang
-                  sintomas.
+                <p className="text-sm text-gabi font-medium mt-1 leading-snug">
+                  Kumuha ng litrato at piliin ang nakikita mo.
                 </p>
               </div>
 
@@ -279,22 +268,22 @@ export const FarmerObservationPage: React.FC = () => {
 
               {/* Section 1: Photo Input */}
               <div className="space-y-2">
-                <label className="block text-xs font-bold text-slate-800">
-                  Litrato ng Sintomas o Tanim (Photo Input)
+                <label className="block text-sm font-bold text-uling">
+                  Litrato ng sintomas o tanim
                 </label>
 
-                <div className="w-full border-2 border-dashed border-purple-300 rounded-3xl p-3 bg-purple-50/20 flex flex-col items-center justify-center relative overflow-hidden transition-colors hover:border-purple-400">
+                <div className="w-full border-2 border-dashed border-langit/40 rounded-3xl p-3 bg-langit-soft/20 flex flex-col items-center justify-center relative overflow-hidden transition-colors hover:border-langit">
                   {imagePreview ? (
-                    <div className="relative w-full rounded-2xl overflow-hidden shadow-inner bg-slate-900 flex items-center justify-center">
+                    <div className="relative w-full rounded-2xl overflow-hidden shadow-inner bg-uling flex items-center justify-center">
                       <img
                         src={imagePreview}
-                        alt="Crop symptom preview"
+                        alt="Litrato ng sintomas"
                         className="w-full max-h-56 object-cover rounded-2xl"
                       />
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        className="absolute top-2.5 right-2.5 bg-[#e11d48] hover:bg-[#be123c] text-white font-extrabold text-[11px] px-3.5 py-1 rounded-full shadow-md active:scale-95 transition cursor-pointer"
+                        className="absolute top-2.5 right-2.5 bg-palay hover:bg-palay-dark text-white font-extrabold text-[13px] px-3.5 py-1 rounded-full shadow-md active:scale-95 transition cursor-pointer"
                       >
                         Palitan
                       </button>
@@ -305,15 +294,15 @@ export const FarmerObservationPage: React.FC = () => {
                       onClick={() => fileInputRef.current?.click()}
                       className="w-full py-8 flex flex-col items-center justify-center gap-2.5 text-center group cursor-pointer"
                     >
-                      <div className="w-13 h-13 rounded-2xl bg-purple-100 border border-purple-200 text-purple-700 flex items-center justify-center group-hover:scale-105 transition shadow-sm">
+                      <div className="w-13 h-13 rounded-2xl bg-langit-soft border border-langit/40 text-langit-dark flex items-center justify-center group-hover:scale-105 transition shadow-sm">
                         <UploadCloud className="w-7 h-7 stroke-[2.2]" />
                       </div>
                       <div>
-                        <p className="text-xs font-bold text-slate-800">
-                          Pindutin upang kumuha ng litrato o mag-upload
+                        <p className="text-sm font-bold text-uling">
+                          Pindutin para kumuha ng litrato
                         </p>
-                        <p className="text-[11px] text-slate-400 font-medium">
-                          Kamera o Gallery (One-Tap Camera)
+                        <p className="text-[13px] text-gabi/70 font-medium">
+                          O pumili ng litrato sa telepono
                         </p>
                       </div>
                     </button>
@@ -323,8 +312,8 @@ export const FarmerObservationPage: React.FC = () => {
 
               {/* Section 2: Symptom Checklist */}
               <div className="space-y-2.5">
-                <label className="block text-xs font-bold text-slate-800">
-                  Mga Nakikitang Sintomas (Symptom Checklist)
+                <label className="block text-sm font-bold text-uling">
+                  Ano ang nakikita mo?
                 </label>
 
                 <div className="space-y-2">
@@ -335,18 +324,18 @@ export const FarmerObservationPage: React.FC = () => {
                         key={idx}
                         type="button"
                         onClick={() => handleToggleSymptom(symptom)}
-                        className={`w-full rounded-2xl border px-4 py-3 text-left flex items-center justify-between text-xs font-semibold transition active:scale-[0.99] cursor-pointer ${
+                        className={`w-full rounded-2xl border px-4 py-3 text-left flex items-center justify-between text-sm font-semibold transition active:scale-[0.99] cursor-pointer ${
                           isChecked
-                            ? "border-purple-500 bg-purple-50/70 text-purple-950 font-bold shadow-sm"
-                            : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
+                            ? "border-langit bg-langit-soft/70 text-langit-dark font-bold shadow-sm"
+                            : "border-guhit bg-white hover:bg-ulap text-gabi"
                         }`}
                       >
                         <span>{symptom}</span>
                         <div
                           className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition ${
                             isChecked
-                              ? "border-purple-600 bg-purple-600 text-white"
-                              : "border-slate-300 bg-white"
+                              ? "border-langit bg-langit text-white"
+                              : "border-guhit-strong bg-white"
                           }`}
                         >
                           {isChecked && (
@@ -361,12 +350,12 @@ export const FarmerObservationPage: React.FC = () => {
 
               {/* Section 3: Affected Percentage Slider */}
               <div className="space-y-2 pt-1">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold text-slate-800">
-                    Tantiya na Naapektuhang Bahagi
+                <div className="flex justify-between items-center text-sm">
+                  <span className="font-bold text-uling">
+                    Gaano karami ang apektado?
                   </span>
-                  <span className="font-black text-[#7e22ce] text-sm">
-                    {affectedPercent}% ng Sakahan
+                  <span className="font-black text-palay text-sm">
+                    {affectedPercent}% ng sakahan
                   </span>
                 </div>
 
@@ -376,71 +365,70 @@ export const FarmerObservationPage: React.FC = () => {
                   max="100"
                   value={affectedPercent}
                   onChange={(e) => setAffectedPercent(Number(e.target.value))}
-                  className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[#7e22ce]"
+                  className="w-full h-2 bg-guhit rounded-lg appearance-none cursor-pointer accent-palay"
                 />
 
                 {/* Dynamic Severity Hint */}
-                <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
-                  <span>Antas ng Pinsala:</span>
+                <div className="flex items-center justify-between text-[13px] text-gabi pt-0.5">
+                  <span>Antas ng pinsala:</span>
                   <span
                     className={`font-black rounded-full px-2 py-0.5 ${
                       severity === "LOW"
-                        ? "bg-emerald-100 text-emerald-800"
+                        ? "bg-palay-soft text-palay-dark"
                         : severity === "MEDIUM"
-                          ? "bg-amber-100 text-amber-800"
+                          ? "bg-mais-soft text-mais-dark"
                           : severity === "HIGH"
-                            ? "bg-orange-100 text-orange-800"
-                            : "bg-rose-100 text-rose-800"
+                            ? "bg-mais-soft text-kahel"
+                            : "bg-pula-soft text-pula-dark"
                     }`}
                   >
                     {severity === "LOW"
-                      ? "Mababa (Normal)"
+                      ? "Mababa"
                       : severity === "MEDIUM"
                         ? "Katamtaman"
                         : severity === "HIGH"
-                          ? "Mataas (Auto-Escalate sa LGU)"
-                          : "Kritikal (Urgent Inspection)"}
+                          ? "Mataas: ipapasa sa technician"
+                          : "Malubha: kailangang masuri agad"}
                   </span>
                 </div>
               </div>
 
               {/* Section 4: Description Textarea */}
               <div className="space-y-1.5 pt-1">
-                <label className="block text-xs font-bold text-slate-800">
-                  Paliwanag o Karagdagang Obserbasyon
+                <label className="block text-sm font-bold text-uling">
+                  May idadagdag ka pa?
                 </label>
                 <textarea
                   rows={3}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Ilarawan ang nakikita sa dahon, tangkay, o lupa..."
-                  className="w-full rounded-2xl border border-slate-300 bg-white p-3.5 text-xs font-medium text-slate-800 outline-none transition leading-relaxed resize-none"
+                  className="w-full rounded-2xl border border-guhit-strong bg-white p-3.5 text-sm font-medium text-uling outline-none transition leading-relaxed resize-none"
                 />
               </div>
 
               {/* Section 5: AI Scanner Banner */}
-              <div className="rounded-2xl border border-purple-200 bg-purple-50/60 p-4 flex items-center justify-between gap-3 shadow-xs">
+              <div className="rounded-2xl border border-langit/40 bg-langit-soft/60 p-4 flex items-center justify-between gap-3 shadow-xs">
                 <div className="space-y-0.5">
-                  <h3 className="text-xs sm:text-sm font-extrabold text-[#7e22ce] leading-tight">
-                    Gusto mo bang suriin ito ng AI Scanner?
+                  <h3 className="font-display text-[15px] font-extrabold text-palay leading-tight">
+                    Gusto mo bang suriin ito ni Maisy?
                   </h3>
-                  <p className="text-[10px] sm:text-[11px] text-slate-600 font-medium">
-                    Aalamin ng Computer Vision ang uri ng peste o sakit.
+                  <p className="text-[13px] text-gabi font-medium">
+                    Tutukuyin niya ang peste o sakit mula sa litrato.
                   </p>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => {
-                    toast.info("AI Scanner", {
-                      description:
-                        "Maaari mong gamitin ang AI scanner sa Dashboard para sa instant computer vision diagnosis.",
+                    toast.info("Suriin ang dahon", {
+                      description: "Pindutin ang dilaw na kamera para masuri ni Maisy ang litrato.",
                     });
                     navigate("/farmer");
                   }}
-                  className="bg-[#7e22ce] hover:bg-[#6b21a8] active:scale-95 text-white font-extrabold text-xs px-3.5 py-2 rounded-xl flex items-center gap-1 shrink-0 shadow-sm transition cursor-pointer"
+                  className="bg-palay hover:bg-palay-dark active:scale-95 text-white font-extrabold text-sm px-3.5 py-2 rounded-xl flex items-center gap-1 shrink-0 shadow-sm transition cursor-pointer"
                 >
-                  <span>I-Scan</span>
+                  <span>Suriin</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -450,21 +438,21 @@ export const FarmerObservationPage: React.FC = () => {
                 type="button"
                 onClick={handleSubmit}
                 disabled={submitting || !cropCycleId}
-                className="w-full h-14 rounded-2xl bg-[#7e22ce] hover:bg-[#6b21a8] active:scale-[0.98] text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg hover:shadow-xl transition-all cursor-pointer disabled:opacity-50"
+                className="w-full h-14 rounded-2xl bg-palay hover:bg-palay-dark active:scale-[0.98] text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg hover:shadow-xl transition-all cursor-pointer disabled:opacity-50"
               >
                 {submitting ? (
                   <>
                     <RefreshCw className="w-5 h-5 animate-spin" />
-                    <span>Isinusumite ang Obserbasyon...</span>
+                    <span>Ipinapadala…</span>
                   </>
                 ) : isOffline ? (
                   <>
-                    <span>I-save sa Offline</span>
+                    <span>Itabi muna sa telepono</span>
                     <CloudOff className="w-5 h-5 stroke-[2.4]" />
                   </>
                 ) : (
                   <>
-                    <span>I-save ang Obserbasyon</span>
+                    <span>Itala ang napansin</span>
                     <CheckCircle2 className="w-5 h-5 stroke-[2.4]" />
                   </>
                 )}

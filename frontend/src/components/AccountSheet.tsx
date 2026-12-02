@@ -97,7 +97,7 @@ export const AccountSheet: React.FC<AccountSheetProps> = ({
     <>
       {/* Dim backdrop (mobile & desktop backdrop) */}
       <div
-        className="fixed inset-0 z-50 bg-slate-900/60 transition-opacity"
+        className="fixed inset-0 z-50 bg-uling/60 transition-opacity"
         aria-hidden="true"
         onClick={() => {
           onClose();
@@ -119,16 +119,16 @@ export const AccountSheet: React.FC<AccountSheetProps> = ({
         className="fixed bottom-0 left-0 right-0 z-50 max-h-[90vh] overflow-y-auto rounded-t-[28px] bg-white p-5 shadow-2xl md:fixed md:bottom-auto md:left-auto md:right-8 md:top-20 md:w-[400px] md:rounded-3xl md:p-6 md:shadow-xl"
       >
         {/* Header row: 52px chip (#DBEAFE / UserCheck #1D4ED8), Title (21px bold), Subtitle (14px slate-500), 48px close button */}
-        <div className="flex items-center justify-between border-b border-slate-200 pb-4">
+        <div className="flex items-center justify-between border-b border-guhit pb-4">
           <div className="flex items-center gap-3">
             <div className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl bg-[#DBEAFE]">
               <UserCheck className="h-7 w-7 text-[#1D4ED8]" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-[21px] font-bold text-slate-900 leading-tight">
-                Account
+              <h2 className="font-display text-[21px] font-bold text-uling leading-tight">
+                Aking account
               </h2>
-              <p className="text-[14px] text-slate-500 mt-0.5 leading-snug">
+              <p className="text-[14px] text-gabi mt-0.5 leading-snug">
                 Pamahalaan ang iyong profile at settings
               </p>
             </div>
@@ -141,7 +141,7 @@ export const AccountSheet: React.FC<AccountSheetProps> = ({
               triggerRef?.current?.focus();
             }}
             aria-label="Isara ang Account"
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 cursor-pointer"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-ulap text-gabi transition hover:bg-guhit focus-visible:outline focus-visible:outline-2 focus-visible:outline-langit cursor-pointer"
           >
             <X className="h-6 w-6" />
           </button>
@@ -153,10 +153,10 @@ export const AccountSheet: React.FC<AccountSheetProps> = ({
             {profileInitials}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[21px] font-bold text-slate-900 leading-tight truncate">
+            <p className="text-[21px] font-bold text-uling leading-tight truncate">
               {profileName}
             </p>
-            <p className="text-[15px] font-medium text-slate-600 mt-0.5 truncate">
+            <p className="text-[15px] font-medium text-gabi mt-0.5 truncate">
               {profileRoleSubtitle}
             </p>
           </div>
@@ -174,7 +174,7 @@ export const AccountSheet: React.FC<AccountSheetProps> = ({
                   item.onClick();
                 }}
                 className={`flex min-h-[72px] w-full items-center gap-3.5 rounded-[18px] p-4 text-left transition active:scale-[0.99] cursor-pointer ${
-                  item.itemBg ?? "bg-slate-50 hover:bg-slate-100/90"
+                  item.itemBg ?? "bg-ulap hover:bg-ulap/90"
                 }`}
               >
                 {/* 48px rounded-[14px] icon chip */}
@@ -188,14 +188,14 @@ export const AccountSheet: React.FC<AccountSheetProps> = ({
                 <div className="min-w-0 flex-1">
                   <p
                     className={`text-[18px] font-bold leading-tight ${
-                      item.titleColor ?? "text-slate-900"
+                      item.titleColor ?? "text-uling"
                     }`}
                   >
                     {item.title}
                   </p>
                   <p
                     className={`text-[14px] mt-0.5 leading-snug ${
-                      item.subtitleColor ?? "text-slate-500"
+                      item.subtitleColor ?? "text-gabi"
                     }`}
                   >
                     {item.subtitle}
@@ -206,7 +206,7 @@ export const AccountSheet: React.FC<AccountSheetProps> = ({
                 {item.badge !== undefined && (
                   <span
                     className={`flex h-6 min-w-[24px] items-center justify-center rounded-full px-1.5 text-xs font-bold text-white ${
-                      item.badgeBg ?? "bg-blue-600"
+                      item.badgeBg ?? "bg-langit"
                     }`}
                   >
                     {item.badge}
@@ -215,7 +215,7 @@ export const AccountSheet: React.FC<AccountSheetProps> = ({
 
                 <ChevronRight
                   className={`h-5 w-5 shrink-0 ${
-                    item.chevronColor ?? "text-slate-400"
+                    item.chevronColor ?? "text-gabi/70"
                   }`}
                   aria-hidden="true"
                 />
@@ -225,7 +225,7 @@ export const AccountSheet: React.FC<AccountSheetProps> = ({
         </div>
 
         {/* Footer: 14px centered with top border */}
-        <div className="mt-5 border-t border-slate-200 pt-3.5 text-center text-[14px] font-medium text-slate-400">
+        <div className="mt-5 border-t border-guhit pt-3.5 text-center text-[14px] font-medium text-gabi/70">
           {footerText}
         </div>
       </div>

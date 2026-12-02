@@ -1,8 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  ChevronLeft,
   RefreshCw,
   AlertTriangle,
   Calendar,
@@ -25,19 +23,19 @@ import { caseStatusDisplay, CASE_STATUS_TIMELINE } from "../../lib/caseStatus";
 import { useSyncQueue } from "../../hooks/useSyncQueue";
 import { QUEUE_UPDATED_EVENT } from "../../lib/offlineQueue";
 import { InspectionPhotoUpload } from "../../components/pinsala/InspectionPhotoUpload";
+import { FarmerPageHeader } from "../../components/farmer/FarmerPageHeader";
 
 /** Suggested loss per hectare (₱) — an estimate only, farmer can override. */
 const SUGGESTED_LOSS_PER_HA = 36000;
 
 const EVENT_TYPES = [
-  { id: "FLOOD", label: "Flood" },
-  { id: "TYPHOON", label: "Typhoon" },
-  { id: "DROUGHT", label: "Drought" },
-  { id: "PEST_OUTBREAK", label: "Pest" },
+  { id: "FLOOD", label: "Baha" },
+  { id: "TYPHOON", label: "Bagyo" },
+  { id: "DROUGHT", label: "Tagtuyot" },
+  { id: "PEST_OUTBREAK", label: "Peste" },
 ];
 
 export const FarmerDisasterReportPage: React.FC = () => {
-  const navigate = useNavigate();
 
   const { selectedFarm } = useFarmSelection();
 
@@ -146,15 +144,15 @@ export const FarmerDisasterReportPage: React.FC = () => {
           await uploadDisasterPhotos(report.id, evidencePhotos);
         } catch (uploadErr) {
           console.error("Disaster photo upload error:", uploadErr);
-          toast.warning("Naisumite ang ulat ngunit nagkaroon ng aberya sa larawan. Pakisuri sa Status tab.");
+          toast.warning("Naipadala ang ulat pero hindi naisama ang litrato. Tingnan sa Katayuan ng Ulat.");
         }
       }
 
       setEvidencePhotos([]);
 
-      toast.success("Naisumite ang Ulat ng Kalamidad!", {
+      toast.success("Naipadala na ang ulat ng pinsala!", {
         description:
-          "Matagumpay na naipadala sa Municipal Agriculture Office at PCIC para sa verification at assistance.",
+          "Naipadala na sa tanggapan ng agrikultura ng munisipyo at sa PCIC para masuri at matulungan ka.",
       });
 
       setActiveTab("status");
@@ -174,7 +172,7 @@ export const FarmerDisasterReportPage: React.FC = () => {
         const description =
           err instanceof ApiError
             ? err.message
-            : "May problema sa server. Pakisuri ang detalye at subukang muli.";
+            : "Nagkaroon ng problema. Tingnan ang isinulat mo at subukan muli.";
         toast.error("Hindi Naisumite ang Ulat", { description });
         setSubmitting(false);
         return;
@@ -183,7 +181,7 @@ export const FarmerDisasterReportPage: React.FC = () => {
       try {
         await queueOfflineAction({
           actionType: "CREATE_DISASTER_REPORT",
-          displayTitle: `Ulat ng Kalamidad: ${disasterType} (${damagePct}%)`,
+          displayTitle: `Ulat ng Kalamidad: ${EVENT_TYPES.find((e) => e.id === disasterType)?.label ?? disasterType} (${damagePct}%)`,
           payload: {
             farmId,
             disasterType,
@@ -201,11 +199,11 @@ export const FarmerDisasterReportPage: React.FC = () => {
         return;
       }
 
-      toast.info("Naitago sa Offline Storage (Queue)", {
+      toast.info("Naitabi muna sa telepono", {
         description:
           isNetworkError
-            ? "Dahil walang signal, itinabi ito sa telepono at isi-sync kapag may koneksyon."
-            : "Pansamantalang hindi maabot ang DA server. Nasa telepono ang ulat at isi-sync muli kapag available ang server.",
+            ? "Walang signal ngayon. Itinabi ito sa telepono at ipapadala kapag may signal na."
+            : "Hindi pa maipadala ngayon. Nasa telepono ang ulat at ipapadala ito mamaya.",
       });
 
       setActiveTab("status");
@@ -215,75 +213,65 @@ export const FarmerDisasterReportPage: React.FC = () => {
   };
 
   const handleQueueClick = () => {
-    toast.info("Offline Sync Queue", {
-      description: `May ${queueCount} nakatagong ulat sa telepono na handang i-sync kapag may signal na.`,
+    toast.info("Mga talang hindi pa naipapadala", {
+      description: `May ${queueCount} ulat na nakatabi sa telepono na ipapadala kapag may signal na.`,
     });
   };
 
   return (
-    <div className="w-full min-h-screen bg-slate-100 md:bg-slate-950 flex flex-col items-center justify-start p-0 md:p-6 lg:p-8 font-sans selection:bg-rose-500/30">
+    <div className="min-h-screen w-full bg-ulap pb-10 font-body text-uling">
       {/* Responsive Container: Mobile Viewport (412x917 edge-to-edge) vs Tablet/Desktop Card (md/lg) */}
-      <div className="w-full md:max-w-md lg:max-w-lg bg-slate-50 text-slate-900 shadow-2xl flex flex-col justify-between overflow-x-hidden md:rounded-[36px] md:border-2 md:border-emerald-800/40 min-h-screen relative pb-6">
+      <div className="mx-auto flex min-h-screen w-full max-w-2xl flex-col">
         {/* ========================================================= */}
         {/* 1. TOP HEADER (Deep Emerald #03543f)                      */}
         {/* ========================================================= */}
-        <header className="w-full bg-[#03543f] text-white px-4 sm:px-6 pt-4 pb-3 flex justify-between items-center shadow-md shrink-0">
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => navigate("/farmer")}
-              className="w-10 h-10 rounded-xl bg-emerald-800/80 hover:bg-emerald-700 border border-emerald-500/30 flex items-center justify-center text-white active:scale-95 transition cursor-pointer"
-              title="Bumalik sa Dashboard"
-            >
-              <ChevronLeft className="w-6 h-6 stroke-[2.5]" />
-            </button>
-            <div>
-              <h1 className="text-base sm:text-lg font-bold text-white tracking-tight leading-tight">
-                Ulat ng Pinsala ng Bagyo/Baha
-              </h1>
-              <p className="text-[11px] sm:text-xs text-emerald-200/90 font-medium">
-                {selectedFarm?.municipality || "Cagayan"}, Cagayan • Corn Field
-              </p>
-            </div>
-          </div>
-
-          {/* Offline Queue Badge Button */}
-          <button
-            onClick={handleQueueClick}
-            type="button"
-            className="bg-[#f59e0b] hover:bg-[#d97706] active:scale-95 text-amber-950 font-black text-xs px-3.5 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>{queueCount} Queue</span>
-          </button>
-        </header>
+        <FarmerPageHeader
+          eyebrow="Iulat ang pinsala"
+          title="Ano ang nangyari sa sakahan?"
+          subtitle={`${selectedFarm?.municipality ? `${selectedFarm.municipality}, ` : ""}Cagayan`}
+          maisy="storm"
+          backLabel="Bumalik sa Tahanan"
+          actions={
+            queueCount > 0 ? (
+              <button
+                type="button"
+                onClick={handleQueueClick}
+                aria-label={`May ${queueCount} talang hindi pa naipapadala`}
+                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full bg-kahel px-3.5 font-display text-sm font-black text-white shadow-md"
+              >
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                {queueCount} hindi pa naipapadala
+              </button>
+            ) : undefined
+          }
+        />
 
         {/* ========================================================= */}
         {/* 2. TOP SEGMENTED PILL SWITCHER (DALAWANG TAB)             */}
         {/* ========================================================= */}
         <div className="px-4 sm:px-5 pt-3 shrink-0">
-          <div className="w-full bg-slate-200/80 p-1 rounded-2xl flex items-center">
+          <div className="w-full bg-guhit/80 p-1 rounded-2xl flex items-center">
             <button
               type="button"
               onClick={() => setActiveTab("report")}
-              className={`flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer text-center ${
+              className={`flex-1 py-2.5 rounded-xl text-[15px] font-extrabold transition-all cursor-pointer text-center ${
                 activeTab === "report"
-                  ? "bg-[#9f1239] text-white shadow-md"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-pula-dark text-white shadow-md"
+                  : "text-gabi hover:text-uling"
               }`}
             >
-              Mag-report ng Pinsala
+              Mag-ulat ng Pinsala
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("status")}
-              className={`flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer text-center ${
+              className={`flex-1 py-2.5 rounded-xl text-[15px] font-extrabold transition-all cursor-pointer text-center ${
                 activeTab === "status"
-                  ? "bg-[#9f1239] text-white shadow-md"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-pula-dark text-white shadow-md"
+                  : "text-gabi hover:text-uling"
               }`}
             >
-              Status ng Claim / Ulat
+              Katayuan ng Ulat
             </button>
           </div>
         </div>
@@ -293,18 +281,18 @@ export const FarmerDisasterReportPage: React.FC = () => {
         {/* ========================================================= */}
         <main className="flex-1 p-4 sm:p-5 space-y-4 overflow-y-auto">
           {activeTab === "report" ? (
-            <div className="w-full bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+            <div className="w-full bg-white rounded-3xl p-5 shadow-sm border border-guhit/80 space-y-4">
               {/* Card Header */}
               <div>
-                <div className="flex items-center gap-2 text-[#9f1239]">
+                <div className="flex items-center gap-2 text-pula-dark">
                   <AlertTriangle className="w-5 h-5 stroke-[2.4]" />
-                  <h2 className="text-base sm:text-lg font-black tracking-tight text-[#9f1239]">
-                    Disaster Crop Damage Report
+                  <h2 className="font-display text-base sm:text-lg font-black tracking-tight text-pula-dark">
+                    Ulat ng pinsala sa mais
                   </h2>
                 </div>
-                <p className="text-xs text-slate-500 font-medium mt-1 leading-snug">
-                  I-report ang pinsala sa Mais dulot ng Bagyo, Baha, o Tagtuyot
-                  para sa PCIC insurance at emergency assistance.
+                <p className="text-sm text-gabi font-medium mt-1 leading-snug">
+                  Iulat ang pinsala sa mais dahil sa bagyo, baha, tagtuyot o
+                  peste. Gagamitin ito para sa seguro ng PCIC at tulong ng pamahalaan.
                 </p>
               </div>
 
@@ -316,8 +304,8 @@ export const FarmerDisasterReportPage: React.FC = () => {
 
               {/* Section 1: Event Type (2x2 Grid) */}
               <div className="space-y-2">
-                <label className="block text-xs font-bold text-slate-800">
-                  Uri ng Kalamidad (Event Type)
+                <label className="block text-sm font-bold text-uling">
+                  Uri ng kalamidad
                 </label>
                 <div className="grid grid-cols-2 gap-2.5">
                   {EVENT_TYPES.map((evt) => {
@@ -327,15 +315,15 @@ export const FarmerDisasterReportPage: React.FC = () => {
                         key={evt.id}
                         type="button"
                         onClick={() => setDisasterType(evt.id)}
-                        className={`h-12 rounded-2xl border px-3.5 flex items-center justify-between text-xs font-bold transition active:scale-[0.98] cursor-pointer ${
+                        className={`h-12 rounded-2xl border px-3.5 flex items-center justify-between text-sm font-bold transition active:scale-[0.98] cursor-pointer ${
                           isSelected
-                            ? "border-[#e11d48] bg-rose-50/70 text-[#9f1239] shadow-xs"
-                            : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
+                            ? "border-palay bg-pula-soft/70 text-pula-dark shadow-xs"
+                            : "border-guhit bg-white hover:bg-ulap text-gabi"
                         }`}
                       >
                         <span>{evt.label}</span>
                         {isSelected && (
-                          <div className="w-4 h-4 rounded-full bg-[#e11d48] text-white flex items-center justify-center">
+                          <div className="w-4 h-4 rounded-full bg-palay text-white flex items-center justify-center">
                             <Check className="w-2.5 h-2.5 stroke-3" />
                           </div>
                         )}
@@ -347,7 +335,7 @@ export const FarmerDisasterReportPage: React.FC = () => {
 
               {/* Section 2: Petsa ng Pagkaganap */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-800">
+                <label className="block text-sm font-bold text-uling">
                   Petsa ng Pagkaganap ng Bagyo/Baha
                 </label>
                 <div className="relative">
@@ -355,15 +343,15 @@ export const FarmerDisasterReportPage: React.FC = () => {
                     type="date"
                     value={eventDate}
                     onChange={(e) => setEventDate(e.target.value)}
-                    className="w-full rounded-2xl border border-slate-300 bg-white px-3.5 py-3 text-xs sm:text-sm font-semibold text-slate-800 outline-none transition"
+                    className="w-full rounded-2xl border border-guhit-strong bg-white px-3.5 py-3 text-[15px] font-semibold text-uling outline-none transition"
                   />
-                  <Calendar className="w-4 h-4 text-slate-400 absolute right-3.5 top-3.5 pointer-events-none" />
+                  <Calendar className="w-4 h-4 text-gabi/70 absolute right-3.5 top-3.5 pointer-events-none" />
                 </div>
               </div>
 
               {/* Section 3: Affected Area Input & Calculation */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-800">
+                <label className="block text-sm font-bold text-uling">
                   Tantiya na Naapektuhang Luwang (Ektarya / Hectares)
                 </label>
                 <input
@@ -373,14 +361,14 @@ export const FarmerDisasterReportPage: React.FC = () => {
                   max={totalHa}
                   value={affectedHectares}
                   onChange={(e) => setAffectedHectares(e.target.value)}
-                  placeholder="Hal. 1.5"
-                  className="w-full rounded-2xl border border-slate-300 bg-white px-3.5 py-3 text-sm font-extrabold text-[#9f1239] outline-none transition"
+                  placeholder="Halimbawa: 1.5"
+                  className="w-full rounded-2xl border border-guhit-strong bg-white px-3.5 py-3 text-sm font-extrabold text-pula-dark outline-none transition"
                 />
 
                 {/* Helper Footnote */}
-                <div className="flex justify-between items-center text-[11px] text-slate-500 pt-0.5 font-medium">
+                <div className="flex justify-between items-center text-[13px] text-gabi pt-0.5 font-medium">
                   <span>Kabuuang Sukat: {totalHa || "—"} ha</span>
-                  <span className="font-bold text-[#9f1239]">
+                  <span className="font-bold text-pula-dark">
                     ~{damagePct}% Pinsala
                   </span>
                 </div>
@@ -388,7 +376,7 @@ export const FarmerDisasterReportPage: React.FC = () => {
 
               {/* Estimated loss — editable, clearly labeled as an estimate */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-800">
+                <label className="block text-sm font-bold text-uling">
                   Tinatayang Halaga ng Pinsala (₱) — Estimate lang
                 </label>
                 <input
@@ -401,10 +389,10 @@ export const FarmerDisasterReportPage: React.FC = () => {
                     setLossEdited(true);
                     setEstimatedLoss(e.target.value);
                   }}
-                  placeholder="Hal. 54000"
-                  className="w-full rounded-2xl border border-slate-300 bg-white px-3.5 py-3 text-sm font-extrabold text-[#9f1239] outline-none transition"
+                  placeholder="Halimbawa: 54000"
+                  className="w-full rounded-2xl border border-guhit-strong bg-white px-3.5 py-3 text-sm font-extrabold text-pula-dark outline-none transition"
                 />
-                <p className="text-[11px] font-medium text-slate-500">
+                <p className="text-[13px] font-medium text-gabi">
                   Mungkahi base sa ~₱{SUGGESTED_LOSS_PER_HA.toLocaleString()}/ha
                   ({haNum || 0} ha = ₱{suggestedLoss.toLocaleString()}). Maaari
                   mong baguhin ito ayon sa aktwal na pagkakalkula.
@@ -413,7 +401,7 @@ export const FarmerDisasterReportPage: React.FC = () => {
 
               {/* Section 4: Description Textarea */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-800">
+                <label className="block text-sm font-bold text-uling">
                   Paliwanag sa Uri ng Sira (Description)
                 </label>
                 <textarea
@@ -421,19 +409,19 @@ export const FarmerDisasterReportPage: React.FC = () => {
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Ilarawan kung ano ang nangyari sa pananim..."
-                  className="w-full rounded-2xl border border-slate-300 bg-white p-3.5 text-xs font-medium text-slate-800 outline-none transition leading-relaxed resize-none"
+                  className="w-full rounded-2xl border border-guhit-strong bg-white p-3.5 text-sm font-medium text-uling outline-none transition leading-relaxed resize-none"
                 />
               </div>
 
               {/* Section 5: Larawan bilang Patunay (optional) */}
-              <div className="space-y-2 bg-rose-50/60 border border-rose-200/60 rounded-2xl p-3.5">
+              <div className="space-y-2 bg-pula-soft/60 border border-pula/40 rounded-2xl p-3.5">
                 <InspectionPhotoUpload
                   onFilesChange={setEvidencePhotos}
                   disabled={submitting}
                   maxPhotos={3}
                 />
-                <p className="text-[10px] font-medium text-slate-500 leading-snug">
-                  Opsyonal. Mag-attach ng hanggang 3 larawan ng nasirang pananim bilang patunay para sa DA at PCIC.
+                <p className="text-[13px] font-medium text-gabi leading-snug">
+                  Hindi kailangan. Maglakip ng hanggang 3 litrato ng nasirang pananim bilang patunay para sa DA at PCIC.
                 </p>
               </div>
 
@@ -442,17 +430,17 @@ export const FarmerDisasterReportPage: React.FC = () => {
                 type="button"
                 onClick={handleSubmit}
                 disabled={submitting}
-                className="w-full h-14 rounded-2xl bg-[#9f1239] hover:bg-[#881337] active:scale-[0.98] text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg hover:shadow-xl transition-all cursor-pointer disabled:opacity-50"
+                className="w-full h-14 rounded-2xl bg-pula-dark hover:bg-pula-dark active:scale-[0.98] text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg hover:shadow-xl transition-all cursor-pointer disabled:opacity-50"
               >
                 {submitting ? (
                   <>
                     <RefreshCw className="w-5 h-5 animate-spin" />
-                    <span>Isinusumite ang Ulat...</span>
+                    <span>Ipinapadala…</span>
                   </>
                 ) : (
                   <>
                     <AlertTriangle className="w-5 h-5 stroke-[2.4]" />
-                    <span>I-submit ang Disaster Damage Report</span>
+                    <span>Ipadala ang ulat ng pinsala</span>
                   </>
                 )}
               </button>
@@ -462,38 +450,38 @@ export const FarmerDisasterReportPage: React.FC = () => {
             /* TAB 2: STATUS NG CLAIM / ULAT                             */
             /* ========================================================= */
             <div className="space-y-3">
-              <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80 space-y-3">
-                <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+              <div className="bg-white rounded-3xl p-5 shadow-sm border border-guhit/80 space-y-3">
+                <div className="flex justify-between items-center border-b border-guhit pb-3">
                   <div className="flex items-center gap-2">
-                    <FileText className="w-5 h-5 text-[#9f1239]" />
-                    <h3 className="font-extrabold text-sm sm:text-base text-slate-900">
-                      Mga Naipasang Claim at Ulat
+                    <FileText className="w-5 h-5 text-pula-dark" />
+                    <h3 className="font-display font-extrabold text-base text-uling">
+                      Mga naipadalang ulat
                     </h3>
                   </div>
-                  <span className="text-[11px] font-bold text-slate-500">
+                  <span className="text-[13px] font-bold text-gabi">
                     {claimList.length} Tala
                   </span>
                 </div>
 
                 {claimsLoading ? (
-                  <div className="py-8 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
-                    <RefreshCw className="w-4 h-4 animate-spin text-[#9f1239]" />
+                  <div className="py-8 text-center text-sm text-gabi/70 flex items-center justify-center gap-2">
+                    <RefreshCw className="w-4 h-4 animate-spin text-pula-dark" />
                     <span>
-                      Kinukuha ang pinakabagong status mula sa DA server...
+                      Kinukuha ang mga ulat…
                     </span>
                   </div>
                 ) : claimList.length === 0 ? (
                   <div className="py-8 text-center space-y-2">
-                    <Clock className="w-8 h-8 text-slate-300 mx-auto" />
-                    <p className="text-xs font-semibold text-slate-600">
+                    <Clock className="w-8 h-8 text-gabi/70 mx-auto" />
+                    <p className="text-sm font-semibold text-gabi">
                       Wala pang naipapasang ulat ng pinsala sa sakahang ito.
                     </p>
                     <button
                       type="button"
                       onClick={() => setActiveTab("report")}
-                      className="text-xs font-bold text-[#9f1239] hover:underline"
+                      className="text-sm font-bold text-pula-dark hover:underline"
                     >
-                      Mag-sumite ng bagong ulat ngayon →
+                      Magpadala ng bagong ulat →
                     </button>
                   </div>
                 ) : (
@@ -505,7 +493,7 @@ export const FarmerDisasterReportPage: React.FC = () => {
                       return (
                         <div
                           key={c.id}
-                          className="rounded-2xl border border-slate-200 bg-slate-50/70 overflow-hidden hover:border-slate-300 transition"
+                          className="rounded-2xl border border-guhit bg-ulap/70 overflow-hidden hover:border-guhit-strong transition"
                         >
                           {/* Header row — tap to expand */}
                           <button
@@ -516,10 +504,11 @@ export const FarmerDisasterReportPage: React.FC = () => {
                             className="w-full p-4 flex justify-between items-start gap-2 text-left cursor-pointer"
                           >
                             <div className="min-w-0">
-                              <span className="font-extrabold text-xs sm:text-sm text-slate-900">
-                                Kalamidad: {c.disasterType}
+                              <span className="font-extrabold text-[15px] text-uling">
+                                Sanhi:{" "}
+                                {EVENT_TYPES.find((e) => e.id === c.disasterType)?.label ?? c.disasterType}
                               </span>
-                              <p className="text-[10px] text-slate-400">
+                              <p className="text-[13px] text-gabi/70">
                                 Naitala noong:{" "}
                                 {new Date(c.createdAt).toLocaleDateString(
                                   "fil-PH",
@@ -532,27 +521,27 @@ export const FarmerDisasterReportPage: React.FC = () => {
                               </p>
                             </div>
                             <span
-                              className={`rounded-full px-2.5 py-0.5 text-[10px] font-black border shrink-0 ${display.badge}`}
+                              className={`rounded-full px-2.5 py-0.5 text-[13px] font-black border shrink-0 ${display.badge}`}
                             >
                               {display.label}
                             </span>
                           </button>
 
                           <div className="px-4 pb-4 space-y-2.5">
-                            <div className="grid grid-cols-2 gap-2 text-xs pt-1 border-t border-slate-200/60">
+                            <div className="grid grid-cols-2 gap-2 text-sm pt-1 border-t border-guhit/60">
                               <div>
-                                <span className="text-[10px] text-slate-500">
+                                <span className="text-[13px] text-gabi">
                                   Antas ng Sira:
                                 </span>
-                                <p className="font-bold text-rose-700">
+                                <p className="font-bold text-pula-dark">
                                   {c.damagePercentage}% Pinsala
                                 </p>
                               </div>
                               <div>
-                                <span className="text-[10px] text-slate-500">
+                                <span className="text-[13px] text-gabi">
                                   Tinatayang Lugi:
                                 </span>
-                                <p className="font-bold text-slate-800">
+                                <p className="font-bold text-uling">
                                   ₱
                                   {Number(
                                     c.estimatedLoss || 0,
@@ -572,16 +561,16 @@ export const FarmerDisasterReportPage: React.FC = () => {
                                         <React.Fragment key={step.key}>
                                           <div className="flex flex-col items-center gap-1 flex-1">
                                             <div
-                                              className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black ${
+                                              className={`w-6 h-6 rounded-full flex items-center justify-center text-[13px] font-black ${
                                                 reached
-                                                  ? "bg-emerald-600 text-white"
-                                                  : "bg-slate-200 text-slate-400"
+                                                  ? "bg-palay text-white"
+                                                  : "bg-guhit text-gabi/70"
                                               }`}
                                             >
                                               {idx + 1}
                                             </div>
                                             <span
-                                              className={`text-[9px] font-bold text-center ${reached ? "text-emerald-700" : "text-slate-400"}`}
+                                              className={`text-[13px] font-bold text-center ${reached ? "text-palay" : "text-gabi/70"}`}
                                             >
                                               {step.label}
                                             </span>
@@ -589,7 +578,7 @@ export const FarmerDisasterReportPage: React.FC = () => {
                                           {idx <
                                             CASE_STATUS_TIMELINE.length - 1 && (
                                             <div
-                                              className={`h-0.5 flex-1 -mt-4 ${display.step > idx ? "bg-emerald-600" : "bg-slate-200"}`}
+                                              className={`h-0.5 flex-1 -mt-4 ${display.step > idx ? "bg-palay" : "bg-guhit"}`}
                                             />
                                           )}
                                         </React.Fragment>
@@ -599,9 +588,9 @@ export const FarmerDisasterReportPage: React.FC = () => {
                                 )}
 
                                 {c.farm && (
-                                  <p className="text-[11px] text-slate-600">
+                                  <p className="text-[13px] text-gabi">
                                     Sakahan:{" "}
-                                    <strong className="text-slate-900">
+                                    <strong className="text-uling">
                                       {c.farm.name}
                                     </strong>{" "}
                                     ({c.farm.barangay}, {c.farm.municipality})
@@ -609,9 +598,9 @@ export const FarmerDisasterReportPage: React.FC = () => {
                                 )}
 
                                 {c.verifiedBy && (
-                                  <p className="text-[11px] text-slate-600">
+                                  <p className="text-[13px] text-gabi">
                                     Ni-verify ni:{" "}
-                                    <strong className="text-slate-900">
+                                    <strong className="text-uling">
                                       {c.verifiedBy.firstName}{" "}
                                       {c.verifiedBy.lastName}
                                     </strong>
@@ -620,10 +609,10 @@ export const FarmerDisasterReportPage: React.FC = () => {
 
                                 {c.notes && (
                                   <div>
-                                    <p className="text-[10px] font-black uppercase tracking-wide text-slate-500 mb-1">
+                                    <p className="text-[13px] font-black uppercase tracking-wide text-gabi mb-1">
                                       Paliwanag
                                     </p>
-                                    <p className="text-[11px] text-slate-600 bg-white p-2.5 rounded-xl border border-slate-200/80 leading-snug whitespace-pre-line">
+                                    <p className="text-[13px] text-gabi bg-white p-2.5 rounded-xl border border-guhit/80 leading-snug whitespace-pre-line">
                                       {c.notes}
                                     </p>
                                   </div>
@@ -631,13 +620,13 @@ export const FarmerDisasterReportPage: React.FC = () => {
 
                                 {c.photoUrls && c.photoUrls.length > 0 && (
                                   <div>
-                                    <p className="text-[10px] font-black uppercase tracking-wide text-slate-500 mb-1 flex items-center gap-1.5">
-                                      <Camera className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                                    <p className="text-[13px] font-black uppercase tracking-wide text-gabi mb-1 flex items-center gap-1.5">
+                                      <Camera className="w-3.5 h-3.5 text-gabi" aria-hidden="true" />
                                       <span>Mga Larawan ng Patunay / Inspeksyon</span>
                                     </p>
                                     <div className="flex flex-wrap gap-2 pt-1">
                                       {c.photoUrls.map((url, idx) => (
-                                        <a key={idx} href={url} target="_blank" rel="noopener noreferrer" className="w-16 h-16 rounded-xl overflow-hidden border border-slate-300 block hover:opacity-85 transition shadow-xs">
+                                        <a key={idx} href={url} target="_blank" rel="noopener noreferrer" className="w-16 h-16 rounded-xl overflow-hidden border border-guhit-strong block hover:opacity-85 transition shadow-xs">
                                           <img src={url} alt={`Patunay ${idx + 1}`} className="w-full h-full object-cover" />
                                         </a>
                                       ))}

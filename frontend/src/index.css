@@ -1,5 +1,31 @@
 @import "tailwindcss";
 
+/* Version B (Tarsi-style) colours and fonts. */
+@theme {
+  --font-display: "Nunito", ui-rounded, "Segoe UI", system-ui, sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --color-ulap: #F4F6F1;
+  --color-uling: #102117;
+  --color-gabi: #3E5245;
+  --color-guhit: #E1E7DC;
+  --color-guhit-strong: #D4E0CD;
+  --color-palay: #237A41;
+  --color-palay-dark: #1B5E33;
+  --color-palay-soft: #E8F3E4;
+  --color-bukid: #E3F0DC;
+  --color-mais: #F2C12E;
+  --color-mais-soft: #FFF1CC;
+  --color-mais-dark: #7A4A00;
+  --color-kahel: #E8731A;
+  --color-pula: #C23A3A;
+  --color-pula-soft: #FDE8E6;
+  --color-pula-dark: #8F1D16;
+  --color-langit: #1E6FC0;
+  --color-langit-soft: #E5EEF9;
+  --color-langit-dark: #173F73;
+}
+
+
 /* Maisy mascot: soft idle bob, plus a little pop when her mood changes. */
 @keyframes maisy-bob {
   0%, 100% { transform: translateY(0) rotate(0deg); }
@@ -61,4 +87,40 @@
   /* Still rain, no flashing: freeze drops mid-fall. */
   .maisy-raindrop { animation-play-state: paused !important; }
   .maisy-lightning { display: none; }
+}
+
+/* Version B leaf check: a light sweeping over the photo while Maisy thinks. */
+@keyframes scan-sweep {
+  0%, 100% { top: 6%; }
+  50% { top: 90%; }
+}
+.scan-sweep {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 6%;
+  height: 4px;
+  border-radius: 2px;
+  background: #F2C12E;
+  box-shadow: 0 0 16px 6px rgba(242, 193, 46, 0.45);
+  animation: scan-sweep 2.2s ease-in-out infinite;
+}
+@keyframes maisy-tilt {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+.maisy-tilt {
+  transform-origin: 50% 92%;
+  animation: maisy-tilt 3s ease-in-out infinite;
+}
+@keyframes think-dot {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 1; }
+}
+.think-dot {
+  animation: think-dot 1.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scan-sweep { display: none; }
+  .maisy-tilt, .think-dot { animation: none; }
 }

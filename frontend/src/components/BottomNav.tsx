@@ -1,19 +1,20 @@
 /**
- * BottomNav — Shared farmer bottom navigation.
+ * BottomNav — shared farmer navigation, Version B.
  *
- * Mobile-first thumb-reach bar with large ≥48px tap targets, bold active
- * state, and an optional pending badge on History. Labels are in Filipino.
+ * A floating white bar (Tahanan, Sakahan, Talaan, Maisy) with a big yellow
+ * camera button beside it for the leaf scanner. Every target is at least 52px
+ * tall and the labels are in Filipino.
  *
- * @param active   current route key ("home" | "scanner" | "chat" | "history")
- * @param badgeCount pending offline queue count shown on the History tab
+ * @param active     current route key
+ * @param badgeCount records not yet sent, shown on Talaan
  */
 import { useNavigate } from "react-router-dom";
-import { Home, Scan, MessageSquare, Clock } from "lucide-react";
+import { Camera, ClipboardList, Home, MessageCircle, Tractor } from "lucide-react";
 
-type NavKey = "home" | "scanner" | "chat" | "history";
+type NavKey = "home" | "farms" | "history" | "chat" | "scanner";
 
 interface BottomNavItem {
-  key: NavKey;
+  key: Exclude<NavKey, "scanner">;
   label: string;
   path: string;
   icon: React.FC<React.SVGProps<SVGSVGElement>>;
@@ -21,9 +22,9 @@ interface BottomNavItem {
 
 const ITEMS: BottomNavItem[] = [
   { key: "home", label: "Tahanan", path: "/farmer", icon: Home },
-  { key: "scanner", label: "Scanner", path: "/farmer/scanner", icon: Scan },
-  { key: "chat", label: "AI Chat", path: "/farmer/chat", icon: MessageSquare },
-  { key: "history", label: "History", path: "/farmer/history", icon: Clock },
+  { key: "farms", label: "Sakahan", path: "/farmer/farms", icon: Tractor },
+  { key: "history", label: "Talaan", path: "/farmer/history", icon: ClipboardList },
+  { key: "chat", label: "Maisy", path: "/farmer/chat", icon: MessageCircle },
 ];
 
 interface BottomNavProps {
@@ -37,45 +38,53 @@ export function BottomNav({ active = "home", badgeCount = 0, className }: Bottom
   const hasBadge = badgeCount > 0;
 
   return (
-    <nav
-      className={`fixed md:sticky bottom-0 left-0 right-0 max-w-full md:max-w-md lg:max-w-lg mx-auto bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 py-2 flex items-center justify-around gap-1 z-30 shadow-lg ${className ?? ""}`}
+    <div
+      className={`pointer-events-none fixed inset-x-0 bottom-0 z-30 flex items-end justify-center gap-2.5 px-3 pb-[max(12px,env(safe-area-inset-bottom))] ${className ?? ""}`}
     >
-      {ITEMS.map((item) => {
-        const isActive = active === item.key;
-        const showBadge = item.key === "history" && hasBadge;
-        return (
-          <button
-            key={item.key}
-            type="button"
-            onClick={() => navigate(item.path)}
-            className={`relative flex flex-col items-center justify-center gap-1 px-2 py-1.5 min-h-[52px] rounded-2xl transition-all duration-200 active:scale-95 cursor-pointer ${
-              isActive
-                ? "bg-emerald-50 text-emerald-800 font-black text-[11px] shadow-sm border border-emerald-100"
-                : "text-slate-400 hover:text-emerald-700 hover:bg-emerald-50/50 font-medium text-[11px]"
-            }`}
-          >
-            <div className="relative flex items-center justify-center">
-              <item.icon
-                className={`w-5 h-5 transition ${
-                  isActive ? "text-emerald-800 stroke-[2.4]" : "text-slate-400 stroke-2"
-                }`}
-              />
-              {showBadge && (
-                <span
-                  className={`absolute -top-1 -right-1 bg-amber-500 text-amber-950 font-black text-[9px] ${
-                    badgeCount > 9 ? "w-5 h-5" : "w-4 h-4"
-                  } rounded-full flex items-center justify-center z-10`}
-                >
-                  {badgeCount > 9 ? "9+" : badgeCount}
-                </span>
-              )}
-            </div>
-            <span className={`leading-none ${isActive ? "font-black" : "font-medium"}`}>
+      <nav
+        aria-label="Pangunahing menu"
+        className="pointer-events-auto flex max-w-md flex-1 items-center justify-around rounded-full border border-guhit bg-white px-1.5 py-1.5 shadow-[0_10px_30px_rgba(16,33,23,0.18)]"
+      >
+        {ITEMS.map((item) => {
+          const isActive = active === item.key;
+          const showBadge = item.key === "history" && hasBadge;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => navigate(item.path)}
+              aria-current={isActive ? "page" : undefined}
+              className={`relative flex min-h-[52px] min-w-[60px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full px-2 font-display text-[12px] leading-none transition active:scale-95 ${
+                isActive ? "bg-palay-soft font-black text-palay-dark" : "font-extrabold text-gabi hover:text-palay"
+              }`}
+            >
+              <span className="relative flex items-center justify-center">
+                <item.icon aria-hidden="true" className={`h-[22px] w-[22px] ${isActive ? "stroke-[2.4]" : "stroke-2"}`} />
+                {showBadge && (
+                  <span
+                    aria-label={`${badgeCount} hindi pa naipapadala`}
+                    className="absolute -right-2.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-kahel px-1 font-display text-[10px] font-black text-white"
+                  >
+                    {badgeCount > 9 ? "9+" : badgeCount}
+                  </span>
+                )}
+              </span>
               {item.label}
-            </span>
-          </button>
-        );
-      })}
-    </nav>
+            </button>
+          );
+        })}
+      </nav>
+      <button
+        type="button"
+        onClick={() => navigate("/farmer/scanner")}
+        aria-label="Suriin ang pananim gamit ang kamera"
+        aria-current={active === "scanner" ? "page" : undefined}
+        className={`pointer-events-auto flex h-[68px] w-[68px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-mais text-uling shadow-[0_10px_24px_rgba(242,193,46,0.45)] ring-4 transition active:scale-95 ${
+          active === "scanner" ? "ring-palay" : "ring-white"
+        }`}
+      >
+        <Camera aria-hidden="true" className="h-8 w-8" strokeWidth={2.2} />
+      </button>
+    </div>
   );
 }

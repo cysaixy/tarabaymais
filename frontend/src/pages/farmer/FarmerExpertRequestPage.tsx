@@ -1,8 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  ChevronLeft,
   RefreshCw,
   UserCheck,
   Send,
@@ -23,9 +21,9 @@ import { parseLegacyCaseDescription } from "../../lib/parseLegacyCaseDescription
 import { useSyncQueue } from "../../hooks/useSyncQueue";
 import { QUEUE_UPDATED_EVENT } from "../../lib/offlineQueue";
 import { CaseConversation } from "../../components/CaseConversation";
+import { FarmerPageHeader } from "../../components/farmer/FarmerPageHeader";
 
 export const FarmerExpertRequestPage: React.FC = () => {
-  const navigate = useNavigate();
 
   const farmCtx = useFarmContext();
   const { selectedCycle } = useFarmSelection();
@@ -105,8 +103,8 @@ export const FarmerExpertRequestPage: React.FC = () => {
         severity: "HIGH",
       });
 
-      toast.success("Naipadala sa Ag Technician!", {
-        description: `Nakatanggap ng abiso ang Municipal Agriculture Office sa ${farmCtx.municipality || "inyong munisipalidad"} para sa inyong katanungan.`,
+      toast.success("Naipadala na sa technician!", {
+        description: `Matatanggap ito ng tanggapan ng agrikultura sa ${farmCtx.municipality || "iyong bayan"}.`,
       });
 
       setActiveTab("status");
@@ -123,7 +121,7 @@ export const FarmerExpertRequestPage: React.FC = () => {
         const description =
           err instanceof ApiError
             ? err.message
-            : "May problema sa server. Pakisuri ang detalye at subukang muli.";
+            : "Nagkaroon ng problema. Tingnan ang isinulat mo at subukan muli.";
         toast.error("Hindi Naipadala ang Kahilingan", { description });
         setSubmitting(false);
         return;
@@ -142,17 +140,17 @@ export const FarmerExpertRequestPage: React.FC = () => {
         });
       } catch (queueError) {
         console.error("Could not save expert request to offline queue:", queueError);
-        toast.error("Hindi na-save ang Kahilingan", {
+        toast.error("Hindi naitabi ang kahilingan", {
           description:
             "Hindi naipadala at hindi rin naitabi sa telepono ang kahilingan. Pakisubukan muli.",
         });
         return;
       }
 
-      toast.info("Naitago sa Offline Storage (Queue)", {
+      toast.info("Naitabi muna sa telepono", {
         description: isNetworkError
-          ? `Dahil walang koneksyon, itinabi ito sa telepono. Isi-sync kapag bumalik ang signal. (${queueCount + 1} sa queue)`
-          : "Pansamantalang may problema ang server. Nasa telepono ang kahilingan at maaari itong i-sync kapag maayos na ang server.",
+          ? `Walang signal ngayon. Ipapadala ito kapag may signal na. (${queueCount + 1} ang nakatabi)`
+          : "Hindi pa maipadala ngayon. Nasa telepono ang kahilingan at ipapadala ito mamaya.",
       });
 
       setActiveTab("status");
@@ -162,45 +160,32 @@ export const FarmerExpertRequestPage: React.FC = () => {
   };
 
   return (
-    <div className="w-full min-h-screen bg-slate-100 md:bg-slate-950 flex flex-col items-center justify-start p-0 md:p-6 lg:p-8 font-sans selection:bg-orange-500/30">
+    <div className="min-h-screen w-full bg-ulap pb-10 font-body text-uling">
       {/* Responsive Container: Mobile Viewport (412x917 edge-to-edge) vs Tablet/Desktop Card (md/lg) */}
-      <div className="w-full md:max-w-md lg:max-w-lg bg-slate-50 text-slate-900 shadow-2xl flex flex-col justify-between overflow-x-hidden md:rounded-[36px] md:border-2 md:border-emerald-800/40 min-h-screen relative pb-6">
+      <div className="mx-auto flex min-h-screen w-full max-w-2xl flex-col">
         {/* ========================================================= */}
         {/* 1. TOP HEADER (Deep Emerald #03543f)                      */}
         {/* ========================================================= */}
-        <header className="w-full bg-[#03543f] text-white px-4 sm:px-6 pt-4 pb-3 flex justify-between items-center shadow-md shrink-0">
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => navigate("/farmer")}
-              className="w-10 h-10 rounded-xl bg-emerald-800/80 hover:bg-emerald-700 border border-emerald-500/30 flex items-center justify-center text-white active:scale-95 transition cursor-pointer"
-              title="Bumalik sa Dashboard"
-            >
-              <ChevronLeft className="w-6 h-6 stroke-[2.5]" />
-            </button>
-            <div>
-              <h1 className="text-base sm:text-lg font-bold text-white tracking-tight leading-tight">
-                Humingi ng Tulong sa Eksperto
-              </h1>
-              <p className="text-[11px] sm:text-xs text-emerald-200/90 font-medium">
-                {farmCtx.municipality || "Cagayan"}, Cagayan • Corn Field
-              </p>
-            </div>
-          </div>
-        </header>
+        <FarmerPageHeader
+          eyebrow="Humingi ng tulong"
+          title="Itanong sa technician"
+          subtitle={`${farmCtx.municipality ? `${farmCtx.municipality}, ` : ""}Cagayan`}
+          maisy="happy"
+          backLabel="Bumalik sa Tahanan"
+        />
 
         {/* ========================================================= */}
         {/* 2. TOP SEGMENTED SWITCHER (DALAWANG TAB)                  */}
         {/* ========================================================= */}
         <div className="px-4 sm:px-5 pt-3 shrink-0">
-          <div className="w-full bg-slate-200/80 p-1 rounded-2xl flex items-center">
+          <div className="w-full bg-guhit/80 p-1 rounded-2xl flex items-center">
             <button
               type="button"
               onClick={() => setActiveTab("request")}
-              className={`flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer text-center ${
+              className={`flex-1 py-2.5 rounded-xl text-[15px] font-extrabold transition-all cursor-pointer text-center ${
                 activeTab === "request"
-                  ? "bg-[#c2410c] text-white shadow-md"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-palay text-white shadow-md"
+                  : "text-gabi hover:text-uling"
               }`}
             >
               Humingi ng Tulong
@@ -208,13 +193,13 @@ export const FarmerExpertRequestPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab("status")}
-              className={`flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer text-center ${
+              className={`flex-1 py-2.5 rounded-xl text-[15px] font-extrabold transition-all cursor-pointer text-center ${
                 activeTab === "status"
-                  ? "bg-[#c2410c] text-white shadow-md"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-palay text-white shadow-md"
+                  : "text-gabi hover:text-uling"
               }`}
             >
-              Status ng Kaso (Cases)
+              Katayuan ng Kaso
             </button>
           </div>
         </div>
@@ -224,23 +209,22 @@ export const FarmerExpertRequestPage: React.FC = () => {
         {/* ========================================================= */}
         <main className="flex-1 p-4 sm:p-5 space-y-4 overflow-y-auto">
           {activeTab === "request" ? (
-            <div className="w-full bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80 space-y-5">
+            <div className="w-full bg-white rounded-3xl p-5 shadow-sm border border-guhit/80 space-y-5">
               {/* Context Header - Shows selected farm/cycle from FarmCycleSelector */}
-              <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/50 p-4 flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white shrink-0">
+              <div className="rounded-2xl border border-guhit-strong/80 bg-palay-soft/50 p-4 flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-palay flex items-center justify-center text-white shrink-0">
                   <HelpCircle className="w-5 h-5 stroke-[2.2]" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-extrabold text-sm text-emerald-900 leading-tight">
-                    Humingi ng tulong sa LGU Agri-Technician
+                  <p className="font-extrabold text-sm text-palay-dark leading-tight">
+                    Humingi ng tulong sa technician
                   </p>
-                  <p className="text-xs text-emerald-700/90 mt-0.5 leading-snug">
-                    Ang iyong katanungan ay maipapadala agad sa Municipal
-                    Agriculture Office ng{" "}
+                  <p className="text-sm text-palay/90 mt-0.5 leading-snug">
+                    Ipapadala ang tanong mo sa tanggapan ng agrikultura ng{" "}
                     <strong>
-                      {farmCtx.municipality || "inyong munisipalidad"}
+                      {farmCtx.municipality || "iyong bayan"}
                     </strong>
-                    . Titiyakin na may napiling pananim sa ibaba.
+                    . Pumili ng pananim sa ibaba.
                   </p>
                 </div>
               </div>
@@ -250,50 +234,46 @@ export const FarmerExpertRequestPage: React.FC = () => {
 
               {/* Field 1: Paksa / Pamagat */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-800">
-                  Paksa / Pamagat ng Katanungan
+                <label className="block text-sm font-bold text-uling">
+                  Ano ang problema?
                 </label>
                 <input
                   type="text"
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  placeholder="Hal. Paninilaw ng Mais pagkatapos ng Baha"
-                  className="w-full rounded-2xl border bg-white px-3.5 py-3 text-xs sm:text-sm font-semibold text-slate-800 outline-none focus:border-[#c2410c] transition"
+                  placeholder="Halimbawa: Naninilaw ang dahon"
+                  className="w-full rounded-2xl border-2 border-guhit-strong bg-white px-3.5 py-3 text-[15px] font-semibold text-uling outline-none focus:border-palay transition"
                 />
               </div>
 
               {/* Field 2: Buong Paliwanag */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-800">
-                  Buong Paliwanag sa Problema sa Taniman
+                <label className="block text-sm font-bold text-uling">
+                  Ikuwento ang buong detalye
                 </label>
                 <textarea
                   rows={5}
                   value={problemDescription}
                   onChange={(e) => setProblemDescription(e.target.value)}
-                  placeholder="Isalaysay ang nararanasang problema o itanong ang nais malaman...&#10;&#10;Halimbawa:&#10;• Anong yugto ng pananim? (DAP)&#10;• Anong sintomas ang nakikita?&#10;• Kailan nagsimula ang problema?&#10;• Anong gawin na ang ginawa mo?"
-                  className="w-full rounded-2xl border bg-white p-3.5 text-xs font-medium outline-none focus:border-[#c2410c] transition placeholder:text-slate-400 leading-relaxed resize-none"
+                  placeholder="Ano ang nakikita mo? Kailan ito nagsimula? Ano na ang ginawa mo?"
+                  className="w-full rounded-2xl border-2 border-guhit-strong bg-white p-3.5 text-sm font-medium outline-none focus:border-palay transition placeholder:text-gabi/70 leading-relaxed resize-none"
                 />
               </div>
 
               {/* Helpful Tips */}
-              <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3 space-y-1.5">
-                <p className="text-[10px] font-black text-amber-900 uppercase tracking-wide flex items-center gap-1">
-                  <Sparkles className="w-3.5 h-3.5" /> Mga Tip para sa Mabilis
-                  na Tugon
+              <div className="rounded-xl border border-mais bg-mais-soft/80 p-3 space-y-1.5">
+                <p className="text-[13px] font-black text-mais-dark uppercase tracking-wide flex items-center gap-1">
+                  <Sparkles className="w-3.5 h-3.5" /> Para mas mabilis ang sagot
                 </p>
-                <ul className="text-[11px] text-amber-800 space-y-1 pl-4 list-disc">
+                <ul className="text-[13px] text-mais-dark space-y-1 pl-4 list-disc">
                   <li>
-                    Ilarawan ang kulay, hugis, at lokasyon ng pinsala sa
-                    dahon/tangkay
+                    Ilarawan ang kulay at hugis ng pinsala, at kung nasa dahon o tangkay
                   </li>
                   <li>
-                    Banggitin kung ilang ektarya ang apektado at anong variety
-                    ng mais
+                    Sabihin kung ilang ektarya ang apektado at anong binhi ng mais
                   </li>
                   <li>
-                    Mag-attach ng litrato gamit ang{" "}
-                    <strong>Suriin ang Halaman</strong> sa dashboard
+                    Kunan din ng litrato ang dahon gamit ang dilaw na <strong>kamera</strong> sa Tahanan
                   </li>
                 </ul>
               </div>
@@ -303,26 +283,24 @@ export const FarmerExpertRequestPage: React.FC = () => {
                 type="button"
                 onClick={handleSubmit}
                 disabled={submitting || !cropCycleId}
-                className="w-full h-14 rounded-2xl bg-[#c2410c] hover:bg-[#9a3412] active:scale-[0.98] text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg hover:shadow-xl transition-all cursor-pointer disabled:opacity-50"
+                className="w-full h-14 rounded-2xl bg-palay hover:bg-palay-dark active:scale-[0.98] text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg hover:shadow-xl transition-all cursor-pointer disabled:opacity-50"
               >
                 {submitting ? (
                   <>
                     <RefreshCw className="w-5 h-5 animate-spin" />
-                    <span>Isinusumite sa Technician...</span>
+                    <span>Ipinapadala…</span>
                   </>
                 ) : (
                   <>
                     <Send className="w-5 h-5 stroke-[2.4]" />
-                    <span>Ipadala sa Ag Technician</span>
+                    <span>Ipadala sa technician</span>
                   </>
                 )}
               </button>
 
               {/* Offline Hint */}
-              <p className="text-center text-[10px] text-slate-400">
-                Walang signal? Ang kahilingan ay awtomatikong maitatabi sa{" "}
-                <strong>Offline Queue</strong> at maipapadala pagbalik ng
-                koneksyon.
+              <p className="text-center text-[13px] text-gabi/70">
+                Walang signal? Itatabi ito sa telepono at ipapadala kapag may signal na.
               </p>
             </div>
           ) : (
@@ -330,36 +308,36 @@ export const FarmerExpertRequestPage: React.FC = () => {
             /* TAB 2: STATUS NG KASO (CASES)                             */
             /* ========================================================= */
             <div className="space-y-3">
-              <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80 space-y-3">
-                <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+              <div className="bg-white rounded-3xl p-5 shadow-sm border border-guhit/80 space-y-3">
+                <div className="flex justify-between items-center border-b border-guhit pb-3">
                   <div className="flex items-center gap-2">
-                    <UserCheck className="w-5 h-5 text-[#c2410c]" />
-                    <h3 className="font-extrabold text-sm sm:text-base text-slate-900">
-                      Mga Huminging Tulong sa Eksperto
+                    <UserCheck className="w-5 h-5 text-palay" />
+                    <h3 className="font-display font-extrabold text-base text-uling">
+                      Mga hiniling na tulong sa technician
                     </h3>
                   </div>
-                  <span className="text-[11px] font-bold text-slate-500">
+                  <span className="text-[13px] font-bold text-gabi">
                     {expertCases.length} Tala
                   </span>
                 </div>
 
                 {casesLoading ? (
-                  <div className="py-8 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
-                    <RefreshCw className="w-4 h-4 animate-spin text-[#c2410c]" />
+                  <div className="py-8 text-center text-sm text-gabi/70 flex items-center justify-center gap-2">
+                    <RefreshCw className="w-4 h-4 animate-spin text-palay" />
                     <span>
-                      Kinukuha ang status mula sa LGU Agriculture Office...
+                      Kinukuha ang mga sagot…
                     </span>
                   </div>
                 ) : expertCases.length === 0 ? (
                   <div className="py-8 text-center space-y-2">
-                    <Clock className="w-8 h-8 text-slate-300 mx-auto" />
-                    <p className="text-xs font-semibold text-slate-600">
+                    <Clock className="w-8 h-8 text-gabi/70 mx-auto" />
+                    <p className="text-sm font-semibold text-gabi">
                       Wala pang naipapasang katanungan sa technician.
                     </p>
                     <button
                       type="button"
                       onClick={() => setActiveTab("request")}
-                      className="text-xs font-bold text-[#c2410c] hover:underline"
+                      className="text-sm font-bold text-palay hover:underline"
                     >
                       Magpadala ng bagong katanungan →
                     </button>
@@ -373,7 +351,7 @@ export const FarmerExpertRequestPage: React.FC = () => {
                       return (
                         <div
                           key={ec.id}
-                          className="rounded-2xl border border-slate-200 bg-slate-50/70 overflow-hidden hover:border-slate-300 transition"
+                          className="rounded-2xl border border-guhit bg-ulap/70 overflow-hidden hover:border-guhit-strong transition"
                         >
                           {/* Header row — tap to expand */}
                           <button
@@ -384,26 +362,26 @@ export const FarmerExpertRequestPage: React.FC = () => {
                             className="w-full p-4 flex justify-between items-start gap-2 text-left cursor-pointer"
                           >
                             <div className="min-w-0">
-                              <h4 className="font-extrabold text-xs sm:text-sm text-slate-900 truncate">
+                              <h4 className="font-display font-extrabold text-[15px] text-uling truncate">
                                 {ec.observation?.title ||
                                   "Katanungan sa Taniman"}
                               </h4>
-                              <p className="text-[10px] text-slate-400 mt-0.5">
-                                Kaso ID: #{ec.id.slice(0, 8)}
+                              <p className="text-[13px] text-gabi/70 mt-0.5">
+                                Kaso #{ec.id.slice(0, 8)}
                                 {ec.createdAt
                                   ? ` • ${new Date(ec.createdAt).toLocaleDateString("fil-PH", { month: "short", day: "numeric", year: "numeric" })}`
                                   : ""}
                               </p>
                             </div>
                             <span
-                              className={`rounded-full px-2.5 py-0.5 text-[10px] font-black border shrink-0 ${display.badge}`}
+                              className={`rounded-full px-2.5 py-0.5 text-[13px] font-black border shrink-0 ${display.badge}`}
                             >
                               {display.label}
                             </span>
                           </button>
 
                           {expanded && (
-                            <div className="px-4 pb-4 space-y-3 border-t border-slate-200/70 pt-3">
+                            <div className="px-4 pb-4 space-y-3 border-t border-guhit/70 pt-3">
                               {/* Status timeline (skipped for rejected) */}
                               {!isRejected && (
                                 <div className="flex items-center justify-between">
@@ -413,16 +391,16 @@ export const FarmerExpertRequestPage: React.FC = () => {
                                       <React.Fragment key={step.key}>
                                         <div className="flex flex-col items-center gap-1 flex-1">
                                           <div
-                                            className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black ${
+                                            className={`w-6 h-6 rounded-full flex items-center justify-center text-[13px] font-black ${
                                               reached
-                                                ? "bg-emerald-600 text-white"
-                                                : "bg-slate-200 text-slate-400"
+                                                ? "bg-palay text-white"
+                                                : "bg-guhit text-gabi/70"
                                             }`}
                                           >
                                             {idx + 1}
                                           </div>
                                           <span
-                                            className={`text-[9px] font-bold text-center ${reached ? "text-emerald-700" : "text-slate-400"}`}
+                                            className={`text-[13px] font-bold text-center ${reached ? "text-palay" : "text-gabi/70"}`}
                                           >
                                             {step.label}
                                           </span>
@@ -430,7 +408,7 @@ export const FarmerExpertRequestPage: React.FC = () => {
                                         {idx <
                                           CASE_STATUS_TIMELINE.length - 1 && (
                                           <div
-                                            className={`h-0.5 flex-1 -mt-4 ${display.step > idx ? "bg-emerald-600" : "bg-slate-200"}`}
+                                            className={`h-0.5 flex-1 -mt-4 ${display.step > idx ? "bg-palay" : "bg-guhit"}`}
                                           />
                                         )}
                                       </React.Fragment>
@@ -441,10 +419,10 @@ export const FarmerExpertRequestPage: React.FC = () => {
 
                               {ec.observation?.description && (
                                 <div>
-                                  <p className="text-[10px] font-black uppercase tracking-wide text-slate-500 mb-1">
+                                  <p className="text-[13px] font-black uppercase tracking-wide text-gabi mb-1">
                                     Detalye
                                   </p>
-                                  <p className="text-[11px] text-slate-600 bg-white p-2.5 rounded-xl border border-slate-200/80 leading-snug whitespace-pre-line">
+                                  <p className="text-[13px] text-gabi bg-white p-2.5 rounded-xl border border-guhit/80 leading-snug whitespace-pre-line">
                                     {
                                       parseLegacyCaseDescription(
                                         ec.observation.description,
@@ -455,10 +433,10 @@ export const FarmerExpertRequestPage: React.FC = () => {
                               )}
 
                               {ec.assignedTechnician && (
-                                <p className="flex items-center gap-1.5 text-[11px] text-slate-600">
-                                  <UserCheck className="w-3.5 h-3.5 text-[#c2410c] shrink-0" />
+                                <p className="flex items-center gap-1.5 text-[13px] text-gabi">
+                                  <UserCheck className="w-3.5 h-3.5 text-palay shrink-0" />
                                   Technician:{" "}
-                                  <strong className="text-slate-900">
+                                  <strong className="text-uling">
                                     {ec.assignedTechnician.firstName}{" "}
                                     {ec.assignedTechnician.lastName}
                                   </strong>
@@ -470,32 +448,31 @@ export const FarmerExpertRequestPage: React.FC = () => {
 
                               {/* Technician's Official Recommendation */}
                               {ec.recommendation ? (
-                                <div className="rounded-xl border border-emerald-300 bg-emerald-50/80 p-3 space-y-1">
-                                  <div className="flex items-center gap-1.5 text-xs font-black text-emerald-950">
-                                    <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                                <div className="rounded-xl border border-guhit-strong bg-palay-soft/80 p-3 space-y-1">
+                                  <div className="flex items-center gap-1.5 text-sm font-black text-palay-dark">
+                                    <Sparkles className="w-3.5 h-3.5 text-palay" />
                                     <span>
-                                      Opisyal na Payo ng LGU Agri-Technician:
+                                      Payo ng technician:
                                     </span>
                                   </div>
-                                  <p className="text-xs text-emerald-900 font-medium leading-relaxed whitespace-pre-line">
+                                  <p className="text-sm text-palay-dark font-medium leading-relaxed whitespace-pre-line">
                                     {ec.recommendation}
                                   </p>
                                 </div>
                               ) : (
-                                <div className="flex items-center gap-1.5 text-[11px] text-amber-800 bg-amber-50 p-2 rounded-xl border border-amber-200">
-                                  <MessageSquare className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                                <div className="flex items-center gap-1.5 text-[13px] text-mais-dark bg-mais-soft p-2 rounded-xl border border-mais">
+                                  <MessageSquare className="w-3.5 h-3.5 text-mais-dark shrink-0" />
                                   <span>
                                     Naghihintay ng tugon mula sa nakatalagang
                                     technician sa{" "}
-                                    {farmCtx.municipality ||
-                                      "inyong munisipalidad"}
+                                    {farmCtx.municipality || "iyong bayan"}
                                     .
                                   </span>
                                 </div>
                               )}
 
                               {ec.status === "REJECTED" && ec.rejectionReason ? (
-                                <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900">
+                                <div className="rounded-xl border border-pula/40 bg-pula-soft p-3 text-sm text-pula-dark">
                                   <strong className="block mb-0.5">Hindi tinanggap ang kahilingan:</strong>
                                   {ec.rejectionReason}
                                 </div>

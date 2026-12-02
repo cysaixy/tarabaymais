@@ -23,16 +23,16 @@ const PRESETS: {
 }[] = [
   {
     value: "30d",
-    label: "Huling 30 Araw",
-    description: "Kamakailang mga rekord",
+    label: "Huling 30 araw",
+    description: "Mga bagong tala",
   },
   {
     value: "season",
-    label: "Ngayong Taniman",
-    description: "Mula sa planting date ng napiling pananim",
+    label: "Ngayong taniman",
+    description: "Mula nang itanim ang napiling pananim",
   },
-  { value: "all", label: "Lahat ng Panahon", description: "Buong kasaysayan" },
-  { value: "custom", label: "Custom Range", description: "Piliin ang petsa" },
+  { value: "all", label: "Lahat ng tala", description: "Mula sa simula" },
+  { value: "custom", label: "Pumili ng petsa", description: "Ikaw ang pipili ng simula at dulo" },
 ];
 
 export const DateRangeFilter: React.FC<DateRangeFilterProps> = ({
@@ -94,12 +94,12 @@ export const DateRangeFilter: React.FC<DateRangeFilterProps> = ({
   if (showCustomPicker) {
     return (
       <div className={`relative inline-block date-range-filter ${className}`}>
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-lg min-w-70 animate-fade-in z-10">
+        <div className="bg-white rounded-2xl border border-guhit p-4 shadow-lg min-w-70 animate-fade-in z-10">
           <div className="flex items-center justify-between mb-3">
-            <h4 className="font-bold text-slate-900">Piliin ang Petsa</h4>
+            <h4 className="font-display font-bold text-uling">Piliin ang Petsa</h4>
             <button
               onClick={handleCustomCancel}
-              className="p-1 text-slate-400 hover:text-slate-600"
+              className="p-1 text-gabi/70 hover:text-gabi"
               aria-label="Kanselahin"
             >
               <X className="w-4 h-4" />
@@ -107,26 +107,26 @@ export const DateRangeFilter: React.FC<DateRangeFilterProps> = ({
           </div>
           <div className="space-y-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label className="block text-xs font-bold text-gabi mb-1">
                 Mula
               </label>
               <input
                 type="date"
                 value={tempFrom}
                 onChange={(e) => setTempFrom(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
+                className="w-full rounded-xl border border-guhit px-3 py-2 text-sm focus:border-palay focus:outline-none"
                 max={new Date().toISOString().split("T")[0]}
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label className="block text-xs font-bold text-gabi mb-1">
                 Hanggang
               </label>
               <input
                 type="date"
                 value={tempTo}
                 onChange={(e) => setTempTo(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
+                className="w-full rounded-xl border border-guhit px-3 py-2 text-sm focus:border-palay focus:outline-none"
                 max={new Date().toISOString().split("T")[0]}
               />
             </div>
@@ -134,13 +134,13 @@ export const DateRangeFilter: React.FC<DateRangeFilterProps> = ({
           <div className="flex gap-2 mt-4">
             <button
               onClick={handleCustomCancel}
-              className="flex-1 py-2 rounded-xl border border-slate-200 bg-white font-bold text-sm text-slate-700 hover:bg-slate-50"
+              className="flex-1 py-2 rounded-xl border border-guhit bg-white font-bold text-sm text-gabi hover:bg-ulap"
             >
               Kanselahin
             </button>
             <button
               onClick={handleCustomSubmit}
-              className="flex-1 py-2 rounded-xl bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700"
+              className="flex-1 py-2 rounded-xl bg-palay text-white font-bold text-sm hover:bg-palay"
             >
               Gamitin
             </button>
@@ -155,38 +155,38 @@ export const DateRangeFilter: React.FC<DateRangeFilterProps> = ({
       <button
         type="button"
         onClick={() => setShowDropdown(!showDropdown)}
-        className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
+        className={`flex items-center gap-1.5 min-h-12 px-4 rounded-full font-display text-[15px] font-black transition ${
           value === "all"
-            ? "bg-white text-slate-700 border border-slate-200 hover:bg-slate-100"
-            : "bg-emerald-600 text-white shadow-sm"
+            ? "bg-white text-gabi border border-guhit hover:bg-ulap"
+            : "bg-palay text-white shadow-sm"
         }`}
         aria-haspopup="listbox"
         aria-expanded={showDropdown}
       >
         <Calendar className="w-3.5 h-3.5" />
-        <span className="hidden sm:inline">{currentPreset.label}</span>
+        <span>{currentPreset.label}</span>
         <ChevronDown
           className={`w-3.5 h-3.5 ${showDropdown ? "rotate-180" : ""}`}
         />
       </button>
 
       {showDropdown && (
-        <div className="absolute right-0 top-full mt-1.5 bg-white rounded-2xl border border-slate-200 shadow-lg py-1 min-w-50 animate-fade-in z-10">
+        <div className="absolute left-0 top-full mt-1.5 bg-white rounded-2xl border border-guhit shadow-lg py-1 min-w-50 animate-fade-in z-10">
           {PRESETS.map((preset) => (
             <button
               key={preset.value}
               type="button"
               onClick={() => handlePresetClick(preset.value)}
-              className={`w-full px-4 py-2.5 text-left text-xs font-medium transition ${
+              className={`w-full px-4 py-3 text-left text-base font-medium transition ${
                 value === preset.value
-                  ? "bg-emerald-50 text-emerald-700"
-                  : "text-slate-700 hover:bg-slate-50"
+                  ? "bg-palay-soft text-palay"
+                  : "text-gabi hover:bg-ulap"
               }`}
               role="option"
               aria-selected={value === preset.value}
             >
               <div className="font-bold">{preset.label}</div>
-              <div className="text-[10px] text-slate-500 mt-0.5">
+              <div className="text-sm text-gabi mt-0.5">
                 {preset.description}
               </div>
             </button>
@@ -198,8 +198,8 @@ export const DateRangeFilter: React.FC<DateRangeFilterProps> = ({
         <button
           type="button"
           onClick={() => onCustomChange?.(null)}
-          className="ml-1.5 p-1.5 rounded-full bg-amber-100 text-amber-700 hover:bg-amber-200 transition"
-          aria-label="Alisin ang custom range"
+          className="ml-1.5 p-1.5 rounded-full bg-mais-soft text-mais-dark hover:bg-mais transition"
+          aria-label="Alisin ang piniling petsa"
         >
           <X className="w-3.5 h-3.5" />
         </button>
@@ -219,7 +219,7 @@ export function filterByDateRange<T extends { date: string }>(
   customRange?: { from: Date; to: Date } | null,
   plantingDate?: string,
 ): T[] {
-  if (preset === "all" || !customRange) return records;
+  if (preset === "all" || (preset === "custom" && !customRange)) return records;
 
   const now = new Date();
   let from: Date;
@@ -238,6 +238,7 @@ export function filterByDateRange<T extends { date: string }>(
       }
       break;
     case "custom":
+      if (!customRange) return records;
       from = customRange.from;
       to = customRange.to;
       break;

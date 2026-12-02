@@ -31,22 +31,31 @@ export interface HistoryCardProps {
   loading?: boolean;
 }
 
+/** Status words farmers see (the keys stay as they are in the data). */
+const STATUS_LABEL: Record<string, string> = {
+  Synced: "Naipadala",
+  Pending: "Hindi pa naipapadala",
+  "Under Review": "Sinusuri",
+  Resolved: "Naayos na",
+  Rejected: "Hindi tinanggap",
+};
+
 const CATEGORY_CONFIG: Record<HistoryItemCategory, { icon: React.ReactNode; bg: string; label: string }> = {
-  FERTILIZER: { icon: <Send className="w-5 h-5 stroke-[2.2]" />, bg: "bg-blue-100 text-blue-700", label: "Pataba" },
-  PEST_CONTROL: { icon: <AlertTriangle className="w-5 h-5 stroke-[2.2]" />, bg: "bg-red-100 text-red-700", label: "Peste Control" },
-  IRRIGATION: { icon: <Loader2 className="w-5 h-5 stroke-[2.2]" />, bg: "bg-cyan-100 text-cyan-700", label: "Patubig" },
-  OBSERVATION: { icon: <AlertTriangle className="w-5 h-5 stroke-[2.2]" />, bg: "bg-amber-100 text-amber-700", label: "Obserbasyon" },
-  DISASTER: { icon: <AlertTriangle className="w-5 h-5 stroke-[2.2]" />, bg: "bg-rose-100 text-rose-700", label: "Kalamidad" },
-  EXPERT: { icon: <CheckCircle2 className="w-5 h-5 stroke-[2.2]" />, bg: "bg-emerald-100 text-emerald-700", label: "Eksperto" },
-  OTHER: { icon: <Clock className="w-5 h-5 stroke-[2.2]" />, bg: "bg-slate-100 text-slate-700", label: "Iba pa" },
+  FERTILIZER: { icon: <Send className="w-5 h-5 stroke-[2.2]" />, bg: "bg-langit-soft text-langit-dark", label: "Pataba" },
+  PEST_CONTROL: { icon: <AlertTriangle className="w-5 h-5 stroke-[2.2]" />, bg: "bg-pula-soft text-pula-dark", label: "Pagkontrol ng peste" },
+  IRRIGATION: { icon: <Loader2 className="w-5 h-5 stroke-[2.2]" />, bg: "bg-langit-soft text-langit-dark", label: "Patubig" },
+  OBSERVATION: { icon: <AlertTriangle className="w-5 h-5 stroke-[2.2]" />, bg: "bg-mais-soft text-mais-dark", label: "Obserbasyon" },
+  DISASTER: { icon: <AlertTriangle className="w-5 h-5 stroke-[2.2]" />, bg: "bg-pula-soft text-pula-dark", label: "Kalamidad" },
+  EXPERT: { icon: <CheckCircle2 className="w-5 h-5 stroke-[2.2]" />, bg: "bg-palay-soft text-palay", label: "Tulong ng technician" },
+  OTHER: { icon: <Clock className="w-5 h-5 stroke-[2.2]" />, bg: "bg-ulap text-gabi", label: "Iba pa" },
 };
 
 const STATUS_CONFIG: Record<HistoryCardProps["status"], { bg: string; text: string; border: string }> = {
-  Synced: { bg: "bg-emerald-100", text: "text-emerald-800", border: "border-emerald-300/60" },
-  Pending: { bg: "bg-amber-100", text: "text-amber-900", border: "border-amber-300/60" },
-  "Under Review": { bg: "bg-blue-100", text: "text-blue-800", border: "border-blue-300/60" },
-  Resolved: { bg: "bg-emerald-100", text: "text-emerald-800", border: "border-emerald-300/60" },
-  Rejected: { bg: "bg-rose-100", text: "text-rose-800", border: "border-rose-300/60" },
+  Synced: { bg: "bg-palay-soft", text: "text-palay-dark", border: "border-guhit-strong/60" },
+  Pending: { bg: "bg-mais-soft", text: "text-mais-dark", border: "border-mais/60" },
+  "Under Review": { bg: "bg-langit-soft", text: "text-langit-dark", border: "border-langit/40" },
+  Resolved: { bg: "bg-palay-soft", text: "text-palay-dark", border: "border-guhit-strong/60" },
+  Rejected: { bg: "bg-pula-soft", text: "text-pula-dark", border: "border-pula/40" },
 };
 
 export const HistoryCard: React.FC<HistoryCardProps> = ({
@@ -78,7 +87,7 @@ export const HistoryCard: React.FC<HistoryCardProps> = ({
   return (
     <div
       key={id}
-      className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-start gap-3.5 hover:border-slate-300 transition cursor-pointer"
+      className="bg-white rounded-2xl p-4 border border-guhit/80 shadow-xs flex items-start gap-3.5 hover:border-guhit-strong transition cursor-pointer"
       onClick={onClick}
     >
       <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${catConfig.bg}`}>
@@ -88,10 +97,10 @@ export const HistoryCard: React.FC<HistoryCardProps> = ({
       <div className="flex-1 min-w-0 space-y-1">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <h4 className="text-xs sm:text-sm font-bold text-slate-900 truncate">
+            <h4 className="font-display text-xs sm:text-sm font-bold text-uling truncate">
               {title}
             </h4>
-            <span className="text-[10px] text-slate-400 font-mono shrink-0">
+            <span className="text-[10px] text-gabi/70 font-mono shrink-0">
               {date}
             </span>
           </div>
@@ -99,12 +108,12 @@ export const HistoryCard: React.FC<HistoryCardProps> = ({
             <span
               className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${statusConfig.bg} ${statusConfig.text} ${statusConfig.border}`}
             >
-              {status}
+              {STATUS_LABEL[status] ?? status}
             </span>
             {onExpand && (
               <button
                 onClick={handleClick}
-                className="p-1 text-slate-400 hover:text-slate-600 transition"
+                className="p-1 text-gabi/70 hover:text-gabi transition"
                 aria-label={expanded ? "I-collapse" : "I-expand"}
               >
                 <ChevronDown className={`w-4 h-4 transition-transform ${expanded ? "rotate-180" : ""}`} />
@@ -113,25 +122,25 @@ export const HistoryCard: React.FC<HistoryCardProps> = ({
           </div>
         </div>
 
-        <p className="text-xs text-slate-600 leading-snug line-clamp-2">
+        <p className="text-xs text-gabi leading-snug line-clamp-2">
           {description}
         </p>
 
         {detailHighlight && (
-          <p className="text-xs font-bold text-emerald-800 leading-snug pt-0.5">
+          <p className="text-xs font-bold text-palay-dark leading-snug pt-0.5">
             {detailHighlight}
           </p>
         )}
 
         {expanded && children && (
-          <div className="pt-3 border-t border-slate-100 mt-2 animate-fade-in">
+          <div className="pt-3 border-t border-guhit mt-2 animate-fade-in">
             {children}
           </div>
         )}
 
         {loading && (
-          <div className="flex items-center justify-center gap-2 py-3 text-xs text-slate-500">
-            <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
+          <div className="flex items-center justify-center gap-2 py-3 text-xs text-gabi">
+            <Loader2 className="w-4 h-4 animate-spin text-palay" />
             <span>Kinukuha ang detalye...</span>
           </div>
         )}
@@ -141,13 +150,13 @@ export const HistoryCard: React.FC<HistoryCardProps> = ({
 };
 
 export const HistoryCardSkeleton: React.FC = () => (
-  <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs animate-pulse">
+  <div className="bg-white rounded-2xl p-4 border border-guhit/80 shadow-xs animate-pulse">
     <div className="flex items-start gap-3.5">
-      <div className="w-12 h-12 rounded-xl bg-slate-100 shrink-0" />
+      <div className="w-12 h-12 rounded-xl bg-ulap shrink-0" />
       <div className="flex-1 space-y-2">
-        <div className="h-4 w-3/4 bg-slate-100 rounded" />
-        <div className="h-3 w-1/2 bg-slate-100 rounded" />
-        <div className="h-3 w-full bg-slate-100 rounded" />
+        <div className="h-4 w-3/4 bg-ulap rounded" />
+        <div className="h-3 w-1/2 bg-ulap rounded" />
+        <div className="h-3 w-full bg-ulap rounded" />
       </div>
     </div>
   </div>

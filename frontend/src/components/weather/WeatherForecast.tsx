@@ -23,10 +23,10 @@ import {
 import { WeatherGlyph } from "./WeatherGlyph";
 
 const LEVEL_STYLE: Record<PredictionLevel, { box: string; icon: string; label: string }> = {
-  danger: { box: "border-l-red-600 bg-red-50", icon: "text-red-700", label: "MAG-INGAT" },
-  warning: { box: "border-l-amber-500 bg-amber-50", icon: "text-amber-700", label: "BANTAYAN" },
-  info: { box: "border-l-blue-500 bg-blue-50", icon: "text-blue-700", label: "HULA" },
-  good: { box: "border-l-emerald-600 bg-emerald-50", icon: "text-emerald-700", label: "MAGANDANG BALITA" },
+  danger: { box: "border-l-pula bg-pula-soft", icon: "text-pula-dark", label: "MAG-INGAT" },
+  warning: { box: "border-l-mais bg-mais-soft", icon: "text-mais-dark", label: "BANTAYAN" },
+  info: { box: "border-l-langit bg-langit-soft", icon: "text-langit-dark", label: "HULA" },
+  good: { box: "border-l-palay bg-palay-soft", icon: "text-palay", label: "MAGANDANG BALITA" },
 };
 
 const KIND_ICON: Record<PredictionKind, React.ElementType> = {
@@ -42,7 +42,7 @@ const SectionTitle: React.FC<{ icon?: React.ElementType; children: React.ReactNo
   icon: Icon,
   children,
 }) => (
-  <h3 className="text-[11px] font-black tracking-widest uppercase text-white/85 flex items-center gap-1.5">
+  <h3 className="font-display text-[11px] font-black tracking-widest uppercase text-white/85 flex items-center gap-1.5">
     {Icon && <Icon className="w-3.5 h-3.5" aria-hidden="true" />}
     {children}
   </h3>
@@ -58,8 +58,8 @@ function shortHour(isoLocal: string, index: number): string {
 
 /** Rain-chance colour so a farmer can scan for wet hours/days at a glance. */
 function rainTone(pct: number): string {
-  if (pct >= 70) return "text-blue-100 font-black";
-  if (pct >= 40) return "text-sky-100 font-bold";
+  if (pct >= 70) return "text-white font-black";
+  if (pct >= 40) return "text-white font-bold";
   return "text-white/70 font-semibold";
 }
 
@@ -73,9 +73,9 @@ const PredictionItem: React.FC<{ p: WeatherPrediction; compact?: boolean }> = ({
       <Icon className={`w-6 h-6 shrink-0 mt-0.5 ${style.icon}`} aria-hidden="true" />
       <div className="min-w-0">
         <p className={`text-[10px] font-black tracking-wider ${style.icon}`}>{style.label}</p>
-        <p className="text-[15px] font-extrabold text-slate-900 leading-snug">{p.title}</p>
+        <p className="text-[15px] font-extrabold text-uling leading-snug">{p.title}</p>
         {!compact && (
-          <p className="text-[13px] font-medium text-slate-700 leading-snug mt-0.5">
+          <p className="text-[13px] font-medium text-gabi leading-snug mt-0.5">
             {p.description}
           </p>
         )}
@@ -175,7 +175,7 @@ export const DailyForecast: React.FC<{ weather: WeatherData }> = ({ weather }) =
                 </span>
                 <div className="relative h-1.5 flex-1 rounded-full bg-white/20" aria-hidden="true">
                   <div
-                    className="absolute h-full rounded-full bg-linear-to-r from-sky-200 to-amber-300"
+                    className="absolute h-full rounded-full bg-linear-to-r from-langit-soft to-mais"
                     style={{ left: `${left}%`, width: `${Math.max(width, 6)}%` }}
                   />
                 </div>

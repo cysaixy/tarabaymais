@@ -18,22 +18,22 @@ export interface OtpInputProps {
 const ACCENT_STYLES = {
   emerald: {
     // Filled box border + background
-    filledBorder: "border-emerald-300",
-    filledBg: "bg-emerald-50/60",
+    filledBorder: "border-guhit-strong",
+    filledBg: "bg-palay-soft/60",
     // Active (focused cursor) box
-    activeBorder: "border-emerald-600",
+    activeBorder: "border-palay",
     activeBg: "bg-white",
-    activeRing: "ring-4 ring-emerald-500/20",
+    activeRing: "ring-4 ring-palay/20",
     // Caret blink
-    caretBg: "bg-emerald-400",
+    caretBg: "bg-palay",
   },
   blue: {
-    filledBorder: "border-blue-300",
-    filledBg: "bg-blue-50/60",
-    activeBorder: "border-blue-600",
+    filledBorder: "border-langit/40",
+    filledBg: "bg-langit-soft/60",
+    activeBorder: "border-langit",
     activeBg: "bg-white",
-    activeRing: "ring-4 ring-blue-500/20",
-    caretBg: "bg-blue-400",
+    activeRing: "ring-4 ring-langit/20",
+    caretBg: "bg-langit",
   },
 } as const;
 
@@ -101,7 +101,7 @@ export const OtpInput: FC<OtpInputProps> = ({
           const isFilled = digit !== "";
 
           let boxClass =
-            "h-14 sm:h-16 rounded-xl sm:rounded-2xl border-2 flex items-center justify-center text-2xl sm:text-3xl font-black leading-none text-slate-900 transition-all select-none";
+            "h-14 sm:h-16 rounded-xl sm:rounded-2xl border-2 flex items-center justify-center text-2xl sm:text-3xl font-black leading-none text-uling transition-all select-none";
 
           if (isActive) {
             boxClass += ` ${styles.activeBorder} ${styles.activeBg} ${styles.activeRing}`;
@@ -109,7 +109,7 @@ export const OtpInput: FC<OtpInputProps> = ({
             boxClass += ` ${styles.filledBorder} ${styles.filledBg}`;
           } else {
             // Empty, not active
-            boxClass += " border-slate-200 bg-slate-50/80";
+            boxClass += " border-guhit bg-ulap/80";
           }
 
           return (

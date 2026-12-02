@@ -141,13 +141,13 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         aria-haspopup="true"
         aria-expanded={panelOpen}
         aria-controls={panelId}
-        className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600 active:scale-95 cursor-pointer shadow-2xs"
+        className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-guhit bg-white text-gabi transition hover:bg-ulap hover:text-uling focus-visible:outline focus-visible:outline-2 focus-visible:outline-palay active:scale-95 cursor-pointer shadow-2xs"
       >
         <Bell className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
         {unreadCount > 0 && (
           <span
             aria-hidden="true"
-            className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-rose-600 text-[10px] font-bold text-white shadow-xs"
+            className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-pula text-[10px] font-bold text-white shadow-xs"
           >
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
@@ -172,14 +172,14 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
           className="fixed bottom-0 left-0 right-0 z-50 max-h-[80vh] overflow-y-auto rounded-t-2xl bg-white shadow-2xl md:absolute md:bottom-auto md:left-auto md:right-0 md:top-full md:mt-2 md:max-h-[70vh] md:w-[400px] md:rounded-2xl"
         >
           {/* Header */}
-          <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3">
-            <h2 className="text-lg font-bold text-slate-900">Mga Abiso</h2>
+          <div className="sticky top-0 z-10 flex items-center justify-between border-b border-guhit bg-white px-4 py-3">
+            <h2 className="font-display text-lg font-bold text-uling">Mga Abiso</h2>
             <div className="flex items-center gap-2">
               {unreadCount > 0 && (
                 <button
                   type="button"
                   onClick={markAllRead}
-                  className="min-h-[48px] rounded-xl px-3 text-sm font-semibold text-blue-600 transition hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400 cursor-pointer"
+                  className="min-h-[48px] rounded-xl px-3 text-sm font-semibold text-langit transition hover:bg-langit-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-langit cursor-pointer"
                 >
                   Markahan lahat bilang nabasa
                 </button>
@@ -188,7 +188,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                 type="button"
                 onClick={closePanel}
                 aria-label="Isara ang mga abiso"
-                className="flex h-12 w-12 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400 cursor-pointer"
+                className="flex h-12 w-12 items-center justify-center rounded-xl text-gabi transition hover:bg-ulap focus-visible:outline focus-visible:outline-2 focus-visible:outline-langit cursor-pointer"
               >
                 <X className="h-6 w-6" />
               </button>
@@ -199,15 +199,15 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
           {visibleNotifs.length === 0 ? (
             <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
               <BellOff
-                className="h-12 w-12 text-slate-300"
+                className="h-12 w-12 text-gabi/70"
                 aria-hidden="true"
               />
-              <p className="text-base font-semibold text-slate-500">
+              <p className="text-base font-semibold text-gabi">
                 Wala pang bagong abiso
               </p>
             </div>
           ) : (
-            <ul role="list" className="divide-y divide-slate-100">
+            <ul role="list" className="divide-y divide-guhit">
               {visibleNotifs.map((notif) => {
                 const isUnread = !readIds.has(notif.id);
                 return (
@@ -218,16 +218,16 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                         handleRowClick(notif)
                       }
                       className={[
-                        "flex w-full min-h-[64px] items-start gap-3 px-4 py-3 text-left transition hover:bg-slate-100 active:bg-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400 cursor-pointer",
-                        isUnread ? "bg-blue-50" : "bg-white",
+                        "flex w-full min-h-[64px] items-start gap-3 px-4 py-3 text-left transition hover:bg-ulap active:bg-guhit focus-visible:outline focus-visible:outline-2 focus-visible:outline-langit cursor-pointer",
+                        isUnread ? "bg-langit-soft" : "bg-white",
                       ].join(" ")}
                     >
                       <span
                         className={[
                           "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white",
                           notif.type === "KONSULTASYON"
-                            ? "bg-rose-500"
-                            : "bg-orange-500",
+                            ? "bg-pula"
+                            : "bg-kahel",
                         ].join(" ")}
                         aria-hidden="true"
                       >
@@ -236,25 +236,25 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start gap-2 flex-wrap">
-                          <p className="text-base font-semibold text-slate-900 leading-snug">
+                          <p className="text-base font-semibold text-uling leading-snug">
                             {notif.title}
                           </p>
                           {notif.highPriority && (
-                            <span className="shrink-0 rounded-full bg-red-100 px-2.5 py-0.5 text-sm font-bold text-red-700">
+                            <span className="shrink-0 rounded-full bg-pula-soft px-2.5 py-0.5 text-sm font-bold text-pula-dark">
                               Mataas na Priyoridad
                             </span>
                           )}
                           {isUnread && (
                             <span
-                              className="mt-2 h-2 w-2 shrink-0 rounded-full bg-blue-500"
+                              className="mt-2 h-2 w-2 shrink-0 rounded-full bg-langit"
                               aria-label="Hindi pa nabasa"
                             />
                           )}
                         </div>
-                        <p className="mt-0.5 text-sm text-slate-500 leading-snug">
+                        <p className="mt-0.5 text-sm text-gabi leading-snug">
                           {notif.subline}
                         </p>
-                        <p className="mt-0.5 text-sm text-slate-500">
+                        <p className="mt-0.5 text-sm text-gabi">
                           {tagalogRelativeTime(notif.createdAt)}
                         </p>
                       </div>
@@ -267,14 +267,14 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
 
           {/* Footer */}
           {visibleNotifs.length > 0 && (
-            <div className="sticky bottom-0 border-t border-slate-200 bg-white px-4 py-3">
+            <div className="sticky bottom-0 border-t border-guhit bg-white px-4 py-3">
               <button
                 type="button"
                 onClick={() => {
                   closePanel();
                   onViewAll();
                 }}
-                className="flex h-[52px] w-full items-center justify-center rounded-xl bg-[#1D4ED8] text-base font-bold text-white transition hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400 active:scale-95 cursor-pointer"
+                className="flex h-[52px] w-full items-center justify-center rounded-xl bg-[#1D4ED8] text-base font-bold text-white transition hover:bg-langit-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-langit active:scale-95 cursor-pointer"
               >
                 Tingnan lahat ng kaso
               </button>

@@ -51,30 +51,39 @@ const STATUS_CONFIG: Record<
   { bg: string; text: string; border: string }
 > = {
   Synced: {
-    bg: "bg-emerald-100",
-    text: "text-emerald-800",
-    border: "border-emerald-300/60",
+    bg: "bg-palay-soft",
+    text: "text-palay-dark",
+    border: "border-guhit-strong/60",
   },
   Pending: {
-    bg: "bg-amber-100",
-    text: "text-amber-900",
-    border: "border-amber-300/60",
+    bg: "bg-mais-soft",
+    text: "text-mais-dark",
+    border: "border-mais/60",
   },
   "Under Review": {
-    bg: "bg-blue-100",
-    text: "text-blue-800",
-    border: "border-blue-300/60",
+    bg: "bg-langit-soft",
+    text: "text-langit-dark",
+    border: "border-langit/40",
   },
   Resolved: {
-    bg: "bg-emerald-100",
-    text: "text-emerald-800",
-    border: "border-emerald-300/60",
+    bg: "bg-palay-soft",
+    text: "text-palay-dark",
+    border: "border-guhit-strong/60",
   },
   Rejected: {
-    bg: "bg-rose-100",
-    text: "text-rose-800",
-    border: "border-rose-300/60",
+    bg: "bg-pula-soft",
+    text: "text-pula-dark",
+    border: "border-pula/40",
   },
+};
+
+/** Status words farmers see (the keys stay as they are in the data). */
+const STATUS_LABEL: Record<string, string> = {
+  Synced: "Naipadala",
+  Pending: "Hindi pa naipapadala",
+  "Under Review": "Sinusuri",
+  Resolved: "Naayos na",
+  Rejected: "Hindi tinanggap",
 };
 
 const CATEGORY_ICONS: Record<
@@ -88,10 +97,10 @@ const CATEGORY_ICONS: Record<
 };
 
 const CATEGORY_COLORS: Record<HistoryDetailModalProps["category"], string> = {
-  activity: "bg-blue-100 text-blue-700",
-  observation: "bg-amber-100 text-amber-700",
-  disaster: "bg-rose-100 text-rose-700",
-  expert: "bg-emerald-100 text-emerald-700",
+  activity: "bg-langit-soft text-langit-dark",
+  observation: "bg-mais-soft text-mais-dark",
+  disaster: "bg-pula-soft text-pula-dark",
+  expert: "bg-palay-soft text-palay",
 };
 
 export const HistoryDetailModal: React.FC<HistoryDetailModalProps> = ({
@@ -162,12 +171,12 @@ export const HistoryDetailModal: React.FC<HistoryDetailModalProps> = ({
             <div>
               <h2
                 id="modal-title"
-                className="font-extrabold text-base sm:text-lg text-slate-900 truncate"
+                className="font-display font-extrabold text-base sm:text-lg text-uling truncate"
               >
                 {title}
               </h2>
               {subtitle && (
-                <p className="text-xs text-slate-500 mt-0.5 truncate">
+                <p className="text-xs text-gabi mt-0.5 truncate">
                   {subtitle}
                 </p>
               )}
@@ -177,11 +186,11 @@ export const HistoryDetailModal: React.FC<HistoryDetailModalProps> = ({
             <span
               className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${statusConfig.bg} ${statusConfig.text} ${statusConfig.border}`}
             >
-              {status}
+              {STATUS_LABEL[status] ?? status}
             </span>
             <button
               onClick={onClose}
-              className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 hover:bg-slate-200"
+              className="w-8 h-8 rounded-full bg-ulap flex items-center justify-center text-gabi hover:bg-guhit"
               aria-label="Isara"
             >
               <X className="w-4 h-4" />
@@ -191,7 +200,7 @@ export const HistoryDetailModal: React.FC<HistoryDetailModalProps> = ({
 
         {/* Tabs */}
         {tabs.length > 1 && (
-          <div className="border-b border-slate-100 px-5 sm:px-6">
+          <div className="border-b border-guhit px-5 sm:px-6">
             <nav className="flex overflow-x-auto -mb-px" role="tablist">
               {tabs.map((tab, index) => (
                 <button
@@ -204,8 +213,8 @@ export const HistoryDetailModal: React.FC<HistoryDetailModalProps> = ({
                   disabled={tab.disabled}
                   className={`shrink-0 px-4 py-3 text-xs font-bold border-b-2 transition-all cursor-pointer ${
                     index === activeTabIndex
-                      ? "border-emerald-600 text-emerald-700"
-                      : "border-transparent text-slate-400 hover:text-slate-600"
+                      ? "border-palay text-palay"
+                      : "border-transparent text-gabi/70 hover:text-gabi"
                   } ${tab.disabled ? "opacity-50 cursor-not-allowed" : ""}`}
                 >
                   <span className="flex items-center gap-1.5">
@@ -234,13 +243,13 @@ export const HistoryDetailModal: React.FC<HistoryDetailModalProps> = ({
 
         {/* Actions */}
         {(primaryAction || secondaryAction) && (
-          <div className="border-t border-slate-100 p-4 sm:p-6 space-y-2">
+          <div className="border-t border-guhit p-4 sm:p-6 space-y-2">
             {secondaryAction && (
               <button
                 type="button"
                 onClick={secondaryAction.onClick}
                 disabled={loading}
-                className="w-full sm:w-auto px-4 py-3 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 font-bold text-sm text-slate-700 flex items-center justify-center gap-2 transition disabled:opacity-50"
+                className="w-full sm:w-auto px-4 py-3 rounded-2xl border border-guhit bg-white hover:bg-ulap font-bold text-sm text-gabi flex items-center justify-center gap-2 transition disabled:opacity-50"
               >
                 {secondaryAction.icon}
                 {secondaryAction.label}
@@ -253,10 +262,10 @@ export const HistoryDetailModal: React.FC<HistoryDetailModalProps> = ({
                 disabled={loading}
                 className={`w-full sm:w-auto px-4 py-3 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 transition disabled:opacity-50 ${
                   primaryAction.variant === "danger"
-                    ? "bg-red-600 text-white hover:bg-red-700"
+                    ? "bg-pula text-white hover:bg-pula-dark"
                     : primaryAction.variant === "secondary"
-                      ? "bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200"
-                      : "bg-emerald-600 text-white hover:bg-emerald-700"
+                      ? "bg-ulap text-gabi hover:bg-guhit border border-guhit"
+                      : "bg-palay text-white hover:bg-palay"
                 }`}
               >
                 {loading && <Loader2 className="w-4 h-4 animate-spin" />}

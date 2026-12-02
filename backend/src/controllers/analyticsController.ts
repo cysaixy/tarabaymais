@@ -4,6 +4,7 @@ import { Role, CropStatus, CaseStatus } from "@prisma/client";
 import { asyncHandler } from "../utils/asyncHandler";
 import { sendSuccess } from "../utils/apiResponse";
 import { getOrSet, invalidate, invalidatePrefix } from "../lib/cache";
+import { staffMunicipality } from "../lib/jurisdiction";
 
 // ── Cache keys & TTLs ──────────────────────────────────────────────────────────
 const CACHE_KEYS = {
@@ -96,13 +97,16 @@ export const getSummaryAnalytics = asyncHandler(
 
 /** GET /api/v1/analytics/barangays */
 export const getBarangayDistribution = asyncHandler(
-  async (_req: Request, res: Response) => {
+  async (req: Request, res: Response) => {
+    // Staff with a municipality only see their own area.
+    const muni = (req.user ? staffMunicipality(req.user) : null) ?? "";
     const data = await getOrSet(
-      CACHE_KEYS.BARANGAYS,
+      `${CACHE_KEYS.BARANGAYS}:${muni.toLowerCase() || "*"}`,
       CACHE_TTL.BARANGAYS,
       async () => {
         const barangayData = await prisma.farm.groupBy({
           by: ["barangay"],
+          where: muni ? { municipality: { equals: muni, mode: "insensitive" } } : {},
           _count: { id: true },
           _sum: { areaHectares: true },
           orderBy: { barangay: "asc" },
@@ -117,8 +121,10 @@ export const getBarangayDistribution = asyncHandler(
            JOIN "observations" o ON er."observation_id" = o.id
            JOIN "crop_cycles" cc ON o."crop_cycle_id" = cc.id
            JOIN "farms" f ON cc."farm_id" = f.id
-           WHERE er.status IN ('submitted','under_review','inspected')
+           WHERE er.status IN ('submitted','under_review','inspected','action')
+             AND ($1::text = '' OR LOWER(TRIM(f."municipality")) = LOWER($1::text))
            GROUP BY f."barangay"`,
+          muni,
         );
         const openCasesMap = new Map<string, number>();
         for (const r of openCasesRows) {
@@ -132,7 +138,9 @@ export const getBarangayDistribution = asyncHandler(
           `SELECT f."barangay" AS barangay, COUNT(*)::text AS count
            FROM "disaster_reports" dr
            JOIN "farms" f ON dr."farm_id" = f.id
+           WHERE ($1::text = '' OR LOWER(TRIM(f."municipality")) = LOWER($1::text))
            GROUP BY f."barangay"`,
+          muni,
         );
         const disasterMap = new Map<string, number>();
         for (const r of disasterRows) {
@@ -181,6 +189,6 @@ export const getBarangayDistribution = asyncHandler(
 // ── Invalidation helpers (called by mutators) ──────────────────────────────────
 export async function invalidateAnalyticsCache(): Promise<void> {
   await invalidate(CACHE_KEYS.SUMMARY);
-  await invalidate(CACHE_KEYS.BARANGAYS);
+  await invalidatePrefix(CACHE_KEYS.BARANGAYS);
   await invalidatePrefix("officer:analytics:");
 }

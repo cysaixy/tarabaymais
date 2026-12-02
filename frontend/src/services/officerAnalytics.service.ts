@@ -144,6 +144,8 @@ export interface FarmGeoFeatureProperties {
   growthStage: string | null;
   healthStatus: FarmHealthStatus;
   openCaseCount: number;
+  /** Full name of the farmer who registered the farm. */
+  ownerName?: string | null;
   /** true when the farm has no GPS coordinates stored — use barangay centre as fallback */
   noGps?: boolean;
 }

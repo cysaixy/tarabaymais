@@ -23,12 +23,12 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   action,
 }) => {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-slate-200 bg-slate-50/60 px-6 py-12 text-center">
-      <div className="text-slate-400" aria-hidden="true">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-guhit bg-ulap/60 px-6 py-12 text-center">
+      <div className="text-gabi/70" aria-hidden="true">
         {icon ?? <Inbox className="h-12 w-12" />}
       </div>
-      <h3 className="text-lg font-bold text-slate-700">{title}</h3>
-      <p className="max-w-xs text-sm font-medium text-slate-500">{message}</p>
+      <h3 className="font-display text-lg font-bold text-gabi">{title}</h3>
+      <p className="max-w-xs text-sm font-medium text-gabi">{message}</p>
       {action ? <div className="mt-2">{action}</div> : null}
     </div>
   );

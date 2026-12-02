@@ -9,6 +9,8 @@ import { getOrSet, invalidatePrefix } from "../lib/cache";
 import { hashKey } from "../lib/cache";
 import { GROWTH_STAGE_SQL_CASE } from "../lib/growthStage";
 import { computeScanVerdict } from "../lib/scanVerdict";
+import { staffMunicipality } from "../lib/jurisdiction";
+import { barangayWhere } from "../lib/farmSqlScope";
 
 // ── Cache ────────────────────────────────────────────────────────────────
 const CACHE_PREFIX = "officer:analytics";
@@ -66,10 +68,9 @@ function previousPeriod(from: Date, to: Date): { from: Date; to: Date } {
   return { from: new Date(from.getTime() - lengthMs), to: new Date(from.getTime()) };
 }
 
-/** Barangay WHERE fragment. Always returns at least one param slot. */
-function barangayWhere(barangay?: string): { whereSql: string; params: unknown[] } {
-  if (!barangay) return { whereSql: "TRUE", params: [] };
-  return { whereSql: "f.\"barangay\" ILIKE $1", params: [`%${barangay}%`] };
+/** The caller's municipality ("" when province-wide), for scoping and cache keys. */
+function scopeOf(req: Request): string {
+  return req.user ? staffMunicipality(req.user) ?? "" : "";
 }
 
 function delta(current: number | null, previous: number | null) {
@@ -147,9 +148,9 @@ export const getOverview = asyncHandler(
     const { from: fromDate, to: toDate } = parseDateRange(from, to);
     const prev = previousPeriod(fromDate, toDate);
     const days = Math.ceil((toDate.getTime() - fromDate.getTime()) / (24 * 60 * 60 * 1000)) || 1;
-    const bw = barangayWhere(barangay);
+    const bw = barangayWhere(barangay, scopeOf(req));
 
-    const cacheKeyStr = cacheKey(["overview", barangay ?? "", from ?? "", to ?? ""]);
+    const cacheKeyStr = cacheKey(["overview", scopeOf(req), barangay ?? "", from ?? "", to ?? ""]);
 
     const data = await getOrSet(
       cacheKeyStr,
@@ -409,8 +410,8 @@ export const getCropStages = asyncHandler(
     }
 
     const { barangay } = parse.data;
-    const bw = barangayWhere(barangay);
-    const cacheKeyStr = cacheKey(["crop-stages", barangay ?? ""]);
+    const bw = barangayWhere(barangay, scopeOf(req));
+    const cacheKeyStr = cacheKey(["crop-stages", scopeOf(req), barangay ?? ""]);
 
     const data = await getOrSet(
       cacheKeyStr,
@@ -465,7 +466,7 @@ export const getScanTrends = asyncHandler(
 
     const { barangay, from, to } = parse.data;
     const { from: fromDate, to: toDate } = parseDateRange(from, to);
-    const cacheKeyStr = cacheKey(["scan-trends", barangay ?? "", from ?? "", to ?? ""]);
+    const cacheKeyStr = cacheKey(["scan-trends", scopeOf(req), barangay ?? "", from ?? "", to ?? ""]);
 
     const data = await getOrSet(
       cacheKeyStr,
@@ -489,8 +490,13 @@ export const getScanTrends = asyncHandler(
                JOIN "crop_cycles" cc ON cc."farm_id" = f.id
                WHERE cc.id = ps."crop_cycle_id" AND f."barangay" ILIKE $4
              ))
+             AND ($5::text = '' OR EXISTS (
+               SELECT 1 FROM "farms" fm
+               WHERE fm."farmer_id" = ps."farmer_id"
+                 AND LOWER(TRIM(fm."municipality")) = LOWER($5::text)
+             ))
            GROUP BY "week" ORDER BY "week" ASC`,
-          fromDate, toDate, barangay ?? null, `%${barangay ?? ""}%`,
+          fromDate, toDate, barangay ?? null, `%${barangay ?? ""}%`, scopeOf(req),
         );
 
         return {
@@ -514,7 +520,7 @@ export const getTopIssues = asyncHandler(
 
     const { barangay, from, to } = parse.data;
     const { from: fromDate, to: toDate } = parseDateRange(from, to);
-    const cacheKeyStr = cacheKey(["top-issues", barangay ?? "", from ?? "", to ?? ""]);
+    const cacheKeyStr = cacheKey(["top-issues", scopeOf(req), barangay ?? "", from ?? "", to ?? ""]);
 
     const data = await getOrSet(
       cacheKeyStr,
@@ -533,8 +539,13 @@ export const getTopIssues = asyncHandler(
                JOIN "crop_cycles" cc ON cc."farm_id" = f.id
                WHERE cc.id = ps."crop_cycle_id" AND f."barangay" ILIKE $4
              ))
+             AND ($5::text = '' OR EXISTS (
+               SELECT 1 FROM "farms" fm
+               WHERE fm."farmer_id" = ps."farmer_id"
+                 AND LOWER(TRIM(fm."municipality")) = LOWER($5::text)
+             ))
            GROUP BY "diagnosis", "severity"`,
-          fromDate, toDate, barangay ?? null, `%${barangay ?? ""}%`,
+          fromDate, toDate, barangay ?? null, `%${barangay ?? ""}%`, scopeOf(req),
         );
 
         const obsRows = await prisma.$queryRawUnsafe<{
@@ -549,9 +560,10 @@ export const getTopIssues = asyncHandler(
            WHERE o."scan_id" IS NULL
              AND o."created_at" >= $1 AND o."created_at" <= $2
              AND ($3::text IS NULL OR f."barangay" ILIKE $4)
+             AND ($5::text = '' OR LOWER(TRIM(f."municipality")) = LOWER($5::text))
              AND o."ai_diagnosis" IS NOT NULL
            GROUP BY "diagnosis", "severity"`,
-          fromDate, toDate, barangay ?? null, `%${barangay ?? ""}%`,
+          fromDate, toDate, barangay ?? null, `%${barangay ?? ""}%`, scopeOf(req),
         );
 
         const SEVERITY_WEIGHT: Record<string, number> = { critical: 4, high: 3, medium: 2, low: 1 };
@@ -604,8 +616,8 @@ export const getDisasters = asyncHandler(
 
     const { barangay, from, to, groupBy } = parse.data;
     const { from: fromDate, to: toDate } = parseDateRange(from, to);
-    const bw = barangayWhere(barangay);
-    const cacheKeyStr = cacheKey(["disasters", groupBy, barangay ?? "", from ?? "", to ?? ""]);
+    const bw = barangayWhere(barangay, scopeOf(req));
+    const cacheKeyStr = cacheKey(["disasters", scopeOf(req), groupBy, barangay ?? "", from ?? "", to ?? ""]);
 
     const data = await getOrSet(
       cacheKeyStr,
@@ -678,8 +690,8 @@ export const getFarmsGeo = asyncHandler(
     }
 
     const { barangay } = parse.data;
-    const bw = barangayWhere(barangay);
-    const cacheKeyStr = cacheKey(["farms-geo", barangay ?? ""]);
+    const bw = barangayWhere(barangay, scopeOf(req));
+    const cacheKeyStr = cacheKey(["farms-geo", scopeOf(req), barangay ?? ""]);
 
     const data = await getOrSet(
       cacheKeyStr,
@@ -689,6 +701,7 @@ export const getFarmsGeo = asyncHandler(
           id: string; name: string; barangay: string; municipality: string;
           areaHectares: string; latitude: string | null; longitude: string | null;
           growthStage: string | null; healthStatus: string; openCaseCount: string;
+          ownerName: string | null;
         }[]>(
           `WITH latest_obs AS (
              SELECT o.id, o."crop_cycle_id", o."severity", o."created_at",
@@ -702,7 +715,7 @@ export const getFarmsGeo = asyncHandler(
              FROM "expert_requests" er
              JOIN "observations" o ON er."observation_id" = o.id
              JOIN "crop_cycles" cc ON o."crop_cycle_id" = cc.id
-             WHERE er.status IN ('submitted','under_review','inspected')
+             WHERE er.status IN ('submitted','under_review','inspected','action')
              GROUP BY cc."farm_id"
            )
            SELECT f.id, f.name, f."barangay", f.municipality,
@@ -741,8 +754,10 @@ export const getFarmsGeo = asyncHandler(
                     WHEN COALESCE(lo."severity", 'low') IN ('high','medium') THEN 'watch'
                     ELSE 'healthy'
                   END AS "healthStatus",
-                  COALESCE(oc.cnt, '0') AS "openCaseCount"
+                  COALESCE(oc.cnt, '0') AS "openCaseCount",
+                  NULLIF(TRIM(COALESCE(u."first_name", '') || ' ' || COALESCE(u."last_name", '')), '') AS "ownerName"
            FROM "farms" f
+           LEFT JOIN "users" u ON u.id = f."farmer_id"
            LEFT JOIN LATERAL (
              SELECT cc.*
              FROM "crop_cycles" cc
@@ -786,6 +801,7 @@ export const getFarmsGeo = asyncHandler(
               id: f.id, name: f.name, barangay: f.barangay, municipality: f.municipality,
               hectares: toNumber(f.areaHectares), growthStage: f.growthStage,
               healthStatus: f.healthStatus, openCaseCount: toNumber(f.openCaseCount),
+              ownerName: f.ownerName ?? null,
               noGps: !hasGps,
             },
             geometry: hasGps

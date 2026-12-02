@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import { MapContainer, TileLayer, useMap, CircleMarker, Popup, Tooltip } from "react-leaflet";
-import type { LatLngBoundsExpression } from "leaflet";
+import type { CircleMarker as LeafletCircleMarker, LatLngBoundsExpression } from "leaflet";
 import { MapPin, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { registeredLocationKey } from "../../data/cagayanBarangays";
 
@@ -9,6 +9,7 @@ export type MapLayerType = "TANIMAN" | "PINSALA" | "KONSULTASYON";
 export interface FarmMarkerData {
   id: string;
   name: string;
+  ownerName?: string | null;
   barangay: string;
   municipality: string;
   hectares: number;
@@ -46,6 +47,28 @@ function MapFocusController({ targetCoords, focusTrigger }: MapFocusControllerPr
   return null;
 }
 
+interface FarmFocusControllerProps {
+  farm: { id: string; latitude: number; longitude: number } | null;
+  trigger: number;
+  onArrive: (id: string) => void;
+}
+
+/** Flies to a farm picked in the search box, then opens its card. */
+function FarmFocusController({ farm, trigger, onArrive }: FarmFocusControllerProps) {
+  const map = useMap();
+  const lastTriggerRef = useRef(0);
+
+  useEffect(() => {
+    if (!farm || trigger === 0 || trigger === lastTriggerRef.current) return;
+    lastTriggerRef.current = trigger;
+    map.flyTo([farm.latitude, farm.longitude], 15, { duration: 1 });
+    const timer = window.setTimeout(() => onArrive(farm.id), 1100);
+    return () => window.clearTimeout(timer);
+  }, [farm, trigger, map, onArrive]);
+
+  return null;
+}
+
 interface MapFitBoundsProps {
   bounds: LatLngBoundsExpression | null;
 }
@@ -74,6 +97,10 @@ interface TechnicianLeafletMapProps {
   /** Map of barangay name (lowercase) → farm count, used to colour markers */
   barangayFarmCounts?: Record<string, number>;
   focusTrigger?: number;
+  /** A farm to fly to and open (from the farm search). */
+  focusFarmId?: string;
+  /** Increase to fly to focusFarmId again. */
+  focusFarmTrigger?: number;
   className?: string;
 }
 
@@ -83,8 +110,14 @@ export const TechnicianLeafletMap: React.FC<TechnicianLeafletMapProps> = ({
   farms = [],
   barangayFarmCounts = {},
   focusTrigger = 0,
+  focusFarmId,
+  focusFarmTrigger = 0,
   className = "",
 }) => {
+  const farmMarkerRefs = useRef<Record<string, LeafletCircleMarker | null>>({});
+  const openFarmCard = useCallback((id: string) => {
+    farmMarkerRefs.current[id]?.openPopup();
+  }, []);
   // ── Compute barangay aggregate markers from actual farm data ─────────────
   // Groups all farms by barangay, computes centroid, works for ANY municipality.
   const barangayGroups = useMemo(() => {
@@ -170,6 +203,11 @@ export const TechnicianLeafletMap: React.FC<TechnicianLeafletMapProps> = ({
     });
   }, [farms]);
 
+  const focusedFarm = useMemo(
+    () => positionedFarms.find((f) => f.id === focusFarmId) ?? null,
+    [positionedFarms, focusFarmId],
+  );
+
   // ── Derive target coords for focus / flyTo ───────────────────────────────
   const selectedLocation = useMemo(() => {
     const bg = barangayGroups.find((g) => g.key === selectedLocationKey);
@@ -218,6 +256,17 @@ export const TechnicianLeafletMap: React.FC<TechnicianLeafletMapProps> = ({
 
         {/* Fly-to on "Ipakita" button press */}
         <MapFocusController targetCoords={selectedLocation} focusTrigger={focusTrigger} />
+        <FarmFocusController farm={focusedFarm} trigger={focusFarmTrigger} onArrive={openFarmCard} />
+
+        {/* Ring around the farm picked in the search box */}
+        {focusedFarm && (
+          <CircleMarker
+            center={[focusedFarm.latitude, focusedFarm.longitude]}
+            radius={17}
+            interactive={false}
+            pathOptions={{ color: "#F2C12E", fillColor: "#F2C12E", fillOpacity: 0.25, weight: 3 }}
+          />
+        )}
 
         {/* OpenStreetMap tiles */}
         <TileLayer
@@ -231,13 +280,13 @@ export const TechnicianLeafletMap: React.FC<TechnicianLeafletMapProps> = ({
           const farmCount = barangayFarmCounts[b.key] ?? b.count;
 
           const markerColor = b.hasCritical
-            ? "#DC2626"
+            ? "#C23A3A"
             : b.hasWatch
-            ? "#F97316"
+            ? "#E8731A"
             : isSelected
-            ? "#065F46"
-            : "#10B981";
-          const strokeColor = isSelected ? "#FBBF24" : "#FFFFFF";
+            ? "#1B5E33"
+            : "#237A41";
+          const strokeColor = isSelected ? "#F2C12E" : "#FFFFFF";
 
           return (
             <React.Fragment key={b.key}>
@@ -246,8 +295,8 @@ export const TechnicianLeafletMap: React.FC<TechnicianLeafletMapProps> = ({
                   center={[b.lat, b.lng]}
                   radius={18}
                   pathOptions={{
-                    color: "#FBBF24",
-                    fillColor: "#FBBF24",
+                    color: "#F2C12E",
+                    fillColor: "#F2C12E",
                     fillOpacity: 0.2,
                     weight: 2,
                   }}
@@ -331,16 +380,19 @@ export const TechnicianLeafletMap: React.FC<TechnicianLeafletMapProps> = ({
 
           const isCritical = f.healthStatus === "critical";
           const isWatch = f.healthStatus === "watch" || f.healthStatus === "sinusuri";
-          const farmColor = isCritical ? "#DC2626" : isWatch ? "#F97316" : "#059669";
+          const farmColor = isCritical ? "#C23A3A" : isWatch ? "#E8731A" : "#237A41";
 
           return (
             <CircleMarker
               key={f.id}
+              ref={(marker) => {
+                farmMarkerRefs.current[f.id] = marker;
+              }}
               center={[f.latitude, f.longitude]}
               radius={noGps ? 6 : 7}
               eventHandlers={{ click: () => onSelectLocation(locationKey) }}
               pathOptions={{
-                color: isSelected ? "#FBBF24" : noGps ? farmColor : "#FFFFFF",
+                color: isSelected ? "#F2C12E" : noGps ? farmColor : "#FFFFFF",
                 fillColor: farmColor,
                 fillOpacity: noGps ? 0.55 : 0.95,
                 weight: isSelected ? 3 : noGps ? 1 : 1.5,
@@ -375,6 +427,9 @@ export const TechnicianLeafletMap: React.FC<TechnicianLeafletMapProps> = ({
                 <div className="p-1.5 space-y-1.5 text-xs min-w-[200px]">
                   <div className="border-b border-slate-100 pb-1">
                     <p className="font-black text-sm text-slate-900">{f.name}</p>
+                    {f.ownerName && (
+                      <p className="text-[11px] text-slate-600">May-ari: {f.ownerName}</p>
+                    )}
                     <p className="text-[11px] text-slate-500">{f.barangay}, {f.municipality}</p>
                     {noGps && (
                       <p className="text-[10px] text-amber-600 font-medium mt-0.5 flex items-center gap-1">
@@ -417,27 +472,6 @@ export const TechnicianLeafletMap: React.FC<TechnicianLeafletMapProps> = ({
       <div className="absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 shadow-2xs border border-slate-200 text-xs font-semibold text-slate-800 backdrop-blur-xs">
         <MapPin className="h-3.5 w-3.5 text-emerald-700" />
         <span>{locationLabel}</span>
-      </div>
-
-      {/* Legend */}
-      <div className="absolute bottom-3 right-3 z-20 rounded-xl bg-white/95 p-2.5 shadow-2xs border border-slate-200 text-[11px] text-slate-700 backdrop-blur-xs space-y-1">
-        <p className="font-bold text-[10px] text-slate-400 uppercase tracking-widest pb-0.5">Mapa</p>
-        <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#059669] border border-white shadow-xs" />
-          <span className="font-medium">Malusog / Walang Pinsala</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#F97316] border border-white shadow-xs" />
-          <span className="font-medium">Sinusuri ang Ulat (Orange)</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#DC2626] border border-white shadow-xs" />
-          <span className="font-medium">Kritikal na Pinsala (Pula)</span>
-        </div>
-        <div className="flex items-center gap-2 pt-0.5 border-t border-slate-100">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#10B981] border border-white shadow-xs" />
-          <span>Barangay Centro</span>
-        </div>
       </div>
     </div>
   );

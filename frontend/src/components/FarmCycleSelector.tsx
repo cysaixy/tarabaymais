@@ -20,10 +20,10 @@ const STATUS_LABEL: Record<CropCycle["status"], string> = {
 };
 
 const STATUS_COLOR: Record<CropCycle["status"], string> = {
-  ACTIVE: "bg-emerald-100 text-emerald-800 border-emerald-200",
-  HARVESTED: "bg-amber-100 text-amber-800 border-amber-200",
-  FAILED: "bg-red-100 text-red-700 border-red-200",
-  CANCELLED: "bg-slate-100 text-slate-600 border-slate-200",
+  ACTIVE: "bg-palay-soft text-palay-dark border-guhit-strong",
+  HARVESTED: "bg-mais-soft text-mais-dark border-mais",
+  FAILED: "bg-pula-soft text-pula-dark border-pula/40",
+  CANCELLED: "bg-ulap text-gabi border-guhit",
 };
 
 const formatPlantDate = (date: string): string =>
@@ -65,8 +65,8 @@ export const FarmCycleSelector: React.FC<FarmCycleSelectorProps> = ({
 
   if (loading && !resolved) {
     return (
-      <div className="flex items-center gap-3 rounded-3xl border-2 border-slate-100 bg-white px-5 py-5 text-sm font-semibold text-slate-500">
-        <Loader2 className="h-5 w-5 animate-spin text-emerald-600" />
+      <div className="flex items-center gap-3 rounded-3xl border-2 border-guhit bg-white px-5 py-5 text-sm font-semibold text-gabi">
+        <Loader2 className="h-5 w-5 animate-spin text-palay" />
         <span>Kinukuha ang mga sakahan...</span>
       </div>
     );
@@ -82,7 +82,7 @@ export const FarmCycleSelector: React.FC<FarmCycleSelectorProps> = ({
           <button
             type="button"
             onClick={() => navigate("/farmer/farms/new")}
-            className="inline-flex min-h-14 items-center justify-center rounded-2xl bg-emerald-600 px-6 text-base font-bold text-white shadow-sm transition-colors hover:bg-emerald-700"
+            className="inline-flex min-h-14 items-center justify-center rounded-2xl bg-palay px-6 text-base font-bold text-white shadow-sm transition-colors hover:bg-palay"
           >
             Magdagdag ng Sakahan
           </button>
@@ -95,15 +95,15 @@ export const FarmCycleSelector: React.FC<FarmCycleSelectorProps> = ({
 
   return (
     <div
-      className={`rounded-3xl border-2 border-emerald-100 bg-white p-4 sm:p-5 space-y-4 shadow-sm ${className}`}
+      className={`rounded-3xl border-2 border-palay-soft bg-white p-4 sm:p-5 space-y-4 shadow-sm ${className}`}
     >
       {/* ── Section heading ── */}
       {label && (
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-xl bg-emerald-100 flex items-center justify-center">
-            <Leaf className="h-3.5 w-3.5 text-emerald-700" />
+          <div className="w-7 h-7 rounded-xl bg-palay-soft flex items-center justify-center">
+            <Leaf className="h-3.5 w-3.5 text-palay" />
           </div>
-          <p className="text-xs font-black uppercase tracking-widest text-emerald-800">
+          <p className="text-xs font-black uppercase tracking-widest text-palay-dark">
             {label}
           </p>
         </div>
@@ -111,28 +111,28 @@ export const FarmCycleSelector: React.FC<FarmCycleSelectorProps> = ({
 
       {/* ── Farm Picker ── */}
       <div className="space-y-2">
-        <label className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-slate-500">
-          <Tractor className="h-3.5 w-3.5 text-emerald-600" />
+        <label className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-gabi">
+          <Tractor className="h-3.5 w-3.5 text-palay" />
           Sakahan
         </label>
 
         {/* Visual display card (non-interactive) */}
         {selectedFarm && (
-          <div className="rounded-2xl bg-emerald-50 border-2 border-emerald-200 px-4 py-3 pointer-events-none select-none">
+          <div className="rounded-2xl bg-palay-soft border-2 border-guhit-strong px-4 py-3 pointer-events-none select-none">
             <div className="flex items-start justify-between gap-2">
               <div className="flex-1 min-w-0">
-                <p className="font-black text-base text-slate-900 leading-tight truncate">
+                <p className="font-black text-base text-uling leading-tight truncate">
                   {selectedFarm.name}
                 </p>
                 <div className="flex items-center gap-1 mt-1">
-                  <MapPin className="w-3 h-3 text-emerald-600 shrink-0" />
-                  <p className="text-xs text-slate-500 font-medium truncate">
+                  <MapPin className="w-3 h-3 text-palay shrink-0" />
+                  <p className="text-xs text-gabi font-medium truncate">
                     {selectedFarm.barangay}, {selectedFarm.municipality}
                   </p>
                 </div>
               </div>
-              <span className="shrink-0 text-[11px] font-black text-emerald-700 bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-full whitespace-nowrap inline-flex items-center gap-1">
-                <Sprout className="w-3.5 h-3.5 text-emerald-700" />
+              <span className="shrink-0 text-[11px] font-black text-palay bg-palay-soft border border-guhit-strong px-2.5 py-1 rounded-full whitespace-nowrap inline-flex items-center gap-1">
+                <Sprout className="w-3.5 h-3.5 text-palay" />
                 <span>{Number(selectedFarm.areaHectares).toFixed(1)} ha</span>
               </span>
             </div>
@@ -142,7 +142,7 @@ export const FarmCycleSelector: React.FC<FarmCycleSelectorProps> = ({
         {/* Native select — absolutely positioned over the visual card for tap/click */}
         <div className="relative">
           <select
-            className="w-full min-h-14 rounded-2xl border-2 border-emerald-300 bg-white pl-4 pr-10 text-sm font-bold text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 appearance-none cursor-pointer shadow-sm"
+            className="w-full min-h-14 rounded-2xl border-2 border-guhit-strong bg-white pl-4 pr-10 text-sm font-bold text-uling outline-none transition focus:border-palay focus:ring-2 focus:ring-mais appearance-none cursor-pointer shadow-sm"
             value={selectedFarm?.id ?? ""}
             onChange={(e) => selectFarm(e.target.value)}
             aria-label="Piliin ang sakahan"
@@ -153,29 +153,29 @@ export const FarmCycleSelector: React.FC<FarmCycleSelectorProps> = ({
               </option>
             ))}
           </select>
-          <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-emerald-600 stroke-[2.5]" />
+          <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-palay stroke-[2.5]" />
         </div>
       </div>
 
       {/* ── Crop Cycle Picker ── */}
       {!farmOnly && (
         <div className="space-y-2">
-          <label className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-slate-500">
-            <Sprout className="h-3.5 w-3.5 text-emerald-600" />
-            Pananim (Crop Cycle)
+          <label className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-gabi">
+            <Sprout className="h-3.5 w-3.5 text-palay" />
+            Pananim
           </label>
 
           {cyclesLoading ? (
-            <div className="flex items-center gap-3 rounded-2xl border-2 border-slate-100 bg-white px-4 py-4 text-sm font-semibold text-slate-500">
-              <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
+            <div className="flex items-center gap-3 rounded-2xl border-2 border-guhit bg-white px-4 py-4 text-sm font-semibold text-gabi">
+              <Loader2 className="h-4 w-4 animate-spin text-palay" />
               Kinukuha ang mga pananim...
             </div>
           ) : needsCycle ? (
-            <div className="rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50 px-4 py-4 text-sm font-semibold text-amber-800 flex items-start gap-2.5">
-              <Sprout className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+            <div className="rounded-2xl border-2 border-dashed border-mais bg-mais-soft px-4 py-4 text-sm font-semibold text-mais-dark flex items-start gap-2.5">
+              <Sprout className="w-5 h-5 text-mais-dark shrink-0 mt-0.5" />
               <div>
-                <p className="font-bold text-amber-900">Wala pang pananim</p>
-                <p className="text-xs text-amber-700 mt-0.5">
+                <p className="font-bold text-mais-dark">Wala pang pananim</p>
+                <p className="text-xs text-mais-dark mt-0.5">
                   Magdagdag ng crop cycle sa detalye ng sakahan.
                 </p>
               </div>
@@ -184,11 +184,11 @@ export const FarmCycleSelector: React.FC<FarmCycleSelectorProps> = ({
             <>
               {/* Visual display card */}
               {selectedCycle && (
-                <div className="rounded-2xl bg-slate-50 border-2 border-slate-200 px-4 py-3 pointer-events-none select-none">
+                <div className="rounded-2xl bg-ulap border-2 border-guhit px-4 py-3 pointer-events-none select-none">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex-1 min-w-0">
-                      <p className="font-black text-base text-slate-900 leading-tight flex items-center gap-1.5">
-                        <Sprout className="w-4 h-4 text-emerald-700 shrink-0" />
+                      <p className="font-black text-base text-uling leading-tight flex items-center gap-1.5">
+                        <Sprout className="w-4 h-4 text-palay shrink-0" />
                         <span>
                           {selectedCycle.variety ||
                             selectedCycle.cropType ||
@@ -196,7 +196,7 @@ export const FarmCycleSelector: React.FC<FarmCycleSelectorProps> = ({
                         </span>
                       </p>
                       {selectedCycle.plantingDate && (
-                        <p className="text-xs text-slate-500 font-medium mt-1">
+                        <p className="text-xs text-gabi font-medium mt-1">
                           Itinarak:{" "}
                           {formatPlantDate(selectedCycle.plantingDate)}
                         </p>
@@ -214,7 +214,7 @@ export const FarmCycleSelector: React.FC<FarmCycleSelectorProps> = ({
               {/* Native select */}
               <div className="relative">
                 <select
-                  className="w-full min-h-14 rounded-2xl border-2 border-slate-300 bg-white pl-4 pr-10 text-sm font-bold text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 appearance-none cursor-pointer shadow-sm"
+                  className="w-full min-h-14 rounded-2xl border-2 border-guhit-strong bg-white pl-4 pr-10 text-sm font-bold text-uling outline-none transition focus:border-palay focus:ring-2 focus:ring-mais appearance-none cursor-pointer shadow-sm"
                   value={selectedCycle?.id ?? ""}
                   onChange={(e) => selectCycle(e.target.value)}
                   aria-label="Piliin ang pananim"
@@ -229,7 +229,7 @@ export const FarmCycleSelector: React.FC<FarmCycleSelectorProps> = ({
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500 stroke-[2.5]" />
+                <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-gabi stroke-[2.5]" />
               </div>
             </>
           )}

@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { notifyAnswerReady } from "../../lib/answerReadyNotice";
 import { toast } from "sonner";
 import {
-  ChevronLeft,
   RefreshCw,
   Bot,
   ShieldCheck,
@@ -33,13 +32,14 @@ import {
   clearChatThread,
   type StoredChatMessage,
 } from "../../lib/chatStore";
+import { FarmerPageHeader } from "../../components/farmer/FarmerPageHeader";
 
 type ChatMessage = StoredChatMessage;
 
 const QUICK_PROMPTS = [
-  "Ano ang tamang pataba sa Vegetative Stage ng mais?",
-  "Paano kontrolin ang Fall Armyworm sa murang mais?",
-  "Ano ang tamang bilang ng pataba sa pag-ani?",
+  "Ano ang tamang abono habang lumalaki ang mais?",
+  "Paano kontrolin ang harabas sa murang mais?",
+  "Kailan ang tamang oras ng pag-ani?",
 ];
 
 export const FarmerChatPage: React.FC = () => {
@@ -88,7 +88,7 @@ export const FarmerChatPage: React.FC = () => {
   const welcomeMessage = (): ChatMessage => ({
     id: "msg-initial",
     role: "assistant",
-    text: `Magandang araw! Ako ang iyong AI Farming Assistant para sa Mais dito sa Cagayan. Paano kita matutulungan sa iyong taniman ngayon?`,
+    text: `Magandang araw! Ako si Maisy, katuwang mo sa pagtatanim ng mais dito sa Cagayan. Ano ang maitutulong ko ngayon?`,
     timestamp: new Date().toLocaleTimeString([], {
       hour: "2-digit",
       minute: "2-digit",
@@ -186,6 +186,7 @@ export const FarmerChatPage: React.FC = () => {
 
   // Auto-scroll to bottom on new messages
   useEffect(() => {
+    if (messages.length <= 1 && !loading) return;
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
 
@@ -264,7 +265,7 @@ export const FarmerChatPage: React.FC = () => {
       };
       appendToSendThread(botMsg);
       toast.error(offline ? "Walang koneksyon" : "Hindi nakuha ang sagot", {
-        description: "Hindi nasagot ng AI Assistant ang tanong.",
+        description: "Hindi nasagot ni Maisy ang tanong.",
       });
     } finally {
       setLoading(false);
@@ -274,131 +275,108 @@ export const FarmerChatPage: React.FC = () => {
   const handleQueueClick = async () => {
     const q = await getOfflineQueue();
     if (q.length > 0) {
-      toast.info("Offline Sync Queue", {
-        description: `May ${q.length} nakatagong ulat/obserbasyon sa telepono na handang i-sync kapag nagkaroon ng signal.`,
+      toast.info("Mga talang hindi pa naipapadala", {
+        description: `May ${q.length} talang nakatabi sa telepono. Ipapadala ito kapag may signal na.`,
       });
     } else {
-      toast.info("Offline Queue", {
-        description: "Walang pending na rekord sa offline queue.",
+      toast.info("Mga talang hindi pa naipapadala", {
+        description: "Naipadala na ang lahat ng tala.",
       });
     }
   };
 
   return (
-    <div className="w-full min-h-screen bg-slate-100 md:bg-slate-950 flex flex-col items-center justify-start p-0 md:p-6 lg:p-8 font-sans selection:bg-emerald-500/30">
+    <div className="min-h-screen w-full bg-ulap font-body text-uling">
       {/* Responsive Container: Mobile Viewport (412x917 edge-to-edge) vs Tablet/Desktop Card (md/lg/xl) */}
-      <div className="w-full md:max-w-2xl lg:max-w-3xl bg-slate-50 text-slate-900 shadow-2xl flex flex-col justify-between overflow-x-hidden md:rounded-[36px] md:border-2 md:border-emerald-800/40 min-h-screen relative pb-20 md:pb-6">
+      <div className="mx-auto flex min-h-screen w-full max-w-2xl flex-col justify-between overflow-x-clip">
         {/* ========================================================= */}
         {/* 1. TOP HEADER (Deep Emerald #03543f)                      */}
         {/* ========================================================= */}
-        <header className="w-full bg-[#03543f] text-white px-4 sm:px-6 pt-4 pb-3 flex justify-between items-center shadow-md">
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => navigate("/farmer")}
-              className="w-10 h-10 rounded-xl bg-emerald-800/80 hover:bg-emerald-700 border border-emerald-500/30 flex items-center justify-center text-white active:scale-95 transition cursor-pointer"
-              title="Bumalik sa Dashboard"
-            >
-              <ChevronLeft className="w-6 h-6 stroke-[2.5]" />
-            </button>
-            <div>
-              <h1 className="text-base sm:text-lg font-bold text-white tracking-tight leading-tight">
-                AI Assistant sa Taniman
-              </h1>
-              <p className="text-[11px] sm:text-xs text-emerald-200/90 font-medium">
-                {farmData.municipality}, Cagayan • Corn Field
-              </p>
-            </div>
-          </div>
-
-          {/* Offline Queue Badge Button */}
-          <button
-            onClick={handleQueueClick}
-            type="button"
-            className="bg-[#f59e0b] hover:bg-[#d97706] active:scale-95 text-amber-950 font-black text-xs px-3.5 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>{queueCount} Queue</span>
-          </button>
-        </header>
+        <FarmerPageHeader
+          title="Maisy"
+          subtitle={
+            <span className="inline-flex items-center gap-1.5">
+              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-palay" />
+              Laging handang tumulong
+            </span>
+          }
+          maisy="default"
+          backLabel="Bumalik sa Tahanan"
+          actions={
+            queueCount > 0 ? (
+              <button
+                type="button"
+                onClick={handleQueueClick}
+                aria-label={`May ${queueCount} talang hindi pa naipapadala`}
+                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full bg-kahel px-3.5 font-display text-sm font-black text-white shadow-md"
+              >
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                {queueCount} hindi pa naipapadala
+              </button>
+            ) : undefined
+          }
+        />
 
         {/* ========================================================= */}
         {/* 2. RAG SUB-HEADER CONTEXT BAR (Dark Emerald #023c2c)      */}
         {/* ========================================================= */}
-        <div className="w-full bg-[#023c2c] text-white px-4 sm:px-6 py-2.5 flex justify-between items-center border-b border-emerald-900/60 shadow-inner">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-teal-500/20 border border-teal-400/40 flex items-center justify-center text-teal-300">
-              <Bot className="w-4 h-4 stroke-[2.2]" />
-            </div>
-            <div>
-              <h2 className="text-xs sm:text-sm font-bold text-white leading-tight">
-                AI Farming Knowledge Assistant
-              </h2>
-              <p className="text-[10px] sm:text-[11px] text-emerald-200/80 font-medium">
-                RAG Engine • Grounded in Official DA Region II Manuals
-              </p>
-            </div>
-          </div>
-
-          {/* Grounded Answers Pill */}
-          <div className="inline-flex items-center gap-1 rounded-full bg-emerald-950/70 border border-teal-500/40 px-2.5 py-1 text-[10px] sm:text-[11px] font-semibold text-teal-300 shadow-sm">
-            <ShieldCheck className="w-3.5 h-3.5 text-teal-400" />
-            <span>Grounded Answers</span>
-          </div>
-        </div>
+        <p className="mx-4 mt-3 inline-flex items-center gap-1.5 self-start rounded-full bg-palay-soft px-3.5 py-2 font-display text-sm font-black text-palay-dark">
+          <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+          Batay sa mga gabay ng DA Region II
+        </p>
 
         {/* ========================================================= */}
         {/* 2b. FARM CONTEXT SELECTOR + NEW CONVERSATION             */}
         {/* ========================================================= */}
-        <div className="w-full bg-slate-50 border-b border-slate-200 px-4 sm:px-5 py-3 space-y-2.5">
+        <div className="w-full bg-ulap border-b border-guhit px-4 sm:px-5 py-3 space-y-2.5">
           {/* Mode toggle: farm-grounded vs general (no farm context) */}
-          <div className="w-full bg-slate-200/70 p-1 rounded-2xl flex items-center">
+          <div className="w-full bg-guhit/70 p-1 rounded-2xl flex items-center">
             <button
               type="button"
               onClick={() => setGeneralMode(false)}
-              className={`flex-1 min-h-10 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+              className={`flex-1 min-h-10 rounded-xl text-sm font-extrabold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                 !generalMode
-                  ? "bg-emerald-600 text-white shadow-sm"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-palay text-white shadow-sm"
+                  : "text-gabi hover:text-uling"
               }`}
             >
               <Sprout className="w-3.5 h-3.5" />
-              <span>Konteksto ng Sakahan</span>
+              <span>Aking sakahan</span>
             </button>
             <button
               type="button"
               onClick={() => setGeneralMode(true)}
-              className={`flex-1 min-h-10 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+              className={`flex-1 min-h-10 rounded-xl text-sm font-extrabold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                 generalMode
-                  ? "bg-teal-700 text-white shadow-sm"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-palay text-white shadow-sm"
+                  : "text-gabi hover:text-uling"
               }`}
             >
               <Globe className="w-3.5 h-3.5" />
-              <span>Pangkalahatan</span>
+              <span>Kahit anong tanong</span>
             </button>
           </div>
 
           {/* Farm selector only in farm-context mode */}
           {!generalMode && (
-            <FarmCycleSelector label="Piliin ang sakahan para sa konteksto ng AI" />
+            <FarmCycleSelector label="Tungkol sa aling sakahan?" />
           )}
 
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-medium text-slate-500">
+            <p className="text-[13px] font-medium text-gabi">
               {generalMode
-                ? "Pangkalahatang tanong — walang partikular na sakahan ang gagamitin."
+                ? "Hindi gagamitin ang impormasyon ng iyong sakahan."
                 : cropCycleId
-                  ? "Gagamitin ng AI ang napiling pananim bilang konteksto."
-                  : "Pumili ng pananim para maiangkla ang sagot sa iyong sakahan."}
+                  ? "Ibabagay ni Maisy ang sagot sa napiling pananim."
+                  : "Pumili ng pananim para bumagay ang sagot sa iyong sakahan."}
             </p>
             <button
               type="button"
               onClick={handleNewConversation}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 active:scale-95 transition shrink-0 cursor-pointer"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-guhit-strong bg-white px-3 text-sm font-bold text-gabi hover:bg-ulap active:scale-95 transition shrink-0 cursor-pointer"
             >
-              <MessageSquarePlus className="w-4 h-4 text-emerald-700" />
-              <span>Bagong Usapan</span>
+              <MessageSquarePlus className="w-4 h-4 text-palay" />
+              <span>Bagong usapan</span>
             </button>
           </div>
         </div>
@@ -416,16 +394,16 @@ export const FarmerChatPage: React.FC = () => {
               }`}
             >
               <div
-                className={`max-w-[88%] sm:max-w-md rounded-2xl p-4 text-xs sm:text-sm leading-relaxed shadow-sm ${
+                className={`max-w-[88%] sm:max-w-md rounded-2xl p-4 text-base leading-relaxed shadow-sm ${
                   msg.role === "user"
-                    ? "bg-[#047857] text-white rounded-br-none"
-                    : "bg-white text-slate-800 rounded-tl-none border border-slate-200"
+                    ? "bg-palay text-white rounded-br-none"
+                    : "bg-white text-uling rounded-tl-none border border-guhit"
                 }`}
               >
                 <p className="whitespace-pre-line font-medium">{msg.text}</p>
                 <div
-                  className={`text-[10px] mt-2 text-right ${
-                    msg.role === "user" ? "text-emerald-200" : "text-slate-400"
+                  className={`text-[13px] mt-2 text-right ${
+                    msg.role === "user" ? "text-white/80" : "text-gabi/70"
                   }`}
                 >
                   {msg.timestamp}
@@ -438,16 +416,16 @@ export const FarmerChatPage: React.FC = () => {
                   {msg.sources.map((s, idx) => (
                     <span
                       key={idx}
-                      className="rounded-lg bg-teal-50 border border-teal-200 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-teal-800 inline-flex items-center gap-1"
+                      className="rounded-lg bg-palay-soft border border-guhit-strong px-2 py-0.5 text-[13px] font-bold text-palay-dark inline-flex items-center gap-1"
                     >
-                      <BookOpen className="w-3 h-3 text-teal-700 shrink-0" />
+                      <BookOpen className="w-3 h-3 text-palay shrink-0" />
                       <span>{s.title}</span>
                     </span>
                   ))}
                   {msg.farmContextUsed && (
-                    <span className="rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-emerald-800 inline-flex items-center gap-1">
-                      <Sprout className="w-3 h-3 text-emerald-700 shrink-0" />
-                      <span>Naka-angkla sa {farmData.variety} (DAP {farmData.dap})</span>
+                    <span className="rounded-lg bg-palay-soft border border-guhit-strong px-2 py-0.5 text-[13px] font-bold text-palay-dark inline-flex items-center gap-1">
+                      <Sprout className="w-3 h-3 text-palay shrink-0" />
+                      <span>Batay sa {farmData.variety}, {farmData.dap} araw mula pagtatanim</span>
                     </span>
                   )}
                 </div>
@@ -457,9 +435,9 @@ export const FarmerChatPage: React.FC = () => {
 
           {/* Assistant Loading State */}
           {loading && (
-            <div className="flex items-center gap-2 text-xs text-slate-500 italic p-3 bg-white rounded-2xl border border-slate-200 w-fit">
-              <Bot className="w-4 h-4 text-teal-600 animate-spin" />
-              <span>Sinasangguni ang DA Region II Corn Knowledge Base...</span>
+            <div className="flex items-center gap-2 text-sm text-gabi italic p-3 bg-white rounded-2xl border border-guhit w-fit">
+              <Bot className="w-4 h-4 text-palay animate-spin" />
+              <span>Binabasa ni Maisy ang mga gabay ng DA Region II…</span>
             </div>
           )}
 
@@ -471,22 +449,22 @@ export const FarmerChatPage: React.FC = () => {
                   key={idx}
                   type="button"
                   onClick={() => handleSendMessage(qp)}
-                  className="w-full rounded-full border-2 border-emerald-500 bg-white hover:bg-emerald-50/60 active:scale-[0.99] px-4 py-2.5 text-left text-xs font-semibold text-slate-800 shadow-sm flex items-center justify-between transition cursor-pointer"
+                  className="w-full min-h-12 rounded-3xl border-2 border-palay bg-white hover:bg-palay-soft/60 active:scale-[0.99] px-4 py-2.5 text-left text-sm font-semibold text-uling shadow-sm flex items-center justify-between transition cursor-pointer"
                 >
-                  <span className="line-clamp-1">{qp}</span>
-                  <ArrowRight className="w-4 h-4 text-emerald-700 shrink-0 ml-2 stroke-[2.2]" />
+                  <span>{qp}</span>
+                  <ArrowRight className="w-4 h-4 text-palay shrink-0 ml-2 stroke-[2.2]" />
                 </button>
               ))}
             </div>
           )}
 
-          <div ref={messagesEndRef} />
+          <div ref={messagesEndRef} className="scroll-mb-48" />
         </div>
 
         {/* ========================================================= */}
         {/* 4. FLOATING INPUT BAR                                     */}
         {/* ========================================================= */}
-        <div className="p-3 sm:p-4 bg-white/95 backdrop-blur-md border-t border-slate-200">
+        <div className="sticky bottom-0 z-20 border-t border-guhit bg-white/95 px-3 pb-[104px] pt-3 backdrop-blur-md sm:px-4">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -498,15 +476,15 @@ export const FarmerChatPage: React.FC = () => {
               type="text"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              placeholder="Magtanong tungkol sa pataba, peste, o panahon..."
-              className="flex-1 rounded-full border border-slate-300 bg-slate-100/90 px-4 py-3 text-xs sm:text-sm font-medium text-slate-800 outline-none transition"
+              placeholder="Magtanong kay Maisy…"
+              className="min-w-0 min-h-13 flex-1 rounded-full border-2 border-guhit-strong bg-white px-4 text-base font-medium focus:border-palay focus:ring-[3px] focus:ring-mais text-uling outline-none transition"
             />
 
             <button
               type="submit"
               disabled={loading || !prompt.trim()}
-              className="w-12 h-12 rounded-full bg-[#00695c] hover:bg-[#004d40] text-white flex items-center justify-center shrink-0 shadow-md transition active:scale-95 cursor-pointer disabled:opacity-40"
-              title="Ipadala ang tanong"
+              className="w-13 h-13 rounded-full bg-palay hover:bg-palay-dark text-white flex items-center justify-center shrink-0 shadow-md transition active:scale-95 cursor-pointer disabled:opacity-40"
+              aria-label="Ipadala ang tanong"
             >
               <Send className="w-5 h-5 -translate-x-0.5 translate-y-0.5" />
             </button>
