@@ -28,8 +28,9 @@ const SYSTEM = `You index parts of official agricultural documents, so corn farm
 For each part give:
 - topic: a short, specific title (at most 12 words) in the language of the part
 - cropStages: the corn growth stages the part is about. Use an empty list when it applies to any stage or none.
-- pests: insects and other animal pests named in the part
+- pests: insects and other animals named in the part that damage the crop or stored grain. Never list helpful organisms used against pests, such as Trichogramma, earwigs, Metarhizium or Bt.
 - diseases: plant diseases named in the part
+Name each pest or disease once: use its common name, not also its scientific name.
 - context: one sentence (at most 30 words) in the language of the part, saying which document and section it comes from and what it covers. Do not repeat rates or other details.
 
 Use only names that appear in the part. Never add facts.
