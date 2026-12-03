@@ -162,7 +162,7 @@ export function renderPdfTable<Row>(opts: PdfTableOptions<Row>): Promise<Buffer>
       .fontSize(7)
       .fillColor("#6b7280")
       .text(
-        `TarabayMais · DA Region II   —   Pahina ${i + 1} ng ${range.count}`,
+        `TarabayMais · Lalawigan ng Cagayan   —   Pahina ${i + 1} ng ${range.count}`,
         MARGIN,
         doc.page.height - MARGIN - 4,
         { width: pageWidth, align: "center", lineBreak: false },

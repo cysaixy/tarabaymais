@@ -10,6 +10,8 @@ export interface CreateObservationParams {
   severity: SeverityLevel;
   image?: File | null;
   aiDiagnosis?: Record<string, unknown> | null;
+  /** The AI scan this record came from, so a technician's correction follows it. */
+  scanId?: string;
   idempotencyKey?: string;
 }
 
@@ -53,6 +55,9 @@ export const createObservation = async (
 
   if (params.aiDiagnosis) {
     fd.append("aiDiagnosis", JSON.stringify(params.aiDiagnosis));
+  }
+  if (params.scanId) {
+    fd.append("scanId", params.scanId);
   }
   if (params.idempotencyKey) {
     fd.append("idempotencyKey", params.idempotencyKey);

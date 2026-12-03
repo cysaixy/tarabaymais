@@ -1,7 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CaseStatus } from "@prisma/client";
-import { CASE_TRANSITIONS, checkTransition } from "./caseWorkflow";
+import { CASE_TRANSITIONS, checkTransition, photoRoom } from "./caseWorkflow";
+
+test("staff can add 3 inspection photos on top of the farmer's 3", () => {
+  assert.equal(photoRoom(true, 0), 3);
+  assert.equal(photoRoom(true, 3), 0);
+  assert.equal(photoRoom(false, 3), 3);
+  assert.equal(photoRoom(false, 6), 0);
+  assert.equal(photoRoom(true, 5), 0);
+});
 
 test("normal review path is allowed", () => {
   assert.equal(checkTransition(CaseStatus.SUBMITTED, CaseStatus.UNDER_REVIEW).ok, true);

@@ -48,6 +48,14 @@ export function checkTransition(
   return { ok: true };
 }
 
+/** Photos per damage report: 3 from the farmer, and room for 3 more from the inspection. */
+export const FARMER_PHOTO_LIMIT = 3;
+export const REPORT_PHOTO_LIMIT = 6;
+
+/** How many more photos this person may add to a report that already has `saved` photos. */
+export const photoRoom = (isFarmer: boolean, saved: number): number =>
+  Math.max(0, (isFarmer ? FARMER_PHOTO_LIMIT : REPORT_PHOTO_LIMIT) - saved);
+
 export async function recordCaseEvent(
   data: {
     caseType: CaseType;

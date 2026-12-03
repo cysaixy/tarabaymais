@@ -12,14 +12,19 @@ import { ReplyBox } from "./ReplyBox";
 import { KonsultasyonViewSkeleton } from "./KonsultasyonSkeletons";
 import { SearchInput } from "../SearchInput";
 import { matchesSearch } from "../../lib/search";
+import { registeredLocationKey } from "../../data/cagayanBarangays";
 
 export interface KonsultasyonViewProps {
   expertCases: ExpertCase[];
   isLoading?: boolean;
   error?: string | null;
-  onSendReply: (caseId: string, reply: string) => Promise<void> | void;
+  /** Resolves to false when the reply was not sent, so the text is kept. */
+  onSendReply: (caseId: string, reply: string) => Promise<boolean | void> | void;
   isSendingReply?: boolean;
+  /** Key from registeredLocationKey; empty shows every place. */
   selectedLocationKey?: string;
+  /** Case to open first, e.g. the one clicked in Buod. */
+  initialCaseId?: string | null;
 }
 
 export const KonsultasyonView: React.FC<KonsultasyonViewProps> = ({
@@ -29,9 +34,10 @@ export const KonsultasyonView: React.FC<KonsultasyonViewProps> = ({
   onSendReply,
   isSendingReply = false,
   selectedLocationKey = "",
+  initialCaseId = null,
 }) => {
   const [activeFilter, setActiveFilter] = useState<ConsultFilterKey>("Lahat");
-  const [selectedConsultationId, setSelectedConsultationId] = useState<string | null>(null);
+  const [selectedConsultationId, setSelectedConsultationId] = useState<string | null>(initialCaseId);
   const [replyInput, setReplyInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -39,14 +45,8 @@ export const KonsultasyonView: React.FC<KonsultasyonViewProps> = ({
   const casesMatchingLocation = useMemo(() => {
     if (!selectedLocationKey) return expertCases;
     return expertCases.filter((c) => {
-      const bgy = c.observation?.cropCycle?.farm?.barangay;
-      const muni = c.observation?.cropCycle?.farm?.municipality;
-      if (!bgy) return true;
-      const key = `${bgy} · ${muni || ""}`;
-      return (
-        key.toLowerCase().includes(selectedLocationKey.toLowerCase()) ||
-        bgy.toLowerCase() === selectedLocationKey.toLowerCase()
-      );
+      const farm = c.observation?.cropCycle?.farm;
+      return registeredLocationKey(farm?.municipality ?? "", farm?.barangay ?? "") === selectedLocationKey;
     });
   }, [expertCases, selectedLocationKey]);
 
@@ -76,7 +76,7 @@ export const KonsultasyonView: React.FC<KonsultasyonViewProps> = ({
       const barangay =
         c.observation?.cropCycle?.farm?.barangay ||
         parsedLegacy.barangay ||
-        "Centro Norte (Pob.)";
+        "Hindi alam ang barangay";
 
       const isAnswered = Boolean(c.recommendation) || c.status === "RESOLVED";
       const status: "Bago" | "Sinagot" = isAnswered ? "Sinagot" : "Bago";
@@ -91,6 +91,7 @@ export const KonsultasyonView: React.FC<KonsultasyonViewProps> = ({
       if (rawFarmerText.trim()) {
         const parsedMsg = parseFarmerMessage(rawFarmerText);
         messages.push({
+          photoUrl: c.observation?.imageUrl ?? null,
           id: `msg-farmer-${c.id}`,
           from: "farmer",
           text: parsedMsg.cleanText || rawFarmerText,
@@ -109,8 +110,7 @@ export const KonsultasyonView: React.FC<KonsultasyonViewProps> = ({
       }
 
       const maisySuggestion =
-        c.observation?.aiDiagnosis?.recommendedAction ||
-        "Batay sa yugto ng paglago ng mais, regular na inspeksyunin ang usbong at panatilihin ang sapat na moisture sa lupa.";
+        c.observation?.aiDiagnosis?.recommendedAction ?? null;
 
       return {
         id: c.id,
@@ -220,25 +220,22 @@ export const KonsultasyonView: React.FC<KonsultasyonViewProps> = ({
 
   const handleSend = async () => {
     if (!activeConsultation || !replyInput.trim() || isSendingReply) return;
-    await onSendReply(activeConsultation.id, replyInput.trim());
+    // Stay on this case even if a newer one arrives or the filter moves it.
+    setSelectedConsultationId(activeConsultation.id);
+    const sent = await onSendReply(activeConsultation.id, replyInput.trim());
+    if (sent === false) return;
     setReplyInput("");
+    setActiveFilter("Lahat");
     setThreadVersion((v) => v + 1);
   };
 
   return (
-    <div
-      style={{
-        backgroundColor: "#f4f6f2",
-        fontFamily:
-          "Figtree, Atkinson Hyperlegible, Inter, -apple-system, BlinkMacSystemFont, sans-serif",
-      }}
-      className="min-h-full w-full p-6 text-[#14213d]"
-    >
-      <div className="mx-auto max-w-[1152px] w-full flex flex-col gap-4">
+    <div>
+      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 px-4 py-5 font-body text-uling sm:px-7">
         {/* Header */}
         <header className="flex flex-col gap-3 w-full">
-          <h1 className="text-[28px] font-extrabold text-[#14213d] tracking-tight leading-none">
-            Mga Konsultasyon
+          <h1 className="m-0 font-display text-[28px] font-black leading-tight sm:text-[32px]">
+            Konsultasyon
           </h1>
 
           <SearchInput
@@ -267,7 +264,7 @@ export const KonsultasyonView: React.FC<KonsultasyonViewProps> = ({
         {error ? (
           <div
             role="alert"
-            className="w-full bg-amber-50 border border-amber-300 text-amber-900 rounded-2xl p-4 text-[14px] font-semibold"
+            className="w-full bg-pula-soft text-pula-dark rounded-2xl p-4 text-[15px] font-semibold"
           >
             {error}
           </div>
@@ -279,14 +276,14 @@ export const KonsultasyonView: React.FC<KonsultasyonViewProps> = ({
         ) : filteredConsultations.length === 0 ? (
           /* Empty state for filter: Show message in left column, hide right panel */
           <div className="w-full lg:grid lg:grid-cols-12 gap-4 items-start">
-            <div className="lg:col-span-4 w-full bg-white border border-[#dde3d8] rounded-[24px] p-8 text-center text-[#4b5563] text-[15px] font-semibold shadow-xs flex flex-col items-center gap-3">
+            <div className="lg:col-span-4 w-full bg-white border border-guhit rounded-3xl p-8 text-center text-gabi text-[15px] font-semibold flex flex-col items-center gap-3">
               {searchQuery.trim() ? (
                 <>
                   <span>Walang tugma sa “{searchQuery.trim()}”.</span>
                   <button
                     type="button"
                     onClick={() => setSearchQuery("")}
-                    className="min-h-11 rounded-xl border-2 border-[#dde3d8] px-4 text-[14px] font-bold text-[#14213d] hover:bg-[#eef3e8] cursor-pointer"
+                    className="min-h-11 rounded-xl border-2 border-guhit px-4 text-[15px] font-bold text-uling hover:bg-ulap cursor-pointer"
                   >
                     Burahin ang hinahanap
                   </button>
@@ -313,7 +310,7 @@ export const KonsultasyonView: React.FC<KonsultasyonViewProps> = ({
 
             {/* Right column (columns 5-12): Conversation Panel */}
             {activeConsultation ? (
-              <div className="w-full lg:col-span-8 flex flex-col rounded-[28px] overflow-hidden bg-white border border-[#dde3d8] shadow-xs">
+              <div className="w-full lg:col-span-8 flex flex-col rounded-3xl overflow-hidden bg-white border border-guhit ">
                 {/* a) Farmer Contact Bar (Compact) */}
                 <FarmerContactBar consultation={activeConsultation} />
 
@@ -324,7 +321,7 @@ export const KonsultasyonView: React.FC<KonsultasyonViewProps> = ({
                 />
 
                 {/* c) Maisy Suggestion + Reply Box */}
-                <div className="px-5 sm:px-7 pt-4 pb-6 flex flex-col gap-3 border-t border-slate-100">
+                <div className="px-5 sm:px-7 pt-4 pb-6 flex flex-col gap-3 border-t border-guhit">
                   <MaisySuggestion
                     suggestion={activeConsultation.maisySuggestion}
                     onUseSuggestion={(text) => setReplyInput(text)}
@@ -332,7 +329,10 @@ export const KonsultasyonView: React.FC<KonsultasyonViewProps> = ({
 
                   <ReplyBox
                     value={replyInput}
-                    onChange={setReplyInput}
+                    onChange={(text) => {
+                      setSelectedConsultationId(activeConsultation.id);
+                      setReplyInput(text);
+                    }}
                     onSend={handleSend}
                     isSending={isSendingReply}
                   />

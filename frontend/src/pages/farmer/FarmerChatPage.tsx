@@ -11,7 +11,6 @@ import {
   MessageSquarePlus,
   Sprout,
   Globe,
-  BookOpen,
 } from "lucide-react";
 import { BottomNav } from "../../components/BottomNav";
 import {
@@ -33,6 +32,7 @@ import {
   type StoredChatMessage,
 } from "../../lib/chatStore";
 import { FarmerPageHeader } from "../../components/farmer/FarmerPageHeader";
+import { MaisyAnswer } from "../../components/farmer/MaisyAnswer";
 
 type ChatMessage = StoredChatMessage;
 
@@ -163,6 +163,7 @@ export const FarmerChatPage: React.FC = () => {
                 minute: "2-digit",
               }),
               ...(m.sources ? { sources: m.sources } : {}),
+              ...(m.grounding ? { grounding: m.grounding } : {}),
             })),
           };
         });
@@ -231,6 +232,7 @@ export const FarmerChatPage: React.FC = () => {
           minute: "2-digit",
         }),
         sources: response.sources,
+        grounding: response.grounding,
         farmContextUsed: response.farmContextUsed,
       };
       appendToSendThread(botMsg);
@@ -322,7 +324,7 @@ export const FarmerChatPage: React.FC = () => {
         {/* ========================================================= */}
         <p className="mx-4 mt-3 inline-flex items-center gap-1.5 self-start rounded-full bg-palay-soft px-3.5 py-2 font-display text-sm font-black text-palay-dark">
           <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-          Batay sa mga gabay ng DA Region II
+          May sanggunian ang sagot na galing sa gabay
         </p>
 
         {/* ========================================================= */}
@@ -393,42 +395,27 @@ export const FarmerChatPage: React.FC = () => {
                 msg.role === "user" ? "items-end" : "items-start"
               }`}
             >
-              <div
-                className={`max-w-[88%] sm:max-w-md rounded-2xl p-4 text-base leading-relaxed shadow-sm ${
-                  msg.role === "user"
-                    ? "bg-palay text-white rounded-br-none"
-                    : "bg-white text-uling rounded-tl-none border border-guhit"
-                }`}
-              >
-                <p className="whitespace-pre-line font-medium">{msg.text}</p>
-                <div
-                  className={`text-[13px] mt-2 text-right ${
-                    msg.role === "user" ? "text-white/80" : "text-gabi/70"
-                  }`}
-                >
-                  {msg.timestamp}
+              {msg.role === "user" ? (
+                <div className="max-w-[88%] sm:max-w-md rounded-2xl rounded-br-none bg-palay p-4 text-base leading-relaxed text-white shadow-sm">
+                  <p className="whitespace-pre-line font-medium">{msg.text}</p>
+                  <div className="mt-2 text-right text-[13px] text-white/80">{msg.timestamp}</div>
                 </div>
-              </div>
+              ) : (
+                <MaisyAnswer
+                  text={msg.text}
+                  sources={msg.sources}
+                  grounding={msg.grounding}
+                  footer={
+                    <div className="mt-2 text-right text-[13px] text-gabi/70">{msg.timestamp}</div>
+                  }
+                />
+              )}
 
-              {/* Citations Footer */}
-              {msg.sources && msg.sources.length > 0 && (
-                <div className="mt-1.5 flex flex-wrap gap-1 max-w-[88%] sm:max-w-md">
-                  {msg.sources.map((s, idx) => (
-                    <span
-                      key={idx}
-                      className="rounded-lg bg-palay-soft border border-guhit-strong px-2 py-0.5 text-[13px] font-bold text-palay-dark inline-flex items-center gap-1"
-                    >
-                      <BookOpen className="w-3 h-3 text-palay shrink-0" />
-                      <span>{s.title}</span>
-                    </span>
-                  ))}
-                  {msg.farmContextUsed && (
-                    <span className="rounded-lg bg-palay-soft border border-guhit-strong px-2 py-0.5 text-[13px] font-bold text-palay-dark inline-flex items-center gap-1">
-                      <Sprout className="w-3 h-3 text-palay shrink-0" />
-                      <span>Batay sa {farmData.variety}, {farmData.dap} araw mula pagtatanim</span>
-                    </span>
-                  )}
-                </div>
+              {msg.farmContextUsed && (
+                <span className="mt-1.5 inline-flex max-w-[88%] items-center gap-1 rounded-lg border border-guhit-strong bg-palay-soft px-2 py-0.5 text-[13px] font-bold text-palay-dark sm:max-w-md">
+                  <Sprout className="h-3 w-3 shrink-0 text-palay" aria-hidden="true" />
+                  <span>Batay sa {farmData.variety}, {farmData.dap} araw mula pagtatanim</span>
+                </span>
               )}
             </div>
           ))}
@@ -437,7 +424,7 @@ export const FarmerChatPage: React.FC = () => {
           {loading && (
             <div className="flex items-center gap-2 text-sm text-gabi italic p-3 bg-white rounded-2xl border border-guhit w-fit">
               <Bot className="w-4 h-4 text-palay animate-spin" />
-              <span>Binabasa ni Maisy ang mga gabay ng DA Region II…</span>
+              <span>Hinahanap ni Maisy ang sagot sa mga gabay…</span>
             </div>
           )}
 

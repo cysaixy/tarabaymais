@@ -1,115 +1,64 @@
 import React, { useMemo } from "react";
 import type { CaseItem } from "./types";
-import { getDamageBarColor, formatDamageType } from "./formatters";
+import { damageColor } from "./formatters";
 
 export interface AffectedAreaPanelProps {
   cases: CaseItem[];
 }
 
-const DEFAULT_TYPES = ["Bagyo", "Baha", "Pagdami ng Peste", "Tagtuyot"];
+const round1 = (n: number) => Math.round(n * 10) / 10;
 
-export const AffectedAreaPanel: React.FC<AffectedAreaPanelProps> = ({
-  cases,
-}) => {
-  const { totalHectares, summaryList, maxHectares } = useMemo(() => {
-    const total = cases.reduce((sum, c) => sum + (c.hectares || 0), 0);
-    const roundedTotal = Math.round(total * 10) / 10;
-
-    // Group hectares by mapped damage type
-    const map = new Map<string, number>();
-
-    // Initialize with default types if there are cases or if we want standard display
-    DEFAULT_TYPES.forEach((t) => map.set(t, 0));
-
-    cases.forEach((c) => {
-      const type = formatDamageType(c.damageType);
-      const curr = map.get(type) || 0;
-      map.set(type, curr + (c.hectares || 0));
-    });
-
-    // Create summary list
-    const list = Array.from(map.entries())
-      .map(([damageType, ha]) => ({
-        damageType,
-        hectares: Math.round(ha * 10) / 10,
-        fillColor: getDamageBarColor(damageType),
-      }))
-      // Filter out zero-hectare non-default types, or keep default types if cases exist
-      .filter((item) =>
-        cases.length > 0
-          ? item.hectares > 0 || DEFAULT_TYPES.includes(item.damageType)
-          : true,
-      )
-      .sort((a, b) => b.hectares - a.hectares);
-
-    const max = Math.max(...list.map((item) => item.hectares), 0);
-
+/** Total affected hectares per cause. Rejected reports are not damage, so they are left out. */
+export const AffectedAreaPanel: React.FC<AffectedAreaPanelProps> = ({ cases }) => {
+  const { total, rows, counted, unknown } = useMemo(() => {
+    const accepted = cases.filter((c) => c.rawStatus !== "REJECTED");
+    const byType = new Map<string, number>();
+    for (const c of accepted) byType.set(c.damageType, (byType.get(c.damageType) ?? 0) + (c.hectares ?? 0));
     return {
-      totalHectares: roundedTotal,
-      summaryList: list,
-      maxHectares: max > 0 ? max : 1,
+      total: round1(accepted.reduce((sum, c) => sum + (c.hectares ?? 0), 0)),
+      rows: [...byType].map(([type, ha]) => ({ type, ha: round1(ha) })).sort((a, b) => b.ha - a.ha),
+      counted: accepted.length,
+      unknown: accepted.filter((c) => c.hectares === null).length,
     };
   }, [cases]);
+  const max = Math.max(...rows.map((r) => r.ha), 0);
 
   return (
     <section
-      aria-labelledby="affected-area-title"
-      className="bg-[#0a3d2e] text-white rounded-[28px_28px_72px_28px] p-[24px_26px] flex flex-col gap-4 shadow-sm"
+      aria-labelledby="apektado-titulo"
+      className="flex flex-col gap-4 rounded-3xl border border-guhit bg-white p-5"
     >
       <div>
-        <p
-          id="affected-area-title"
-          className="text-[12px] font-bold tracking-widest text-[#bfe8d3] uppercase"
-        >
-          APEKTADONG TANIMAN
+        <h2 id="apektado-titulo" className="m-0 font-display text-[19px] font-black leading-tight text-uling">
+          Apektadong taniman
+        </h2>
+        <p className="m-0 mt-2 flex items-baseline gap-2">
+          <span className="font-display text-[44px] font-black leading-none text-uling">{total}</span>
+          <span className="text-base font-bold text-gabi">ektarya</span>
         </p>
-        <div className="flex items-baseline gap-1 mt-0.5">
-          <span className="text-[56px] sm:text-[64px] font-extrabold text-[#f5c518] leading-none">
-            {totalHectares}
-          </span>
-          <span className="text-[18px] font-bold text-[#dff5e9]">ha</span>
-        </div>
-        <p className="text-[13px] text-[#bfe8d3] font-medium mt-1">
-          sa {cases.length} kaso
-        </p>
+        <p className="m-0 mt-1 text-[15px] text-gabi">sa {counted} kaso</p>
+        {unknown > 0 && (
+          <p className="m-0 mt-1 text-sm text-gabi">Hindi kasama ang {unknown} kasong walang sukat.</p>
+        )}
       </div>
-
-      <div className="flex flex-col gap-3 pt-1">
-        {summaryList.map((item) => {
-          const widthPercent =
-            totalHectares > 0 && maxHectares > 0
-              ? Math.min(100, Math.max(0, (item.hectares / maxHectares) * 100))
-              : 0;
-
-          return (
-            <div key={item.damageType} className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between text-[14px]">
-                <span className="text-white font-medium">
-                  {item.damageType}
-                </span>
-                <span className="text-white font-bold">{item.hectares} ha</span>
-              </div>
-              {/* 10px tall track */}
-              <div
-                role="progressbar"
-                aria-valuenow={item.hectares}
-                aria-valuemin={0}
-                aria-valuemax={maxHectares}
-                aria-label={`${item.damageType}: ${item.hectares} ha`}
-                className="h-2.5 w-full rounded-full bg-[#1d5a45] overflow-hidden"
-              >
-                <div
-                  style={{
-                    width: `${widthPercent}%`,
-                    backgroundColor: item.fillColor,
-                  }}
-                  className="h-full rounded-full transition-all duration-300"
+      {rows.length > 0 && (
+        <ul className="m-0 flex list-none flex-col gap-3 p-0">
+          {rows.map(({ type, ha }) => (
+            <li key={type} className="flex flex-col gap-1.5">
+              <span className="flex items-center justify-between gap-2 text-[15px] text-uling">
+                <span>{type}</span>
+                <strong className="shrink-0">{ha} ektarya</strong>
+              </span>
+              <span aria-hidden="true" className="block h-2.5 overflow-hidden rounded-full bg-ulap">
+                <span
+                  className={`block h-full rounded-full ${damageColor(type)}`}
+                  style={{ width: `${max > 0 ? (ha / max) * 100 : 0}%` }}
                 />
-              </div>
-            </div>
-          );
-        })}
-      </div>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 };

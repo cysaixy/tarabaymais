@@ -12,6 +12,8 @@ import {
   BookOpen,
   Info,
   UserCheck,
+  Zap,
+  ZapOff,
 } from "lucide-react";
 import {
   scanPlantHealth,
@@ -24,6 +26,7 @@ import { useFarmSelection } from "../../context/farmSelectionContext";
 import { ApiError } from "../../lib/api";
 import { FarmCycleSelector } from "../../components/FarmCycleSelector";
 import { useNetworkStatus } from "../../hooks/useNetworkStatus";
+import { useLiveCamera } from "../../hooks/useLiveCamera";
 
 const SEVERITY_LABEL: Record<string, string> = {
   LOW: "Mababang Pinsala",
@@ -62,7 +65,6 @@ export const FarmerScannerPage: React.FC = () => {
   // opens the photo library without forcing the camera.
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
-  // Alias kept so handleResetScanner can clear both in one loop.
 
   const farmCtx = useFarmContext();
   const { selectedCycle } = useFarmSelection();
@@ -88,6 +90,12 @@ export const FarmerScannerPage: React.FC = () => {
   const [diagnosis, setDiagnosis] = useState<ScanDiagnosisResult | null>(null);
   const [logging, setLogging] = useState(false);
 
+  // The camera is open only while the farmer is aiming at a leaf.
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const aiming = !scanning && !diagnosis && !imagePreview;
+  const camera = useLiveCamera(videoRef, aiming);
+  const isLive = aiming && camera.status === "live";
+
   // Load queue count on mount
   useEffect(() => {
     const loadQueueCount = async () => {
@@ -98,14 +106,26 @@ export const FarmerScannerPage: React.FC = () => {
     void loadQueueCount();
   }, []);
 
+  const checkPhoto = async (file: File) => {
+    setImageFile(file);
+    setImagePreview(URL.createObjectURL(file));
+    await runDiagnosis(file);
+  };
+
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      const url = URL.createObjectURL(file);
-      setImageFile(file);
-      setImagePreview(url);
-      await runDiagnosis(file);
+    const file = e.target.files?.[0];
+    if (file) await checkPhoto(file);
+  };
+
+  const handleShutter = async () => {
+    if (imagePreview) {
+      handleResetScanner(); // back to the live camera for a new photo
+      return;
     }
+    const photo = isLive ? await camera.capture() : null;
+    if (photo) await checkPhoto(photo);
+    // No live picture: use the phone's own camera app instead.
+    else cameraInputRef.current?.click();
   };
 
   const runDiagnosis = async (file: File) => {
@@ -117,7 +137,7 @@ export const FarmerScannerPage: React.FC = () => {
       const res = await scanPlantHealth(file);
       setDiagnosis(res);
       setScannedAt(new Date());
-      toast.success("Natapos ang Pagsusuri ng AI!", {
+      toast.success("Tapos na ang pagsusuri!", {
         description: res.diseaseDetected
           ? `Natukoy: ${res.diseaseDetected}`
           : "Malusog ang pananim!",
@@ -127,8 +147,8 @@ export const FarmerScannerPage: React.FC = () => {
       const description =
         err instanceof ApiError
           ? err.message
-          : "Hindi matapos ang pagsusuri. Pakisubukan muli o i-check ang koneksyon.";
-      toast.error("Hindi Natapos ang Pag-scan", { description });
+          : "Hindi natapos ang pagsusuri. Tingnan kung may signal at subukan muli.";
+      toast.error("Hindi natapos ang pagsusuri", { description });
     } finally {
       setScanning(false);
     }
@@ -153,7 +173,7 @@ export const FarmerScannerPage: React.FC = () => {
     const cropCycleId = selectedCycle?.id ?? "";
     if (!cropCycleId) {
       toast.error("Walang napiling pananim", {
-        description: "Pumili ng sakahan at pananim sa ibaba bago i-log.",
+        description: "Pumili ng sakahan at pananim sa ibaba bago itala.",
       });
       return;
     }
@@ -186,6 +206,7 @@ export const FarmerScannerPage: React.FC = () => {
         severity,
         image: imageFile,
         aiDiagnosis: diagnosis as unknown as Record<string, unknown>,
+        scanId: diagnosis.scanId,
       });
 
       if (res.autoEscalatedCase) {
@@ -197,8 +218,8 @@ export const FarmerScannerPage: React.FC = () => {
           },
         );
       } else {
-        toast.success("Na-log bilang Obserbasyon!", {
-          description: "Nai-save ang resulta ng scan sa record ng pananim.",
+        toast.success("Naitala ang resulta!", {
+          description: "Nasa talaan na ng iyong pananim.",
         });
       }
       navigate("/farmer/history");
@@ -206,8 +227,8 @@ export const FarmerScannerPage: React.FC = () => {
       const description =
         err instanceof ApiError
           ? err.message
-          : "Hindi na-save ang obserbasyon. Pakisubukan muli.";
-      toast.error("Hindi Na-log ang Obserbasyon", { description });
+          : "Hindi naitala ang resulta. Pakisubukan muli.";
+      toast.error("Hindi naitala ang resulta", { description });
     } finally {
       setLogging(false);
     }
@@ -215,7 +236,7 @@ export const FarmerScannerPage: React.FC = () => {
 
   const handleQueueClick = () => {
     toast.info("Mga talang hindi pa naipapadala", {
-      description: `May ${queueCount} nakatagong tala sa telepono na handang i-sync kapag nagka-signal.`,
+      description: `May ${queueCount} nakatagong tala sa telepono na ipapadala kapag may signal na.`,
     });
   };
 
@@ -626,6 +647,29 @@ export const FarmerScannerPage: React.FC = () => {
               <path d="M50 405 C 160 315, 245 200, 328 46" fill="none" stroke="#8CC572" strokeWidth="3" strokeLinecap="round" />
             </svg>
           )}
+          {aiming && (
+            <video
+              ref={videoRef}
+              aria-label="Kuha ng kamera"
+              autoPlay
+              muted
+              playsInline
+              className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${isLive ? "opacity-100" : "opacity-0"}`}
+            />
+          )}
+          {isLive && camera.torch.available && (
+            <button
+              type="button"
+              onClick={() => void camera.toggleTorch()}
+              aria-pressed={camera.torch.on}
+              aria-label="Ilaw ng kamera"
+              className={`absolute bottom-3.5 right-3.5 z-10 flex h-[52px] w-[52px] cursor-pointer items-center justify-center rounded-full ${
+                camera.torch.on ? "bg-mais text-uling" : "bg-black/55 text-white"
+              }`}
+            >
+              {camera.torch.on ? <Zap className="h-6 w-6" aria-hidden="true" /> : <ZapOff className="h-6 w-6" aria-hidden="true" />}
+            </button>
+          )}
           <div className="absolute left-3.5 right-3.5 top-3.5 flex items-end gap-2">
             <img src="/assets/maisy/maisy-happy.png" alt="" className="h-[54px] w-[54px] shrink-0 object-contain" />
             <p
@@ -636,7 +680,13 @@ export const FarmerScannerPage: React.FC = () => {
                 ? "Hindi natapos ang pagsusuri. Subukan muli o kumuha ng bagong litrato."
                 : isOffline
                   ? "Walang signal. Kailangan ng signal para masuri ang litrato."
-                  : "Ilapit ang isang dahon at siguraduhing maliwanag."}
+                  : camera.status === "starting"
+                    ? "Binubuksan ang kamera. Pindutin ang Payagan o Allow kapag nagtanong ang telepono."
+                    : camera.status === "blocked"
+                      ? "Hindi pinayagan ang kamera. Pindutin ang Kuhanan, o payagan ang kamera sa settings ng browser."
+                      : camera.status === "unavailable"
+                        ? "Pindutin ang Kuhanan para buksan ang kamera ng telepono."
+                        : "Itapat ang isang dahon sa loob ng guhit, saka pindutin ang Kuhanan."}
             </p>
           </div>
           {!imagePreview && (
@@ -673,8 +723,8 @@ export const FarmerScannerPage: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => cameraInputRef.current?.click()}
-            aria-label="Kuhanan ng litrato at suriin"
+            onClick={() => void handleShutter()}
+            aria-label={imagePreview ? "Kumuha ng bagong litrato" : "Kuhanan ng litrato at suriin"}
             className="flex cursor-pointer flex-col items-center gap-1.5 justify-self-center font-display text-base font-black"
           >
             <span className="flex h-[92px] w-[92px] items-center justify-center rounded-full border-[5px] border-white">
@@ -682,7 +732,7 @@ export const FarmerScannerPage: React.FC = () => {
                 <Camera className="h-8 w-8" aria-hidden="true" />
               </span>
             </span>
-            Kuhanan
+            {imagePreview ? "Kumuha ulit" : "Kuhanan"}
           </button>
           <button
             type="button"

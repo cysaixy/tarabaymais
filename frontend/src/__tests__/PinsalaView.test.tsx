@@ -1,340 +1,311 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
-import { PinsalaView } from "../components/pinsala/PinsalaView";
+import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
+import { act, render, screen, fireEvent, within } from "@testing-library/react";
 import type { DisasterReport } from "../services/case.service";
 
-const mockDisasterReports: DisasterReport[] = [
-  {
-    id: "case-1",
-    farmId: "farm-1",
+const uploadDisasterPhotos = vi.fn();
+vi.mock("../services/case.service", () => ({
+  uploadDisasterPhotos: (...args: unknown[]) => uploadDisasterPhotos(...args),
+}));
+
+import { PinsalaView, type PinsalaViewProps } from "../components/pinsala/PinsalaView";
+import { extractHectares } from "../components/pinsala/formatters";
+import { sortCases } from "../components/pinsala/caseList";
+import type { CaseItem } from "../components/pinsala/types";
+import { registeredLocationKey } from "../data/cagayanBarangays";
+
+const report = (
+  n: number,
+  over: Partial<DisasterReport>,
+  barangay = "Centro Norte (Pob.)",
+  farmer = { firstName: "Cyrus", lastName: "Ramos", phone: "+639171234567" },
+): DisasterReport => ({
+  id: `case-${n}`,
+  farmId: `farm-${n}`,
+  disasterType: "FLOOD",
+  damagePercentage: 50,
+  status: "SUBMITTED",
+  notes: null,
+  createdAt: `2026-10-2${n}T10:00:00Z`,
+  farm: { name: "Sakahan sa Alcala", barangay, municipality: "Alcala", farmer },
+  ...over,
+});
+
+const lina = { firstName: "Lina", lastName: "Cruz", phone: "" };
+// The server sends the newest report first.
+const REPORTS: DisasterReport[] = [
+  report(5, { disasterType: "DROUGHT", status: "RESOLVED", notes: "[Naapektuhan: 1.3 ha mula sa 2 ha (65%)]" }),
+  report(4, { disasterType: "PEST_OUTBREAK", status: "REJECTED", notes: "[Naapektuhan: 4 ha]", rejectionReason: "Doble" }, "Leonarda", lina),
+  report(3, { status: "INSPECTED", notes: "[Naapektuhan: 2.5 ha] lubog sa tubig" }, "Leonarda", lina),
+  report(2, { disasterType: "TYPHOON", status: "ACTION", notes: "[Naapektuhan: 2.5 ha]" }),
+  report(1, {
     disasterType: "PEST_OUTBREAK",
-    damagePercentage: 40,
-    status: "SUBMITTED",
-    notes: "ang bilis ng pag dami ng mga pest (Magsasaka: Cyrus)",
-    createdAt: "2026-10-20T10:00:00Z",
-    farm: {
-      name: "Sakahan ni Cyrus",
-      barangay: "Centro Norte (Pob.)",
-      municipality: "Alcala",
-    },
-  },
-  {
-    id: "case-2",
-    farmId: "farm-2",
-    disasterType: "TYPHOON",
-    damagePercentage: 100,
-    status: "SUBMITTED",
-    notes: "[Naapektuhan: 2.5 ha] pinsala sa hangin (Magsasaka: Cyrus)",
-    createdAt: "2026-10-21T10:00:00Z",
-    farm: {
-      name: "Sakahan ni Cyrus",
-      barangay: "Centro Norte (Pob.)",
-      municipality: "Alcala",
-    },
-  },
-  {
-    id: "case-3",
-    farmId: "farm-3",
-    disasterType: "FLOOD",
-    damagePercentage: 100,
-    status: "SUBMITTED",
-    notes: "[Naapektuhan: 2.5 ha] lubog sa tubig (Magsasaka: CITY)",
-    createdAt: "2026-10-22T10:00:00Z",
-    farm: {
-      name: "Sakahan ni CITY",
-      barangay: "Leonarda",
-      municipality: "Alcala",
-    },
-  },
-  {
-    id: "case-4",
-    farmId: "farm-4",
-    disasterType: "PEST_OUTBREAK",
-    damagePercentage: 50,
-    status: "SUBMITTED",
-    notes: "[Naapektuhan: 1.3 ha] peste (Magsasaka: CITY)",
-    createdAt: "2026-10-23T10:00:00Z",
-    farm: {
-      name: "Sakahan ni CITY",
-      barangay: "Leonarda",
-      municipality: "Alcala",
-    },
-  },
-  {
-    id: "case-5",
-    farmId: "farm-5",
-    disasterType: "DROUGHT",
-    damagePercentage: 50,
-    status: "RESOLVED",
-    notes: "[Naapektuhan: 1.3 ha] tuyo ang lupa (Magsasaka: Cyrus)",
-    createdAt: "2026-10-24T10:00:00Z",
-    farm: {
-      name: "Sakahan ni Cyrus",
-      barangay: "Centro Norte (Pob.)",
-      municipality: "Alcala",
-    },
-  },
+    notes: "mabilis kumalat ang peste [Petsa ng Kalamidad: 2026-10-19] [Naapektuhan: 1 ha]",
+    estimatedLoss: "36000",
+  }),
 ];
 
-describe("PinsalaView Component", () => {
-  it("renders page header and all status filter chips with accurate counts", () => {
-    render(
-      <PinsalaView
-        disasterReports={mockDisasterReports}
-        onVerifyCase={vi.fn()}
-      />
-    );
-
-    expect(screen.getByRole("heading", { level: 1, name: "Mga Kaso ng Pinsala" })).toBeInTheDocument();
-
-    const tabs = screen.getAllByRole("tab");
-    expect(tabs[0]).toHaveTextContent("Lahat5");
-    expect(tabs[1]).toHaveTextContent("Bago4");
-    expect(tabs[2]).toHaveTextContent("Sinusuri0");
-    expect(tabs[3]).toHaveTextContent("Na-verify0");
-    expect(tabs[4]).toHaveTextContent("Aksyon0");
-    expect(tabs[5]).toHaveTextContent("Resolved1");
+const setup = (props: Partial<PinsalaViewProps> = {}) => {
+  const onChangeStatus = vi.fn().mockResolvedValue(true);
+  const view = render(<PinsalaView disasterReports={REPORTS} onChangeStatus={onChangeStatus} {...props} />);
+  return { onChangeStatus, ...view };
+};
+const tab = (name: RegExp) => screen.getByRole("tab", { name });
+const card = () => screen.getByRole("article");
+const pickPhoto = (container: HTMLElement) =>
+  fireEvent.change(container.querySelector("input[capture]")!, {
+    target: { files: [new File(["x"], "bukid.jpg", { type: "image/jpeg" })] },
   });
 
-  it("renders the selected case card with Filipino labels and mapped enums", () => {
-    render(
-      <PinsalaView
-        disasterReports={mockDisasterReports}
-        onVerifyCase={vi.fn()}
-      />
-    );
+beforeAll(() => {
+  Object.defineProperty(URL, "createObjectURL", { value: () => "blob:bukid", configurable: true });
+  Object.defineProperty(URL, "revokeObjectURL", { value: () => undefined, configurable: true });
+});
+beforeEach(() => {
+  uploadDisasterPhotos.mockReset().mockResolvedValue([]);
+});
 
-    // Selected case is Blg. 1 (case-1): PEST_OUTBREAK -> Pagdami ng Peste
-    expect(screen.getByText(/NAPILING KASO/i)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 2, name: "Pagdami ng Peste" })).toBeInTheDocument();
-    expect(screen.getByText("ang bilis ng pag dami ng mga pest")).toBeInTheDocument();
-    expect(screen.getByText("Tala sa Sakahan")).toBeInTheDocument();
-
-    // Process steps inside the selected card
-    const stepList = screen.getByRole("list", { name: "Proseso ng Kaso" });
-    expect(within(stepList).getByText("Naisumite")).toBeInTheDocument();
-    expect(within(stepList).getByText("Sinusuri")).toBeInTheDocument();
-    expect(within(stepList).getByText("Na-verify sa bukid")).toBeInTheDocument();
-    expect(within(stepList).getByText("Aksyon")).toBeInTheDocument();
+describe("PinsalaView", () => {
+  it("counts every status, including reports that were not accepted", () => {
+    setup();
+    expect(tab(/^Lahat/)).toHaveTextContent("Lahat5");
+    expect(tab(/^Bago/)).toHaveTextContent("Bago1");
+    expect(tab(/^Nainspeksyon na/)).toHaveTextContent("1");
+    expect(tab(/^Naayos na/)).toHaveTextContent("1");
+    expect(tab(/^Hindi tinanggap/)).toHaveTextContent("1");
   });
 
-  it("calculates total hectares in dark summary panel and groups by damage type", () => {
-    render(
-      <PinsalaView
-        disasterReports={mockDisasterReports}
-        onVerifyCase={vi.fn()}
-      />
-    );
-
-    const summarySection = screen.getByRole("region", { name: "APEKTADONG TANIMAN" });
-    expect(within(summarySection).getByText("8.6")).toBeInTheDocument();
-    expect(within(summarySection).getByText("sa 5 kaso")).toBeInTheDocument();
-
-    const barangaySection = screen.getByRole("region", { name: "Kaso ayon sa Barangay" });
-    expect(within(barangaySection).getByText("Centro Norte (Pob.)")).toBeInTheDocument();
-    expect(within(barangaySection).getByText("3")).toBeInTheDocument();
-    expect(within(barangaySection).getByText("Leonarda")).toBeInTheDocument();
-    expect(within(barangaySection).getByText("2")).toBeInTheDocument();
+  it("opens the case that was clicked elsewhere, with its full details", () => {
+    setup({ initialCaseId: "case-1" });
+    expect(within(card()).getByRole("heading", { level: 2, name: "Pagdami ng peste" })).toBeInTheDocument();
+    expect(within(card()).getByText("Cyrus Ramos")).toBeInTheDocument();
+    expect(within(card()).getByRole("link", { name: "Tawagan si Cyrus Ramos" })).toHaveAttribute("href", "tel:+639171234567");
+    expect(within(card()).getByText("mabilis kumalat ang peste")).toBeInTheDocument();
+    expect(within(card()).getByText("1 ektarya")).toBeInTheDocument();
+    expect(within(card()).getByText("₱36,000")).toBeInTheDocument();
   });
 
-  it("renders compact rows for other cases and switches selected case on click", () => {
-    render(
-      <PinsalaView
-        disasterReports={mockDisasterReports}
-        onVerifyCase={vi.fn()}
-      />
-    );
-
-    // Other cases: Blg. 2, 3, 4, 5 exist in the DOM
-    expect(screen.getAllByText("Blg. 2").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Blg. 3").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Blg. 4").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Blg. 5").length).toBeGreaterThan(0);
-
-    // Click on Blg. 2 (TYPHOON -> Bagyo)
-    const row2Btn = screen.getByRole("button", { name: /Piliin ang Kaso Blg\. 2/i });
-    fireEvent.click(row2Btn);
-
-    // Now Selected Case should be Blg. 2 Bagyo
-    expect(screen.getByText(/NAPILING KASO/i)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 2, name: "Bagyo" })).toBeInTheDocument();
-
-    // Blg. 1 should now be in the other cases list
-    expect(screen.getByRole("button", { name: /Piliin ang Kaso Blg\. 1/i })).toBeInTheDocument();
+  it("shows only the chosen barangay and keeps the case numbers", () => {
+    setup({ selectedLocationKey: registeredLocationKey("Alcala", "Leonarda") });
+    expect(tab(/^Lahat/)).toHaveTextContent("Lahat2");
+    expect(within(card()).getByText(/^Kaso 3 ·/)).toBeInTheDocument();
   });
 
-  it("handles filtering by status chip", () => {
-    render(
-      <PinsalaView
-        disasterReports={mockDisasterReports}
-        onVerifyCase={vi.fn()}
-      />
-    );
-
-    // Click Aprubado chip
-    const aprubadoTab = screen.getByRole("tab", { name: /Resolved/i });
-    fireEvent.click(aprubadoTab);
-
-    // Only Case 5 is Aprubado (Tagtuyot, 1.3 ha)
-    expect(screen.getByText(/NAPILING KASO/i)).toBeInTheDocument();
-    expect(screen.getByText(/BLG\. 5/i)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 2, name: "Tagtuyot" })).toBeInTheDocument();
-
-    // Exactly one case: other-cases list is hidden!
-    expect(screen.queryByRole("button", { name: /Piliin ang Kaso/i })).not.toBeInTheDocument();
-
-    // Summary panel shows 1.3 ha in 1 case
-    const summarySection = screen.getByRole("region", { name: "APEKTADONG TANIMAN" });
-    expect(within(summarySection).getByText("1.3")).toBeInTheDocument();
-    expect(within(summarySection).getByText("sa 1 kaso")).toBeInTheDocument();
+  it("leaves rejected reports out of the affected area", () => {
+    setup();
+    fireEvent.click(tab(/^Lahat/));
+    const panel = screen.getByRole("region", { name: "Apektadong taniman" });
+    expect(within(panel).getByText("7.3")).toBeInTheDocument(); // 1.3 + 2.5 + 2.5 + 1, without the rejected 4
+    expect(within(panel).getByText("sa 4 kaso")).toBeInTheDocument();
   });
 
-  it("shows empty state when no cases match the active filter", () => {
-    render(
-      <PinsalaView
-        disasterReports={mockDisasterReports}
-        onVerifyCase={vi.fn()}
-      />
-    );
-
-    // Click Sinusuri (count 0)
-    const sinusuriTab = screen.getByRole("tab", { name: /Sinusuri/i });
-    fireEvent.click(sinusuriTab);
-
-    expect(screen.getByText("Walang kaso sa napiling katayuan.")).toBeInTheDocument();
-    const summarySection = screen.getByRole("region", { name: "APEKTADONG TANIMAN" });
-    expect(within(summarySection).getByText("0")).toBeInTheDocument();
-    expect(within(summarySection).getByText("sa 0 kaso")).toBeInTheDocument();
+  it("offers only the next steps the server accepts", () => {
+    setup({ initialCaseId: "case-2" }); // May aksyon na
+    expect(within(card()).getByRole("button", { name: "Naayos na" })).toBeInTheDocument();
+    expect(within(card()).queryByRole("button", { name: /Hindi tatanggapin/ })).not.toBeInTheDocument();
+    fireEvent.click(tab(/^Naayos na/));
+    fireEvent.click(screen.getByRole("button", { name: /Buksan ang kaso 5/ }));
+    expect(within(card()).queryByText("Susunod na gagawin")).not.toBeInTheDocument();
   });
 
-  it("disables primary button when case is already Aprubado or Na-verify", () => {
-    const onVerify = vi.fn();
-    render(
-      <PinsalaView
-        disasterReports={[mockDisasterReports[4]!]} // Case 5 is Aprubado
-        onVerifyCase={onVerify}
-      />
-    );
-
-    const verifyBtn = screen.getByRole("button", { name: /I-verify sa Bukid/i });
-    expect(verifyBtn).toBeDisabled();
-    fireEvent.click(verifyBtn);
-    expect(onVerify).not.toHaveBeenCalled();
-  });
-
-  it("calls onVerifyCase when primary button is clicked on an unverified case", () => {
-    const onVerify = vi.fn();
-    render(
-      <PinsalaView
-        disasterReports={mockDisasterReports}
-        onVerifyCase={onVerify}
-      />
-    );
-
-    const verifyBtn = screen.getByRole("button", { name: /I-verify sa Bukid/i });
-    expect(verifyBtn).not.toBeDisabled();
-    fireEvent.click(verifyBtn);
-    expect(onVerify).toHaveBeenCalledWith("case-1");
-  });
-
-  it("blocks Aksyon on a new report until it is verified (server rule)", () => {
-    const onAction = vi.fn();
-    render(
-      <PinsalaView
-        disasterReports={mockDisasterReports}
-        onVerifyCase={vi.fn()}
-        onActionCase={onAction}
-        onApproveCase={vi.fn()}
-      />
-    );
-
-    const approveBtn = screen.getByRole("button", { name: /Markahan ang kaso/i });
-    expect(approveBtn).toBeDisabled();
-    expect(screen.getByText(/I-verify muna sa bukid/i)).toBeInTheDocument();
-  });
-
-  it("calls onActionCase when Markahan bilang Aksyon is clicked on a verified case", () => {
-    const onAction = vi.fn();
-    const verified = mockDisasterReports.map((r, i) =>
-      i === 0 ? { ...r, status: "INSPECTED" as const } : r,
-    );
-    render(
-      <PinsalaView
-        disasterReports={verified}
-        onVerifyCase={vi.fn()}
-        onActionCase={onAction}
-        onApproveCase={vi.fn()}
-      />
-    );
-
-    const approveBtn = screen.getByRole("button", { name: /Markahan ang kaso/i });
-    expect(approveBtn).not.toBeDisabled();
-    fireEvent.click(approveBtn);
-    expect(onAction).toHaveBeenCalledWith("case-1");
-  });
-
-  it("rejecting a claim requires a reason", () => {
-    const onReject = vi.fn();
-    render(
-      <PinsalaView
-        disasterReports={mockDisasterReports}
-        onVerifyCase={vi.fn()}
-        onRejectCase={onReject}
-      />
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: /Tanggihan ang claim…/i }));
-    const confirm = screen.getByRole("button", { name: /Tanggihan ang Claim$/i });
-    expect(confirm).toBeDisabled();
-    fireEvent.change(screen.getByLabelText(/Dahilan ng pagtanggi/i), {
-      target: { value: "Doble ang ulat" },
+  it("starts the review, and stays on the same case after the status changes", async () => {
+    const { onChangeStatus, rerender } = setup();
+    fireEvent.click(tab(/^Bago/));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Simulan ang pagsusuri" }));
     });
-    expect(confirm).not.toBeDisabled();
-    fireEvent.click(confirm);
-    expect(onReject).toHaveBeenCalledWith("case-1", "Doble ang ulat");
+    expect(onChangeStatus).toHaveBeenCalledWith("case-1", "UNDER_REVIEW", undefined);
+    const next = REPORTS.map((r) => (r.id === "case-1" ? { ...r, status: "UNDER_REVIEW" as const } : r));
+    rerender(<PinsalaView disasterReports={next} onChangeStatus={onChangeStatus} />);
+    expect(within(card()).getByText(/^Kaso 1 ·/)).toBeInTheDocument();
   });
 
-  it("does not render Humingi ng Dokumento button", () => {
-    render(
-      <PinsalaView
-        disasterReports={mockDisasterReports}
-        onVerifyCase={vi.fn()}
-      />
-    );
-
-    expect(screen.queryByText(/Humingi ng Dokumento/i)).not.toBeInTheDocument();
+  it("asks before closing a case for good", async () => {
+    const { onChangeStatus } = setup({ initialCaseId: "case-2" });
+    fireEvent.click(within(card()).getByRole("button", { name: "Naayos na" }));
+    expect(onChangeStatus).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Oo, naayos na" }));
+    });
+    expect(onChangeStatus).toHaveBeenCalledWith("case-2", "RESOLVED", undefined);
   });
 
-  it("renders skeletons when isLoading is true", () => {
-    render(
-      <PinsalaView
-        disasterReports={[]}
-        isLoading={true}
-        onVerifyCase={vi.fn()}
-      />
-    );
+  it("never carries picked photos over to another farmer's case", async () => {
+    const { container } = setup({ initialCaseId: "case-3" });
+    pickPhoto(container);
+    expect(screen.getByAltText("Bagong litrato 1")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Buksan ang kaso 1:/ }));
+    expect(screen.queryByAltText("Bagong litrato 1")).not.toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Simulan ang pagsusuri" }));
+    });
+    expect(uploadDisasterPhotos).not.toHaveBeenCalled();
+  });
 
-    expect(screen.getByLabelText("Naglo-load ang napiling kaso")).toBeInTheDocument();
-    expect(screen.getByLabelText("Naglo-load ang buod ng apektadong taniman")).toBeInTheDocument();
-    expect(screen.getByLabelText("Naglo-load ang datos ng barangay")).toBeInTheDocument();
+  it("does not change the status when the photos fail to upload", async () => {
+    uploadDisasterPhotos.mockRejectedValue(new Error("walang signal"));
+    const { container, onChangeStatus } = setup({ initialCaseId: "case-3" });
+    pickPhoto(container);
+    await act(async () => {
+      fireEvent.click(within(card()).getByRole("button", { name: "May aksyon na" }));
+    });
+    expect(uploadDisasterPhotos).toHaveBeenCalledWith("case-3", [expect.any(File)]);
+    expect(onChangeStatus).not.toHaveBeenCalled();
+    expect(screen.getByAltText("Bagong litrato 1")).toBeInTheDocument();
+  });
+
+  it("leaves room for inspection photos when the farmer already sent 3", () => {
+    const withPhotos = (n: number) =>
+      REPORTS.map((r) => (r.id === "case-3" ? { ...r, photoUrls: Array.from({ length: n }, (_, i) => `/p${i}.jpg`) } : r));
+    const { rerender, onChangeStatus } = setup({ initialCaseId: "case-3", disasterReports: withPhotos(3) });
+    expect(within(card()).getByText("(hanggang 3)")).toBeInTheDocument();
+    expect(within(card()).getByRole("button", { name: "Kumuha" })).toBeInTheDocument();
+    rerender(<PinsalaView disasterReports={withPhotos(6)} onChangeStatus={onChangeStatus} initialCaseId="case-3" />);
+    expect(within(card()).queryByRole("button", { name: "Kumuha" })).not.toBeInTheDocument();
+    expect(within(card()).getByText("Puno na ang mga litrato ng ulat na ito.")).toBeInTheDocument();
+  });
+
+  it("needs a reason to turn down a report and to open it again", async () => {
+    const { onChangeStatus } = setup({ initialCaseId: "case-1" });
+    fireEvent.click(screen.getByRole("button", { name: "Hindi tatanggapin…" }));
+    const confirm = screen.getByRole("button", { name: "Huwag tanggapin ang ulat" });
+    expect(confirm).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Bakit hindi tatanggapin?"), { target: { value: " Doble ang ulat " } });
+    await act(async () => {
+      fireEvent.click(confirm);
+    });
+    expect(onChangeStatus).toHaveBeenCalledWith("case-1", "REJECTED", "Doble ang ulat");
+
+    fireEvent.click(tab(/^Hindi tinanggap/));
+    fireEvent.click(screen.getByRole("button", { name: /Buksan ang kaso 4/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Buksan muli…" }));
+    fireEvent.change(screen.getByLabelText("Bakit bubuksan muli?"), { target: { value: "May bagong litrato" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Buksan muli ang kaso" }));
+    });
+    expect(onChangeStatus).toHaveBeenLastCalledWith("case-4", "UNDER_REVIEW", "May bagong litrato");
+  });
+
+  it("searches by barangay and by case number, and can be cleared", () => {
+    setup();
+    const box = screen.getByRole("searchbox", { name: "Maghanap ng kaso ng pinsala" });
+    fireEvent.change(box, { target: { value: "leonarda" } });
+    expect(tab(/^Lahat/)).toHaveTextContent("Lahat2");
+    fireEvent.change(box, { target: { value: "#1" } });
+    expect(within(card()).getByText(/^Kaso 1 ·/)).toBeInTheDocument();
+    fireEvent.change(box, { target: { value: "walang ganito" } });
+    fireEvent.click(screen.getByRole("button", { name: "Burahin ang hinahanap" }));
+    expect(tab(/^Lahat/)).toHaveTextContent("Lahat5");
+  });
+
+  it("shows a loading problem instead of an empty list", () => {
+    const onRetry = vi.fn();
+    setup({ disasterReports: [], error: "Hindi makuha ang pinakabagong mga kaso.", onRetry });
+    expect(screen.getByRole("alert")).toHaveTextContent("Hindi makuha");
+    expect(screen.queryByText("Wala pang ulat ng pinsala.")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Subukan muli" }));
+    expect(onRetry).toHaveBeenCalled();
+  });
+
+  it("shows a skeleton while loading", () => {
+    setup({ disasterReports: [], isLoading: true });
+    expect(screen.getByRole("status", { name: "Kinukuha ang mga kaso" })).toBeInTheDocument();
   });
 });
 
-describe("PinsalaView search", () => {
-  const search = () => screen.getByRole("searchbox", { name: "Maghanap ng kaso ng pinsala" });
+describe("PinsalaView with many cases", () => {
+  const listed = () =>
+    within(screen.getByRole("region", { name: "Listahan ng mga kaso" })).queryAllByRole("button", {
+      name: /^Buksan ang kaso/,
+    });
+  const many = Array.from({ length: 45 }, (_, i) =>
+    report(1, { id: `m-${i}`, createdAt: new Date(Date.UTC(2026, 9, 1, i)).toISOString() }, i < 30 ? "Leonarda" : "Baybayog"),
+  );
 
-  it("filters cases and chip counts by barangay", () => {
-    render(<PinsalaView disasterReports={mockDisasterReports} onVerifyCase={vi.fn()} />);
-    fireEvent.change(search(), { target: { value: "leonarda" } });
-    expect(screen.getAllByRole("tab")[0]).toHaveTextContent("Lahat2");
-    expect(screen.getByText("2 kasong tugma")).toBeInTheDocument();
+  it("opens on the unfinished cases only", () => {
+    setup();
+    expect(tab(/^Kailangan ng aksyon/)).toHaveAttribute("aria-selected", "true");
+    expect(listed()).toHaveLength(3);
+    expect(screen.queryByRole("button", { name: /Buksan ang kaso 5/ })).not.toBeInTheDocument();
   });
 
-  it("shows a clear button when nothing matches", () => {
-    render(<PinsalaView disasterReports={mockDisasterReports} onVerifyCase={vi.fn()} />);
-    fireEvent.change(search(), { target: { value: "walang ganito" } });
-    expect(screen.getByText("Walang tugma sa “walang ganito”.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Burahin ang hinahanap" }));
-    expect(screen.getAllByRole("tab")[0]).toHaveTextContent("Lahat5");
+  it("shows 20 at a time", () => {
+    setup({ disasterReports: many });
+    expect(listed()).toHaveLength(20);
+    fireEvent.click(screen.getByRole("button", { name: "Magpakita pa (25 ang natitira)" }));
+    expect(listed()).toHaveLength(40);
+    fireEvent.click(tab(/^Bago/)); // a different list starts from the top again
+    expect(listed()).toHaveLength(20);
+  });
+
+  it("groups the cases by barangay, the busiest first", () => {
+    setup({ disasterReports: many });
+    fireEvent.click(screen.getByRole("button", { name: "Kada barangay" }));
+    expect(listed()).toHaveLength(0);
+    const groups = screen.getAllByRole("button", { expanded: false });
+    expect(groups[0]).toHaveTextContent("Leonarda, Alcala30 kaso");
+    fireEvent.click(groups[1]!);
+    expect(listed()).toHaveLength(15);
+  });
+
+  it("filters by cause together with the status", () => {
+    setup();
+    fireEvent.change(screen.getByLabelText("Sanhi ng pinsala"), { target: { value: "Pagdami ng peste" } });
+    expect(listed()).toHaveLength(1);
+    expect(tab(/^Lahat/)).toHaveTextContent("Lahat2");
+  });
+
+  it("finds a closed case from the to-do list", () => {
+    setup();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "tagtuyot" } });
+    expect(screen.getByText(/pero may 1 sa ibang katayuan/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Hanapin sa lahat" }));
+    expect(listed()).toHaveLength(1);
+  });
+
+  it("keeps a closed case open, then moves on to the next one", async () => {
+    const { onChangeStatus, rerender } = setup();
+    fireEvent.click(screen.getByRole("button", { name: /Buksan ang kaso 2/ }));
+    fireEvent.click(within(card()).getByRole("button", { name: "Naayos na" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Oo, naayos na" }));
+    });
+    const after = REPORTS.map((r) => (r.id === "case-2" ? { ...r, status: "RESOLVED" as const } : r));
+    rerender(<PinsalaView disasterReports={after} onChangeStatus={onChangeStatus} />);
+    expect(within(card()).getByText(/^Kaso 2 ·/)).toBeInTheDocument();
+    expect(listed()).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Susunod na kaso" }));
+    expect(within(card()).getByText(/^Kaso 1 ·/)).toBeInTheDocument();
+  });
+});
+
+describe("sortCases", () => {
+  const now = Date.parse("2026-12-01T00:00:00Z");
+  const item = (caseNo: number, daysAgo: number, damagePercentage: number, rawStatus = "SUBMITTED") =>
+    ({ caseNo, damagePercentage, rawStatus, hectares: damagePercentage / 10, createdAt: new Date(now - daysAgo * 86_400_000).toISOString() }) as CaseItem;
+  const cases = [
+    item(6, 1, 20),
+    item(5, 2, 80),
+    item(4, 9, 20),
+    item(3, 10, 90),
+    item(2, 20, 90, "ACTION"),
+    item(1, 30, 90, "RESOLVED"),
+  ];
+  const order = (sort: Parameters<typeof sortCases>[1]) => sortCases(cases, sort, now).map((c) => c.caseNo);
+
+  it("puts heavy damage and long waits first, then cases with action, then closed ones", () => {
+    expect(order("urgent")).toEqual([3, 4, 5, 2, 6, 1]);
+  });
+  it("sorts by age and by area", () => {
+    expect(order("newest")).toEqual([6, 5, 4, 3, 2, 1]);
+    expect(order("largest")[0]).toBe(1);
+  });
+});
+
+describe("extractHectares", () => {
+  it("uses what the farmer wrote, then the farm size, and never guesses", () => {
+    expect(extractHectares("[Naapektuhan: 1.5 ha mula sa 3 ha (50%)]", 50, 10)).toBe(1.5);
+    expect(extractHectares(null, 40, "2.5")).toBe(1);
+    expect(extractHectares("umulan ng 2 hapon", 40, null)).toBeNull();
+    expect(extractHectares(null, 40, null)).toBeNull();
   });
 });

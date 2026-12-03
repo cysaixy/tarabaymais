@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { RagService } from "../services/rag.service";
+import { RagService, type RetrievedChunk } from "../services/rag.service";
 import { asyncHandler } from "../utils/asyncHandler";
 import { sendSuccess } from "../utils/apiResponse";
 import { ApiError } from "../utils/ApiError";
@@ -9,6 +9,16 @@ import { Prisma, Role } from "@prisma/client";
 import prisma from "../config/prisma";
 import { assertChatQuota } from "../lib/aiQuota";
 import { farmScope } from "../lib/jurisdiction";
+import { farmContextText, technicianPassages } from "../lib/farmRecords";
+import {
+  buildChatPrompt,
+  groundAnswer,
+  packProof,
+  passageOnlyAnswer,
+  pickChatChunks,
+  unpackProof,
+  withoutCitations,
+} from "../lib/chatGrounding";
 
 // ── Input schema ──────────────────────────────────────────────────────────────
 
@@ -61,7 +71,9 @@ export const getChatHistory = asyncHandler(async (req: Request, res: Response) =
     orderBy: { createdAt: "asc" },
     take: 200,
   });
-  sendSuccess(res, 200, { data: { messages } });
+  sendSuccess(res, 200, {
+    data: { messages: messages.map((m) => ({ ...m, ...unpackProof(m.sources) })) },
+  });
 });
 
 /** DELETE /api/v1/ai/chat/history?cropCycleId= — farmer clears their own chat. */
@@ -99,15 +111,15 @@ export const handleRagChat = asyncHandler(
     });
     const historyText = history
       .reverse()
-      .map((m) => `${m.role === "user" ? "Magsasaka" : "Maisy"}: ${m.content.slice(0, 600)}`)
+      .map((m) => `${m.role === "user" ? "Magsasaka" : "Maisy"}: ${withoutCitations(m.content).slice(0, 600)}`)
       .join("\n");
 
     await saveChatMessage(userId, cropCycleId, "user", prompt);
 
-    // 1. Fetch relevant vector knowledge (top 4 chunks)
-    let knowledgeChunks: any[] = [];
+    // 1. Fetch relevant vector knowledge (top 4 chunks, without the loose matches)
+    let knowledgeChunks: RetrievedChunk[] = [];
     try {
-      knowledgeChunks = await RagService.retrieveRelevantChunks(prompt, 4);
+      knowledgeChunks = pickChatChunks(await RagService.retrieveRelevantChunks(prompt, 4));
     } catch (err) {
       console.warn("⚠️ [RAG] Vector retrieval failed, proceeding with direct context:", err);
     }
@@ -119,50 +131,23 @@ export const handleRagChat = asyncHandler(
     }
 
     // 3. Build grounded system prompt
-    const contextText = knowledgeChunks
-      .map(
-        (c, idx) =>
-          `[Source ${idx + 1}: ${c.title} (${c.source})]\n${c.content}`,
-      )
-      .join("\n\n");
-
-    const farmText = farmContext
-      ? `FARM CONTEXT:
-        - Location: ${farmContext.location}
-        - Crop Variety: ${farmContext.variety}
-        - Age: ${farmContext.daysAfterPlanting} Days After Planting (DAP)
-        - Recent Field Observations: ${JSON.stringify(farmContext.recentObservations)}`
-      : "FARM CONTEXT: None provided.";
-
-    const systemPrompt = `You are Tarabay-Mais AI, an agricultural decision-support assistant for corn farmers in Cagayan, Philippines.
-Use the provided official knowledge sources and farm context to answer the farmer's question.
-
-SAFETY RULES:
-- Provide causes, potential issues, and general guidance.
-- DO NOT prescribe exact pesticide/chemical dosage prescriptions autonomously. Suggest field inspection or expert validation if severe.
-- Speak in clear, accessible language (Tagalog/Filipino or English as preferred by the user).
-
-OFFICIAL KNOWLEDGE SOURCES:
-${contextText || "No specific document retrieved."}
-
-${farmText}
-
-RECENT CONVERSATION:
-${historyText || "None."}
-
-FARMER QUESTION:
-${prompt}`;
-
-    const sources = knowledgeChunks.map((c) => ({ title: c.title, source: c.source }));
+    // The technician's advice goes first: it is about this very farm.
+    const passages = [...technicianPassages(farmContext), ...knowledgeChunks];
+    const systemPrompt = buildChatPrompt({
+      chunks: passages,
+      farmText: farmContextText(farmContext),
+      historyText,
+      question: prompt,
+    });
 
     // 4. Call Gemini (retries + backup models when busy)
     try {
       const result = await generateWithFallback({ contents: systemPrompt });
-      await saveChatMessage(userId, cropCycleId, "assistant", result.text, sources);
+      const grounded = groundAnswer(result.text, passages);
+      await saveChatMessage(userId, cropCycleId, "assistant", grounded.answer, packProof(grounded));
       return sendSuccess(res, 200, {
         data: {
-          answer: result.text,
-          sources,
+          ...grounded,
           farmContextUsed: !!farmContext,
           model: result.model,
         },
@@ -179,17 +164,12 @@ ${prompt}`;
 
       // Every model is busy. If the knowledge base had relevant DA guidance,
       // share it directly (clearly labelled) instead of leaving the farmer with nothing.
-      const relevant = knowledgeChunks.filter(
-        (c) => typeof c.similarity !== "number" || c.similarity >= MIN_FALLBACK_SIMILARITY,
-      );
-      if (relevant.length > 0) {
-        const answer = buildKnowledgeFallbackAnswer(relevant);
-        const fallbackSources = relevant.map((c) => ({ title: c.title, source: c.source }));
-        await saveChatMessage(userId, cropCycleId, "assistant", answer, fallbackSources);
+      if (knowledgeChunks.length > 0) {
+        const fallback = passageOnlyAnswer(knowledgeChunks);
+        await saveChatMessage(userId, cropCycleId, "assistant", fallback.answer, packProof(fallback));
         return sendSuccess(res, 200, {
           data: {
-            answer,
-            sources: fallbackSources,
+            ...fallback,
             farmContextUsed: false,
             fallback: true,
           },
@@ -204,26 +184,3 @@ ${prompt}`;
     }
   },
 );
-
-/** Knowledge-base matches below this similarity are too loose to show on their own. */
-const MIN_FALLBACK_SIMILARITY = 0.55;
-const MAX_FALLBACK_CHARS_PER_SOURCE = 700;
-
-/** Plain answer made only of official knowledge-base text, used when the AI is unavailable. */
-function buildKnowledgeFallbackAnswer(
-  chunks: Array<{ title: string; content: string }>,
-): string {
-  const sections = chunks.slice(0, 2).map((c) => {
-    const text = c.content.replace(/\s+/g, " ").trim();
-    const clipped =
-      text.length > MAX_FALLBACK_CHARS_PER_SOURCE
-        ? `${text.slice(0, MAX_FALLBACK_CHARS_PER_SOURCE).replace(/\s+\S*$/, "")}…`
-        : text;
-    return `**${c.title}**\n${clipped}`;
-  });
-  return [
-    "Maraming gumagamit sa AI ngayon, kaya hindi kita masagot nang buo. Narito muna ang nakita ko sa gabay ng DA tungkol sa tanong mo:",
-    ...sections,
-    "Subukan muling magtanong pagkalipas ng ilang minuto para sa mas detalyadong sagot. Kung malala ang problema, humingi ng tulong sa inyong technician.",
-  ].join("\n\n");
-}

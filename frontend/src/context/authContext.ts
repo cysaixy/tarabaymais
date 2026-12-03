@@ -29,6 +29,8 @@ export interface DbUserProfile {
   lastName: string;
   phone: string;
   role: UserRole;
+  /** A technician's municipality; null until an officer assigns one. */
+  municipality?: string | null;
   farmerProfile?: {
     rsbsaNumber: string | null;
     preferredLanguage: string;

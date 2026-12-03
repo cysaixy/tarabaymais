@@ -17,7 +17,7 @@ export const StatusChips: React.FC<StatusChipsProps> = ({
   return (
     <div
       role="tablist"
-      aria-label="Filter ayon sa katayuan ng konsultasyon"
+      aria-label="Salain ayon sa katayuan ng konsultasyon"
       className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar w-full"
     >
       {CHIP_KEYS.map((key) => {
@@ -31,16 +31,16 @@ export const StatusChips: React.FC<StatusChipsProps> = ({
             role="tab"
             aria-selected={isActive}
             onClick={() => onSelect(key)}
-            className={`inline-flex items-center gap-1.5 shrink-0 min-h-[44px] px-4 rounded-full text-[14px] font-bold transition-colors cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0f2a5c] focus-visible:ring-offset-2 ${
+            className={`inline-flex items-center gap-1.5 shrink-0 min-h-[44px] px-4 rounded-full text-[15px] font-bold transition-colors cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-mais focus-visible:ring-offset-2 ${
               isActive
-                ? "bg-[#0f2a5c] text-white shadow-xs"
-                : "bg-white text-[#14213d] border border-[#c8d0c2] hover:bg-slate-50"
+                ? "bg-palay text-white "
+                : "bg-white text-uling border border-guhit-strong hover:bg-palay-soft"
             }`}
           >
             <span>{key}</span>
             <span
-              className={`text-[14px] font-extrabold opacity-80 ${
-                isActive ? "text-white" : "text-[#14213d]"
+              className={`text-[15px] font-display font-black opacity-80 ${
+                isActive ? "text-white" : "text-uling"
               }`}
             >
               {count}

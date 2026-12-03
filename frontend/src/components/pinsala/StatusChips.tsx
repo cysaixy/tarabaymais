@@ -8,53 +8,42 @@ export interface StatusChipsProps {
 }
 
 const CHIP_KEYS: FilterChipKey[] = [
-  "Lahat",
+  "Kailangan ng aksyon",
   "Bago",
   "Sinusuri",
-  "Na-verify",
-  "Aksyon",
-  "Resolved",
+  "Nainspeksyon na",
+  "May aksyon na",
+  "Naayos na",
+  "Hindi tinanggap",
+  "Lahat",
 ];
 
-export const StatusChips: React.FC<StatusChipsProps> = ({
-  selected,
-  onSelect,
-  counts,
-}) => {
-  return (
-    <div
-      role="tablist"
-      aria-label="Filter ayon sa katayuan ng kaso"
-      className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar w-full"
-    >
-      {CHIP_KEYS.map((key) => {
-        const isActive = selected === key;
-        const count = counts[key] ?? 0;
-
-        return (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={isActive}
-            onClick={() => onSelect(key)}
-            className={`inline-flex items-center gap-1.5 shrink-0 min-h-11 px-4 rounded-full text-[14px] font-bold transition-colors cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0f2a5c] focus-visible:ring-offset-2 ${
-              isActive
-                ? "bg-[#0f2a5c] text-white shadow-xs"
-                : "bg-white text-[#14213d] border border-[#c8d0c2] hover:bg-slate-50"
-            }`}
-          >
-            <span>{key}</span>
-            <span
-              className={`text-[14px] font-extrabold opacity-80 ${
-                isActive ? "text-white" : "text-[#14213d]"
-              }`}
-            >
-              {count}
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
-};
+export const StatusChips: React.FC<StatusChipsProps> = ({ selected, onSelect, counts }) => (
+  <div
+    role="tablist"
+    aria-label="Salain ayon sa katayuan ng kaso"
+    // One row that slides sideways on a phone, so the list stays near the top.
+    className="-mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:px-0"
+  >
+    {CHIP_KEYS.map((key) => {
+      const isActive = selected === key;
+      return (
+        <button
+          key={key}
+          type="button"
+          role="tab"
+          aria-selected={isActive}
+          onClick={() => onSelect(key)}
+          className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-4 font-display text-[15px] transition ${
+            isActive
+              ? "border-palay bg-palay font-black text-white"
+              : "border-guhit-strong bg-white font-extrabold text-uling hover:bg-palay-soft"
+          }`}
+        >
+          <span>{key}</span>
+          <span className={isActive ? "text-white" : "text-gabi"}>{counts[key]}</span>
+        </button>
+      );
+    })}
+  </div>
+);

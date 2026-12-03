@@ -11,7 +11,6 @@ import {
   AlertTriangle,
   BookOpen,
   LogOut,
-  X,
   Loader2,
   FileSpreadsheet,
   BarChart3,
@@ -70,6 +69,7 @@ import {
   inSeason,
   isOpen,
   SEASON_DAYS,
+  STATUS_LABEL,
   type QueueItem,
 } from "../../lib/adminMetrics";
 import { AnalitikaView } from "../../components/analytics";
@@ -109,6 +109,7 @@ export const TechnicianDashboardPage: React.FC = () => {
   const [disasterReports, setDisasterReports] = useState<DisasterReport[]>([]);
   const [expertCases, setExpertCases] = useState<ExpertCase[]>([]);
   const [pipelineLoading, setPipelineLoading] = useState(true);
+  const [pipelineError, setPipelineError] = useState<string | null>(null);
 
   // ── Live Analytics & Crop Stages from Backend ─────────────────────────────
   /** Every registered farm in the staff member's area, with or without GPS. */
@@ -143,28 +144,10 @@ export const TechnicianDashboardPage: React.FC = () => {
   // A farm picked in the search box: the map flies to it and opens its card.
   const [farmFocus, setFarmFocus] = useState<{ id: string; trigger: number } | null>(null);
 
-  // ── Damage (Pinsala) Tab State ────────────────────────────────────────────
-  const [selectedDisaster, setSelectedDisaster] =
-    useState<DisasterReport | null>(null);
-  const [isAddDamageOpen, setIsAddDamageOpen] = useState(false);
+  // ── Case tabs ─────────────────────────────────────────────────────────────
   const [actionLoading, setActionLoading] = useState(false);
-  const [newDamageForm, setNewDamageForm] = useState({
-    farmerName: "",
-    barangay: "Centro Norte (Pob.)",
-    disasterType: "Bagyo (Typhoon)",
-    hectares: "1.0",
-    notes: "",
-  });
-
-  // ── Consultation Tab State ────────────────────────────────────────────────
-  const [selectedCase, setSelectedCase] = useState<ExpertCase | null>(null);
-  const [isAddConsultOpen, setIsAddConsultOpen] = useState(false);
-  const [newConsultForm, setNewConsultForm] = useState({
-    farmerName: "",
-    barangay: "Centro Norte (Pob.)",
-    topic: "",
-    question: "",
-  });
+  // A case picked in Buod or in the notifications; the tab opens on it.
+  const [openedCase, setOpenedCase] = useState<{ id: string; trigger: number } | null>(null);
 
   // ── Header & Profile Drawer ───────────────────────────────────────────────
   const [isAccountOpen, setIsAccountOpen] = useState(false);
@@ -180,20 +163,17 @@ export const TechnicianDashboardPage: React.FC = () => {
       if (!silent) setPipelineLoading(true);
       try {
         const data = await getCasePipeline();
-        const disasters = data.disasterCases ?? [];
-        const experts = data.expertCases ?? [];
-        setDisasterReports(disasters);
-        setExpertCases(experts);
-        if (disasters.length > 0 && !selectedDisaster)
-          setSelectedDisaster(disasters[0]);
-        if (experts.length > 0 && !selectedCase) setSelectedCase(experts[0]);
+        setDisasterReports(data.disasterCases ?? []);
+        setExpertCases(data.expertCases ?? []);
+        setPipelineError(null);
       } catch {
-        // Non-fatal
+        // Keep the last cases on screen, but say they may be out of date.
+        setPipelineError("Hindi makuha ang pinakabagong mga kaso.");
       } finally {
         if (!silent) setPipelineLoading(false);
       }
     },
-    [selectedDisaster, selectedCase],
+    [],
   );
 
   // ── Fetch crop stages, farms, top issues and AI scan trend (Live API) ─────
@@ -364,7 +344,7 @@ export const TechnicianDashboardPage: React.FC = () => {
     caseId: string,
     newStatus: CaseStatus,
     reason?: string,
-  ) => {
+  ): Promise<boolean> => {
     setActionLoading(true);
     try {
       await updateCaseStatus(caseId, {
@@ -373,97 +353,23 @@ export const TechnicianDashboardPage: React.FC = () => {
         ...(reason ? { reason } : {}),
       });
       toast.success(
-        newStatus === "INSPECTED"
-          ? "Na-verify sa bukid ang pinsala ng sakahan."
-          : newStatus === "ACTION"
-            ? "Naka-aksyon na ang kaso. Ihanda ang tulong para sa magsasaka."
-            : newStatus === "RESOLVED"
-              ? "Nalutas na ang kaso ng pinsala."
-              : newStatus === "REJECTED"
-                ? "Tinanggihan ang claim. Naabisuhan ang magsasaka."
-                : "Na-update ang katayuan ng claim.",
+        newStatus === "REJECTED"
+          ? "Hindi tinanggap ang ulat. Naabisuhan ang magsasaka."
+          : `Binago ang katayuan: ${STATUS_LABEL[newStatus]}. Naabisuhan ang magsasaka.`,
       );
       await fetchPipeline(true);
+      return true;
     } catch (err) {
       // The server explains refused status changes (e.g. skipping inspection).
       toast.error(
         err instanceof Error && err.message
           ? err.message
-          : "Hindi na-update ang katayuan. Pakisubukan muli.",
+          : "Hindi nabago ang katayuan. Pakisubukan muli.",
       );
+      return false;
     } finally {
       setActionLoading(false);
     }
-  };
-
-  const handleAddDamageSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newDamageForm.farmerName.trim()) {
-      toast.error("Ilagay ang pangalan ng magsasaka.");
-      return;
-    }
-    const newReport: DisasterReport = {
-      id: `claim-${Date.now()}`,
-      farmId: "manual-entry",
-      disasterType: newDamageForm.disasterType,
-      damagePercentage: 50,
-      status: "SUBMITTED",
-      notes: `${newDamageForm.notes.trim() || "Ulat ng pinsala mula sa bukid."} (Magsasaka: ${newDamageForm.farmerName.trim()} · ${newDamageForm.barangay})`,
-      createdAt: new Date().toISOString(),
-      farm: {
-        name: `Sakahan ni ${newDamageForm.farmerName.trim()}`,
-        barangay: newDamageForm.barangay,
-        municipality: "Solana",
-      },
-    };
-    setDisasterReports((prev) => [newReport, ...prev]);
-    setSelectedDisaster(newReport);
-    setIsAddDamageOpen(false);
-    setNewDamageForm({
-      farmerName: "",
-      barangay: "Centro Norte (Pob.)",
-      disasterType: "Bagyo (Typhoon)",
-      hectares: "1.0",
-      notes: "",
-    });
-    toast.success("Naitala ang bagong kaso ng pinsala.");
-  };
-
-  const handleAddConsultSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newConsultForm.farmerName.trim() || !newConsultForm.topic.trim()) {
-      toast.error("Pakilagay ang pangalan at paksa ng tanong.");
-      return;
-    }
-    const newCase: ExpertCase = {
-      id: `consult-${Date.now()}`,
-      observationId: `consult-${Date.now()}`,
-      status: "SUBMITTED",
-      createdAt: new Date().toISOString(),
-      observation: {
-        title: newConsultForm.topic.trim(),
-        description: `${newConsultForm.question.trim() || "Katanungan mula sa bukid."}\n\nMagsasaka: ${newConsultForm.farmerName.trim()}\nSakahan: Sakahan (${newConsultForm.barangay})`,
-        severity: "MEDIUM",
-        farmer: { firstName: newConsultForm.farmerName.trim(), lastName: "" },
-        cropCycle: {
-          farm: {
-            name: `Sakahan ni ${newConsultForm.farmerName.trim()}`,
-            barangay: newConsultForm.barangay,
-            municipality: "Solana",
-          },
-        },
-      },
-    };
-    setExpertCases((prev) => [newCase, ...prev]);
-    setSelectedCase(newCase);
-    setIsAddConsultOpen(false);
-    setNewConsultForm({
-      farmerName: "",
-      barangay: "Centro Norte (Pob.)",
-      topic: "",
-      question: "",
-    });
-    toast.success("Naitala ang bagong konsultasyon.");
   };
 
   const handleExport = async (format: ExportFormat = "xlsx") => {
@@ -533,7 +439,7 @@ export const TechnicianDashboardPage: React.FC = () => {
 
   const technicianRoleSubtitle =
     profile?.role === "OFFICER"
-      ? "Opisyal ng Munisipyo"
+      ? "Opisyal ng Probinsya"
       : "Teknisyan sa Agrikultura";
 
   const formattedDate = useMemo(() => {
@@ -559,7 +465,7 @@ export const TechnicianDashboardPage: React.FC = () => {
       {
         key: "download-reports",
         title: "I-download ang Ulat",
-        subtitle: "Excel at CSV ng claims at barangay",
+        subtitle: "Excel, CSV at PDF ng mga ulat ng pinsala",
         icon: FileDown,
         iconBg: "bg-emerald-100",
         iconColor: "text-emerald-700",
@@ -763,24 +669,18 @@ export const TechnicianDashboardPage: React.FC = () => {
     [cropStageList],
   );
 
+  const openCase = useCallback((id: string, type: "PINSALA" | "KONSULTASYON") => {
+    setOpenedCase((prev) => ({ id, trigger: (prev?.trigger ?? 0) + 1 }));
+    setActiveTab(type);
+  }, []);
   const openQueueItem = useCallback(
-    (item: QueueItem) => {
-      if (item.type === "PINSALA") {
-        const dr = disasterReports.find((r) => r.id === item.id);
-        if (dr) {
-          setSelectedDisaster(dr);
-          setActiveTab("PINSALA");
-        }
-      } else {
-        const ec = expertCases.find((c) => c.id === item.id);
-        if (ec) {
-          setSelectedCase(ec);
-          setActiveTab("KONSULTASYON");
-        }
-      }
-    },
-    [disasterReports, expertCases],
+    (item: QueueItem) => openCase(item.id, item.type),
+    [openCase],
   );
+  const goToTab = (key: TabKey) => {
+    setOpenedCase(null);
+    setActiveTab(key);
+  };
 
   const focusFarmOnMap = useCallback(
     (farm: FarmMarkerData) => {
@@ -940,7 +840,11 @@ export const TechnicianDashboardPage: React.FC = () => {
             <strong className="font-display text-xl font-black leading-tight text-uling">
               TarabayMais
             </strong>
-            <span className="text-sm text-gabi">DA Region II</span>
+            <span className="text-sm text-gabi">
+              {profile?.role === "TECHNICIAN" && profile.municipality
+                ? `Bayan ng ${profile.municipality}`
+                : "Lalawigan ng Cagayan"}
+            </span>
           </span>
         </div>
 
@@ -952,7 +856,7 @@ export const TechnicianDashboardPage: React.FC = () => {
                 <li key={key}>
                   <button
                     type="button"
-                    onClick={() => setActiveTab(key)}
+                    onClick={() => goToTab(key)}
                     aria-current={isActive ? "page" : undefined}
                     className={`flex min-h-[50px] w-full cursor-pointer items-center gap-3 rounded-2xl px-3.5 text-left font-display text-base transition ${
                       isActive
@@ -1044,8 +948,12 @@ export const TechnicianDashboardPage: React.FC = () => {
                 userId={userId}
                 expertCases={expertCases}
                 disasterCases={disasterReports}
-                onOpenCase={() => setActiveTab("KONSULTASYON")}
-                onViewAll={() => setActiveTab("KONSULTASYON")}
+                onOpenCase={(caseId, type) => {
+                  // The case may be outside the chosen barangay.
+                  setSelectedRegisteredLocation("");
+                  openCase(caseId, type === "KONSULTASYON" ? "KONSULTASYON" : "PINSALA");
+                }}
+                onViewAll={() => goToTab("BUOD")}
                 isOpen={isNotifOpen}
                 onOpenChange={setIsNotifOpen}
               />
@@ -1070,9 +978,7 @@ export const TechnicianDashboardPage: React.FC = () => {
               onSelect={focusFarmOnMap}
               className="min-w-0 max-w-md flex-[1_1_280px]"
             />
-            {(activeTab === "BUOD" ||
-              activeTab === "ANALITIKA" ||
-              activeTab === "ULAT") && (
+            {activeTab !== "ACCOUNTS" && activeTab !== "KAALAMAN" && (
               <label className="flex min-h-12 min-w-0 items-center gap-2 rounded-full border border-guhit-strong bg-white pl-4 pr-3 text-[15px] text-uling">
                 <MapPin aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-palay" />
                 <span className="shrink-0 text-gabi">Lugar:</span>
@@ -1108,7 +1014,7 @@ export const TechnicianDashboardPage: React.FC = () => {
                 <button
                   key={key}
                   type="button"
-                  onClick={() => setActiveTab(key)}
+                  onClick={() => goToTab(key)}
                   className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 overflow-hidden transition ${
                     isActive ? "text-palay" : "text-gabi"
                   }`}
@@ -1140,6 +1046,14 @@ export const TechnicianDashboardPage: React.FC = () => {
 
         {/* ── SCROLLABLE CONTENT ───────────────────────────────────────────── */}
         <main className="flex-1 overflow-y-auto pb-20 md:pb-0">
+          {profile?.role === "TECHNICIAN" && profile.municipality === null && (
+            <div role="alert" className="mx-4 mt-5 rounded-2xl bg-mais-soft px-4 py-3 sm:mx-7">
+              <p className="m-0 font-display text-lg font-black text-mais-dark">Wala ka pang nakatalagang bayan</p>
+              <p className="m-0 mt-0.5 text-base text-uling">
+                Kaya walang lumalabas na sakahan o kaso. Hilingin sa opisyal ng probinsya na italaga ka sa iyong bayan.
+              </p>
+            </div>
+          )}
           {/* ══════════════════════════════════════════════════════════════════
               TAB: BUOD
           ══════════════════════════════════════════════════════════════════ */}
@@ -1155,7 +1069,7 @@ export const TechnicianDashboardPage: React.FC = () => {
                 topIssues={topIssues}
                 isLoading={pipelineLoading}
                 onOpenCase={openQueueItem}
-                onGoTo={setActiveTab}
+                onGoTo={goToTab}
                 mapSection={
                   <section
                     aria-labelledby="mapa-titulo"
@@ -1256,17 +1170,14 @@ export const TechnicianDashboardPage: React.FC = () => {
           ══════════════════════════════════════════════════════════════════ */}
           {activeTab === "PINSALA" && (
             <PinsalaView
+              key={openedCase?.trigger ?? 0}
+              initialCaseId={openedCase?.id ?? null}
               disasterReports={disasterReports}
               isLoading={pipelineLoading}
-              error={null}
-              onVerifyCase={(caseId) => handleUpdateStatus(caseId, "INSPECTED")}
-              onActionCase={(caseId) => handleUpdateStatus(caseId, "ACTION")}
-              onApproveCase={(caseId) => handleUpdateStatus(caseId, "RESOLVED")}
-              onRejectCase={(caseId, reason) =>
-                handleUpdateStatus(caseId, "REJECTED", reason)
-              }
-              isVerifying={actionLoading}
-              isApproving={actionLoading}
+              error={pipelineError}
+              onRetry={() => void fetchPipeline()}
+              onChangeStatus={handleUpdateStatus}
+              isBusy={actionLoading}
               selectedLocationKey={selectedRegisteredLocation}
             />
           )}
@@ -1276,9 +1187,11 @@ export const TechnicianDashboardPage: React.FC = () => {
           ══════════════════════════════════════════════════════════════════ */}
           {activeTab === "KONSULTASYON" && (
             <KonsultasyonView
+              key={openedCase?.trigger ?? 0}
+              initialCaseId={openedCase?.id ?? null}
               expertCases={expertCases}
               isLoading={pipelineLoading}
-              error={null}
+              error={pipelineError}
               onSendReply={async (caseId, reply) => {
                 setActionLoading(true);
                 try {
@@ -1292,12 +1205,14 @@ export const TechnicianDashboardPage: React.FC = () => {
                   }
                   toast.success("Naipadala ang sagot sa magsasaka.");
                   await fetchPipeline(true);
+                  return true;
                 } catch (err) {
                   toast.error(
                     err instanceof Error && err.message
                       ? err.message
                       : "Hindi naipadala ang payo. Pakisubukan muli.",
                   );
+                  return false;
                 } finally {
                   setActionLoading(false);
                 }
@@ -1345,233 +1260,6 @@ export const TechnicianDashboardPage: React.FC = () => {
         </main>
       </div>
 
-      {/* ── MODAL: MAGDAGDAG NG KASO NG PINSALA ─────────────────────────────── */}
-      {isAddDamageOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-2xs p-4"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-xl font-extrabold text-slate-900">
-                Magdagdag ng Kaso ng Pinsala
-              </h3>
-              <button
-                type="button"
-                onClick={() => setIsAddDamageOpen(false)}
-                className="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 transition cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <form onSubmit={handleAddDamageSubmit} className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                  Pangalan ng Magsasaka
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newDamageForm.farmerName}
-                  onChange={(e) =>
-                    setNewDamageForm({
-                      ...newDamageForm,
-                      farmerName: e.target.value,
-                    })
-                  }
-                  placeholder="Hal. Juan Dela Cruz"
-                  className="w-full rounded-xl border border-slate-300 p-2.5 text-xs sm:text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                    Barangay
-                  </label>
-                  <input
-                    type="text"
-                    value={newDamageForm.barangay}
-                    onChange={(e) =>
-                      setNewDamageForm({
-                        ...newDamageForm,
-                        barangay: e.target.value,
-                      })
-                    }
-                    className="w-full rounded-xl border border-slate-300 p-2.5 text-xs sm:text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                    Uri ng Pinsala
-                  </label>
-                  <select
-                    value={newDamageForm.disasterType}
-                    onChange={(e) =>
-                      setNewDamageForm({
-                        ...newDamageForm,
-                        disasterType: e.target.value,
-                      })
-                    }
-                    className="w-full rounded-xl border border-slate-300 p-2.5 text-xs sm:text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none"
-                  >
-                    <option value="Bagyo (Typhoon)">Bagyo</option>
-                    <option value="Baha (Flash Flood)">Biglaang baha</option>
-                    <option value="Fall Armyworm">Harabas</option>
-                    <option value="Tagtuyot (Drought)">Tagtuyot</option>
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                  Sukat ng Taniman na Apektado (ektarya)
-                </label>
-                <input
-                  type="number"
-                  step="0.1"
-                  required
-                  value={newDamageForm.hectares}
-                  onChange={(e) =>
-                    setNewDamageForm({
-                      ...newDamageForm,
-                      hectares: e.target.value,
-                    })
-                  }
-                  placeholder="Hal. 2.5"
-                  className="w-full rounded-xl border border-slate-300 p-2.5 text-xs sm:text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                  Tala / Obserbasyon
-                </label>
-                <textarea
-                  rows={3}
-                  value={newDamageForm.notes}
-                  onChange={(e) =>
-                    setNewDamageForm({
-                      ...newDamageForm,
-                      notes: e.target.value,
-                    })
-                  }
-                  placeholder="Deskripsyon ng pinsala sa mais..."
-                  className="w-full rounded-xl border border-slate-300 p-2.5 text-xs sm:text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none"
-                />
-              </div>
-              <div className="flex gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsAddDamageOpen(false)}
-                  className="flex-1 rounded-xl border border-slate-300 py-2.5 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
-                >
-                  Kanselahin
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 rounded-xl bg-[#065F46] hover:bg-emerald-800 py-2.5 text-xs sm:text-sm font-bold text-white transition cursor-pointer"
-                >
-                  I-save ang Kaso
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ── MODAL: BAGONG TALA NG KONSULTASYON ──────────────────────────────── */}
-      {isAddConsultOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-2xs p-4"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-xl font-extrabold text-slate-900">
-                Bagong Tala ng Konsultasyon
-              </h3>
-              <button
-                type="button"
-                onClick={() => setIsAddConsultOpen(false)}
-                className="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 transition cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <form onSubmit={handleAddConsultSubmit} className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                  Pangalan ng Magsasaka
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newConsultForm.farmerName}
-                  onChange={(e) =>
-                    setNewConsultForm({
-                      ...newConsultForm,
-                      farmerName: e.target.value,
-                    })
-                  }
-                  placeholder="Hal. Pedro Santos"
-                  className="w-full rounded-xl border border-slate-300 p-2.5 text-xs sm:text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                  Paksa ng Tanong
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newConsultForm.topic}
-                  onChange={(e) =>
-                    setNewConsultForm({
-                      ...newConsultForm,
-                      topic: e.target.value,
-                    })
-                  }
-                  placeholder="Hal. Tamang timpla ng pestisidyo"
-                  className="w-full rounded-xl border border-slate-300 p-2.5 text-xs sm:text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                  Tanong ng Magsasaka
-                </label>
-                <textarea
-                  rows={3}
-                  value={newConsultForm.question}
-                  onChange={(e) =>
-                    setNewConsultForm({
-                      ...newConsultForm,
-                      question: e.target.value,
-                    })
-                  }
-                  placeholder="Ilagay ang katanungan ng magsasaka..."
-                  className="w-full rounded-xl border border-slate-300 p-2.5 text-xs sm:text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none"
-                />
-              </div>
-              <div className="flex gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsAddConsultOpen(false)}
-                  className="flex-1 rounded-xl border border-slate-300 py-2.5 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
-                >
-                  Kanselahin
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 rounded-xl bg-[#065F46] hover:bg-emerald-800 py-2.5 text-xs sm:text-sm font-bold text-white transition cursor-pointer"
-                >
-                  I-tala ang Konsultasyon
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
       {/* ── ACCOUNT SHEET ──────────────────────────────────────────────────── */}
       <AccountSheet
         isOpen={isAccountOpen}
@@ -1579,6 +1267,7 @@ export const TechnicianDashboardPage: React.FC = () => {
         profileName={technicianDisplayName}
         profileRoleSubtitle={technicianRoleSubtitle}
         profileInitials={technicianInitials}
+        footerText="TarabayMais v1.0.0 · Lalawigan ng Cagayan"
         menuItems={accountMenuItems}
         triggerRef={activeTriggerRef}
       />
@@ -1595,8 +1284,7 @@ export const TechnicianDashboardPage: React.FC = () => {
               Sigurado ka bang nais mong mag-logout?
             </h3>
             <p className="text-xs sm:text-sm text-slate-500">
-              Kakailanganin mong mag-login muli gamit ang iyong municipal
-              account.
+              Kakailanganin mong mag-login muli.
             </p>
             <div className="grid grid-cols-2 gap-3 pt-2">
               <button

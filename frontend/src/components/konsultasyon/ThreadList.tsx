@@ -27,8 +27,8 @@ export const ThreadList: React.FC<ThreadListProps> = ({
         const intlPhone = toInternationalPhone(item.phone);
         const hasValidPhone = Boolean(intlPhone);
 
-        const statusBg = item.status === "Sinagot" ? "#e8ebe4" : "#dde8ff";
-        const statusText = item.status === "Sinagot" ? "#3d4653" : "#1b3f9a";
+        const statusClass =
+          item.status === "Sinagot" ? "bg-palay-soft text-palay-dark" : "bg-langit-soft text-langit-dark";
 
         if (isSelected) {
           return (
@@ -36,24 +36,23 @@ export const ThreadList: React.FC<ThreadListProps> = ({
               key={item.id}
               role="listitem"
               onClick={() => onSelect(item.id)}
-              className="bg-white border border-[#dde3d8] border-l-[6px] border-l-[#0a6b45] rounded-[24px_24px_24px_56px] p-[18px_20px] flex flex-col gap-2.5 shadow-xs cursor-pointer min-w-[280px] sm:min-w-[320px] lg:min-w-0 w-full transition-shadow shrink-0 lg:shrink select-none"
+              className="bg-white border border-guhit border-l-[6px] border-l-palay rounded-3xl p-[18px_20px] flex flex-col gap-2.5 cursor-pointer min-w-[280px] sm:min-w-[320px] lg:min-w-0 w-full transition-shadow shrink-0 lg:shrink select-none"
             >
               {/* Row 1: Avatar + Name + Status chip */}
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div
                     aria-hidden="true"
-                    className="w-10 h-10 rounded-full bg-[#d9f3e5] text-[#0a6b45] font-extrabold text-[16px] flex items-center justify-center shrink-0"
+                    className="w-10 h-10 rounded-full bg-palay-soft text-palay font-display font-black text-[16px] flex items-center justify-center shrink-0"
                   >
                     {farmerInitial}
                   </div>
-                  <span className="text-[17px] font-extrabold text-[#14213d] truncate">
+                  <span className="text-[17px] font-display font-black text-uling truncate">
                     {item.farmerName}
                   </span>
                 </div>
                 <span
-                  style={{ backgroundColor: statusBg, color: statusText }}
-                  className="px-2.5 py-0.5 rounded-full text-[12px] font-extrabold shrink-0"
+                  className={`${statusClass} px-2.5 py-0.5 rounded-full text-sm font-display font-black shrink-0`}
                 >
                   {item.status}
                 </span>
@@ -66,31 +65,31 @@ export const ThreadList: React.FC<ThreadListProps> = ({
                     href={`tel:${intlPhone}`}
                     aria-label={`Tawagan si ${item.farmerName} sa ${phoneFormatted}`}
                     onClick={(e) => e.stopPropagation()}
-                    className="inline-flex items-center gap-1.5 text-[18px] font-extrabold text-[#0a6b45] min-h-[44px] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0a6b45] rounded-md"
+                    className="inline-flex items-center gap-1.5 text-[18px] font-display font-black text-palay min-h-[44px] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-mais rounded-md"
                   >
                     <Phone className="w-4 h-4 shrink-0 stroke-[2.5]" aria-hidden="true" />
                     <span>{phoneFormatted}</span>
                   </a>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 text-[16px] font-semibold text-[#6b7280] min-h-[44px]">
-                    <Phone className="w-4 h-4 shrink-0 text-[#9ca3af]" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1.5 text-[16px] font-semibold text-gabi min-h-[44px]">
+                    <Phone className="w-4 h-4 shrink-0 text-gabi" aria-hidden="true" />
                     <span>{phoneFormatted}</span>
                   </span>
                 )}
               </div>
 
               {/* Row 3: Subject */}
-              <div className="text-[15px] font-semibold text-[#14213d] leading-snug">
+              <div className="text-[15px] font-semibold text-uling leading-snug">
                 <p className="line-clamp-2 break-words">{item.subject}</p>
                 {item.hasTechnicianRequest && (
-                  <p className="text-[12px] font-bold text-[#b45309] mt-0.5">
-                    hinihingi ang tulong ng LGU Technician
+                  <p className="text-sm font-bold text-mais-dark mt-0.5">
+                    Humihingi ng tulong ng technician
                   </p>
                 )}
               </div>
 
               {/* Row 4: Barangay */}
-              <p className="break-words text-[13px] text-[#4b5563]">{item.barangay}</p>
+              <p className="break-words text-sm text-gabi">{item.barangay}</p>
             </div>
           );
         }
@@ -101,16 +100,15 @@ export const ThreadList: React.FC<ThreadListProps> = ({
             key={item.id}
             role="listitem"
             onClick={() => onSelect(item.id)}
-            className="bg-white border border-[#dde3d8] rounded-[16px] p-[12px_16px] flex flex-col gap-1 shadow-2xs hover:bg-[#fafbf9] cursor-pointer min-w-[260px] sm:min-w-[280px] lg:min-w-0 w-full transition-colors shrink-0 lg:shrink select-none"
+            className="bg-white border border-guhit rounded-2xl p-[12px_16px] flex flex-col gap-1 hover:bg-ulap cursor-pointer min-w-[260px] sm:min-w-[280px] lg:min-w-0 w-full transition-colors shrink-0 lg:shrink select-none"
           >
             {/* Top: Name + status */}
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[15px] font-extrabold text-[#14213d] truncate">
+              <span className="text-[15px] font-display font-black text-uling truncate">
                 {item.farmerName}
               </span>
               <span
-                style={{ backgroundColor: statusBg, color: statusText }}
-                className="px-2.5 py-0.5 rounded-full text-[12px] font-extrabold shrink-0"
+                className={`${statusClass} px-2.5 py-0.5 rounded-full text-sm font-display font-black shrink-0`}
               >
                 {item.status}
               </span>
@@ -123,23 +121,23 @@ export const ThreadList: React.FC<ThreadListProps> = ({
                   href={`tel:${intlPhone}`}
                   aria-label={`Tawagan si ${item.farmerName} sa ${phoneFormatted}`}
                   onClick={(e) => e.stopPropagation()}
-                  className="inline-flex items-center gap-1.5 text-[15px] font-bold text-[#0a6b45] min-h-[44px] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0a6b45] rounded-md"
+                  className="inline-flex items-center gap-1.5 text-[15px] font-bold text-palay min-h-[44px] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-mais rounded-md"
                 >
                   <Phone className="w-3.5 h-3.5 shrink-0 stroke-[2.5]" aria-hidden="true" />
                   <span>{phoneFormatted}</span>
                 </a>
               ) : (
-                <span className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#6b7280] min-h-[44px]">
-                  <Phone className="w-3.5 h-3.5 shrink-0 text-[#9ca3af]" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 text-[15px] font-medium text-gabi min-h-[44px]">
+                  <Phone className="w-3.5 h-3.5 shrink-0 text-gabi" aria-hidden="true" />
                   <span>{phoneFormatted}</span>
                 </span>
               )}
             </div>
 
             {/* Subject one-line */}
-            <p className="text-[13px] text-[#4b5563] truncate">
+            <p className="text-sm text-gabi truncate">
               {item.hasTechnicianRequest
-                ? `Advice · hinihingi ang tulong ng LGU Technician`
+                ? `${item.subject} · Humihingi ng tulong ng technician`
                 : item.subject}
             </p>
           </div>

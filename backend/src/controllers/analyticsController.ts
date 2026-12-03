@@ -3,8 +3,8 @@ import prisma from "../config/prisma";
 import { Role, CropStatus, CaseStatus } from "@prisma/client";
 import { asyncHandler } from "../utils/asyncHandler";
 import { sendSuccess } from "../utils/apiResponse";
-import { getOrSet, invalidate, invalidatePrefix } from "../lib/cache";
-import { staffMunicipality } from "../lib/jurisdiction";
+import { getOrSet, invalidatePrefix } from "../lib/cache";
+import { farmScope, staffMunicipality } from "../lib/jurisdiction";
 
 // ── Cache keys & TTLs ──────────────────────────────────────────────────────────
 const CACHE_KEYS = {
@@ -33,9 +33,13 @@ function toNumber(v: unknown): number {
 
 /** GET /api/v1/analytics/summary */
 export const getSummaryAnalytics = asyncHandler(
-  async (_req: Request, res: Response) => {
+  async (req: Request, res: Response) => {
+    // A technician's totals cover their municipality only.
+    const farm = farmScope(req.user!);
+    const muni = staffMunicipality(req.user!) ?? "";
+    const isScoped = Object.keys(farm).length > 0;
     const data = await getOrSet(
-      CACHE_KEYS.SUMMARY,
+      `${CACHE_KEYS.SUMMARY}:${muni.toLowerCase() || "*"}`,
       CACHE_TTL.SUMMARY,
       async () => {
         const [
@@ -46,15 +50,18 @@ export const getSummaryAnalytics = asyncHandler(
           activeCasesCount,
           disasterLossAggregation,
         ] = await Promise.all([
-          prisma.user.count({ where: { role: Role.FARMER } }),
-          prisma.farm.count(),
-          prisma.cropCycle.count({ where: { status: CropStatus.ACTIVE } }),
+          prisma.user.count({
+            where: { role: Role.FARMER, ...(isScoped && { farms: { some: farm } }) },
+          }),
+          prisma.farm.count({ where: farm }),
+          prisma.cropCycle.count({ where: { status: CropStatus.ACTIVE, farm } }),
           prisma.cropCycle.aggregate({
-            where: { status: CropStatus.ACTIVE },
+            where: { status: CropStatus.ACTIVE, farm },
             _sum: { areaHectares: true },
           }),
           prisma.expertRequest.count({
             where: {
+              observation: { cropCycle: { farm } },
               status: {
                 in: [
                   CaseStatus.SUBMITTED,
@@ -65,6 +72,7 @@ export const getSummaryAnalytics = asyncHandler(
             },
           }),
           prisma.disasterReport.aggregate({
+            where: { farm },
             _sum: { estimatedLoss: true },
             _avg: { damagePercentage: true },
             _count: { id: true },
@@ -188,7 +196,7 @@ export const getBarangayDistribution = asyncHandler(
 
 // ── Invalidation helpers (called by mutators) ──────────────────────────────────
 export async function invalidateAnalyticsCache(): Promise<void> {
-  await invalidate(CACHE_KEYS.SUMMARY);
+  await invalidatePrefix(CACHE_KEYS.SUMMARY);
   await invalidatePrefix(CACHE_KEYS.BARANGAYS);
   await invalidatePrefix("officer:analytics:");
 }

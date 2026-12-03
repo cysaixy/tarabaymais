@@ -11,6 +11,7 @@ import { uploadToSupabase } from "../utils/uploadToSupabase";
 import { canAccessFarm, farmScope } from "../lib/jurisdiction";
 import {
   checkTransition,
+  photoRoom,
   recordCaseEvent,
   STATUS_LABEL_FIL,
 } from "../lib/caseWorkflow";
@@ -208,10 +209,13 @@ export const updateCaseStatus = asyncHandler(
     if (assignedTechnicianId) {
       const tech = await prisma.user.findUnique({
         where: { id: assignedTechnicianId },
-        select: { role: true, isSuspended: true },
+        select: { id: true, role: true, isSuspended: true, municipality: true },
       });
       if (!tech || tech.role === Role.FARMER || tech.isSuspended) {
         throw ApiError.badRequest("Assigned user is not an active technician or officer.");
+      }
+      if (!canAccessFarm(tech, ref.farm)) {
+        throw ApiError.badRequest("Nasa ibang bayan ang technician na ito.");
       }
     }
 
@@ -357,6 +361,7 @@ export const createDisasterReport = asyncHandler(
       action: "CREATED",
       toStatus: CaseStatus.SUBMITTED,
     });
+    await NotificationService.notifyDamageReport(report, farm);
 
     await invalidateCaches();
 
@@ -425,8 +430,8 @@ export const resolveExpertCase = asyncHandler(
 
     await NotificationService.notifyUser(updatedCase.observation.farmerId, {
       type: "CASE_RESOLVED",
-      title: "May sagot na ang technician",
-      body: `Sinagot ng technician ang iyong ulat: "${updatedCase.observation.title}"`,
+      title: "May sagot na sa iyong ulat",
+      body: `Sinagot ng ${actor.role === Role.OFFICER ? "opisyal ng probinsya" : "technician"} ang iyong ulat: "${updatedCase.observation.title}"`,
       data: { caseId: updatedCase.id, caseType: "EXPERT_REQUEST" },
       sms: true,
     });
@@ -439,7 +444,8 @@ export const resolveExpertCase = asyncHandler(
 
 /**
  * POST /api/v1/case/disaster-report/:caseId/photos
- * Uploads up to 3 photos for a disaster report (farmer evidence or DA inspection proof).
+ * Uploads up to 3 photos for a disaster report. The farmer's evidence may take 3,
+ * and staff can add 3 more as inspection proof (6 in total).
  */
 export const uploadDisasterPhotos = asyncHandler(
   async (req: Request, res: Response) => {
@@ -450,7 +456,7 @@ export const uploadDisasterPhotos = asyncHandler(
       throw ApiError.badRequest("At least one photo is required.");
     }
     if (files.length > 3) {
-      throw ApiError.badRequest("Maximum of 3 photos allowed per report.");
+      throw ApiError.badRequest("Hanggang 3 litrato lang sa bawat pagpapadala.");
     }
 
     // Access check covers farmer ownership and staff municipality.
@@ -460,16 +466,23 @@ export const uploadDisasterPhotos = asyncHandler(
       select: { photoUrls: true },
     });
 
+    // Refuse before uploading, so no photo is dropped without anyone knowing.
+    const room = photoRoom(req.user!.role === Role.FARMER, report.photoUrls.length);
+    if (files.length > room) {
+      throw ApiError.badRequest(
+        room === 0
+          ? "Puno na ang mga litrato ng ulat na ito."
+          : `${room} litrato na lang ang puwedeng idagdag sa ulat na ito.`,
+      );
+    }
+
     const uploadedUrls: string[] = await Promise.all(
       files.map((file) => uploadToSupabase(file, "disaster-photos")),
     );
 
-    // Keep old ones, add new ones, cap at 3 total.
-    const merged = [...(report.photoUrls ?? []), ...uploadedUrls].slice(0, 3);
-
     const updated = await prisma.disasterReport.update({
       where: { id: caseId },
-      data: { photoUrls: merged },
+      data: { photoUrls: { push: uploadedUrls } },
       select: { id: true, photoUrls: true },
     });
 
@@ -560,7 +573,7 @@ export const postCaseMessage = asyncHandler(
     } else {
       await NotificationService.notifyUser(ref.farmerId, {
         type: "CASE_MESSAGE",
-        title: "Bagong mensahe mula sa technician",
+        title: `Bagong mensahe mula sa ${sender.role === Role.OFFICER ? "opisyal ng probinsya" : "technician"}`,
         body: parsed.data.body.slice(0, 140),
         data: { caseId, caseType: caseType.data },
       });

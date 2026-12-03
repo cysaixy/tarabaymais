@@ -30,7 +30,7 @@ export interface DisasterReport {
   createdAt: string;
   updatedAt?: string;
   verifiedBy?: { firstName: string; lastName: string } | null;
-  farm?: { name: string; barangay: string; municipality: string; farmer?: { firstName: string; lastName: string; phone?: string } | null };
+  farm?: { name: string; barangay: string; municipality: string; areaHectares?: string | number; farmer?: { firstName: string; lastName: string; phone?: string } | null };
 }
 
 export interface ExpertCase {

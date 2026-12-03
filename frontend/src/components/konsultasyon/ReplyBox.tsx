@@ -28,27 +28,27 @@ export const ReplyBox: React.FC<ReplyBoxProps> = ({
       <input
         type="text"
         aria-label="Isulat ang sagot"
-        placeholder="Isulat ang sagot..."
+        placeholder="Isulat ang sagot…"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={handleKeyDown}
-        className="flex-1 min-h-[52px] px-[18px] rounded-[14px] border border-[#c8d0c2] bg-white text-[15px] text-[#14213d] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#0a6b45]"
+        className="flex-1 min-h-[52px] px-[18px] rounded-2xl border border-guhit-strong bg-white text-[15px] text-uling placeholder:text-gabi focus:outline-none focus:ring-[3px] focus:ring-mais"
       />
 
       <button
         type="button"
         disabled={isInputEmpty || isSending}
         onClick={onSend}
-        className={`min-h-[52px] px-[26px] rounded-[14px] text-[15px] font-extrabold flex items-center justify-center gap-2 transition select-none ${
+        className={`min-h-[52px] px-[26px] rounded-2xl text-[15px] font-display font-black flex items-center justify-center gap-2 transition select-none ${
           isInputEmpty || isSending
-            ? "bg-[#0a6b45]/50 text-white cursor-not-allowed"
-            : "bg-[#0a6b45] hover:bg-[#085336] active:scale-[0.99] text-white cursor-pointer shadow-xs"
+            ? "bg-palay/50 text-white cursor-not-allowed"
+            : "bg-palay hover:bg-palay-dark active:scale-[0.99] text-white cursor-pointer "
         }`}
       >
         {isSending ? (
           <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
         ) : null}
-        <span>Ipadala →</span>
+        <span>Ipadala</span>
       </button>
     </div>
   );

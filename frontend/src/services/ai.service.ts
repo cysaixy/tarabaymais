@@ -2,6 +2,8 @@ import { api, ApiError } from "../lib/api";
 import { compressImage } from "../lib/compressImage";
 
 export interface ScanDiagnosisResult {
+  /** The saved scan. Sent along when the result is recorded on a crop. */
+  scanId?: string;
   diseaseDetected?: string;
   confidence?: number;
   severity?: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
@@ -22,13 +24,28 @@ export interface ScanDiagnosisResult {
 }
 
 export interface RagChatSource {
+  /** Set when the source is a technician's advice to this farmer, not a guide. */
+  kind?: "TECHNICIAN";
   title: string;
   source: string;
+  /** Full passage from the knowledge base. Missing on older saved answers. */
+  passage?: string;
+  /** Exact words from the passage that support the answer. */
+  quotes?: string[];
+  pageStart?: number;
+  pageEnd?: number;
+  year?: number;
+  url?: string;
 }
+
+/** How much of an answer is backed by official guides. */
+export type ChatGrounding = "FULL" | "PARTIAL" | "NONE";
 
 export interface RagChatResponse {
   answer: string;
   sources: RagChatSource[];
+  /** null for greetings and small talk, which need no proof. */
+  grounding?: ChatGrounding | null;
   farmContextUsed: boolean;
   /** true when the AI was busy and the answer is taken directly from the DA knowledge base. */
   fallback?: boolean;
@@ -64,8 +81,9 @@ export const scanPlantHealth = async (
   // Do NOT set Content-Type: the api client lets the browser attach the
   // multipart boundary automatically for FormData bodies.
   const { data } = await api.post("/ai/scan", fd);
-  // Backend wraps the result as { data: { diagnosis: {...} } }
-  return (data.data?.diagnosis ?? data.data) as ScanDiagnosisResult;
+  // Backend wraps the result as { data: { diagnosis: {...}, scanId } }
+  const result = (data.data?.diagnosis ?? data.data) as ScanDiagnosisResult;
+  return data.data?.scanId ? { ...result, scanId: data.data.scanId } : result;
 };
 
 /**
@@ -89,6 +107,7 @@ export interface ServerChatMessage {
   role: "user" | "assistant";
   content: string;
   sources?: RagChatSource[] | null;
+  grounding?: ChatGrounding | null;
   createdAt: string;
 }
 

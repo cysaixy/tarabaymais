@@ -25,7 +25,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
     <label className="relative block">
       <span className="sr-only">{label}</span>
       <Search
-        className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#6b7280]"
+        className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gabi"
         aria-hidden="true"
       />
       <input
@@ -41,21 +41,21 @@ export const SearchInput: React.FC<SearchInputProps> = ({
         placeholder={placeholder}
         enterKeyHint="search"
         autoComplete="off"
-        className="w-full min-h-12 rounded-2xl border-2 border-[#dde3d8] bg-white pl-12 pr-12 text-[15px] font-semibold text-[#14213d] placeholder:text-[#6b7280] placeholder:font-medium outline-none transition focus:border-[#0a6b45] focus:ring-2 focus:ring-[#0a6b45]/20 [&::-webkit-search-cancel-button]:hidden"
+        className="w-full min-h-12 rounded-2xl border-2 border-guhit bg-white pl-12 pr-12 text-[15px] font-semibold text-uling placeholder:text-gabi placeholder:font-medium outline-none transition focus:border-palay focus:ring-[3px] focus:ring-mais [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
         <button
           type="button"
           onClick={() => onChange("")}
-          aria-label="Burahin ang tinype"
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-xl text-[#4b5563] hover:bg-[#eef3e8] cursor-pointer"
+          aria-label="Burahin ang isinulat"
+          className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-xl text-gabi hover:bg-ulap cursor-pointer"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
       )}
     </label>
     {value && resultLabel && (
-      <p aria-live="polite" className="px-1 text-[13px] font-bold text-[#4b5563]">
+      <p aria-live="polite" className="px-1 text-sm font-bold text-gabi">
         {resultLabel}
       </p>
     )}

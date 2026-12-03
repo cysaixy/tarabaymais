@@ -55,7 +55,7 @@ export const getAccounts = async (
 
 export interface UpdateAccountPayload {
   role?: AccountRoleFilter;
-  /** Staff jurisdiction; null = province-wide. */
+  /** Required when the account is, or becomes, a technician. Officers cover the whole province. */
   municipality?: string | null;
   isSuspended?: boolean;
   reason?: string;

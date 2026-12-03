@@ -4,7 +4,7 @@ const TITLE = "May sagot na si Maisy! 🌽";
 
 /** Short preview of the answer for the notification body (no markdown). */
 export function previewAnswer(answer: string, max = 90): string {
-  const plain = answer.replace(/[*_#`>]/g, "").replace(/\s+/g, " ").trim();
+  const plain = answer.replace(/\s*\[\d+\]/g, "").replace(/[*_#`>]/g, "").replace(/\s+/g, " ").trim();
   return plain.length > max ? `${plain.slice(0, max).replace(/\s+\S*$/, "")}…` : plain;
 }
 

@@ -20,8 +20,8 @@ export const ReportScopeChips: React.FC<ReportScopeChipsProps> = ({
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-[14px] font-extrabold text-[#14213d]">
-        3 · Sakop ng Ulat
+      <p className="text-[15px] font-display font-black text-uling">
+        3 · Sakop ng ulat
       </p>
       <div
         aria-live="polite"
@@ -32,7 +32,7 @@ export const ReportScopeChips: React.FC<ReportScopeChipsProps> = ({
         {chips.map((chip) => (
           <span
             key={chip}
-            className="inline-flex items-center px-[14px] py-[6px] rounded-full bg-[#eef3e8] text-[13px] font-bold text-[#14213d]"
+            className="inline-flex items-center px-[14px] py-[6px] rounded-full bg-ulap text-sm font-bold text-uling"
           >
             {chip}
           </span>

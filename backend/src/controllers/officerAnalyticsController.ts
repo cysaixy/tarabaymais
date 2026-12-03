@@ -68,7 +68,7 @@ function previousPeriod(from: Date, to: Date): { from: Date; to: Date } {
   return { from: new Date(from.getTime() - lengthMs), to: new Date(from.getTime()) };
 }
 
-/** The caller's municipality ("" when province-wide), for scoping and cache keys. */
+/** The caller's municipality ("" for officers, who are province-wide), for scoping and cache keys. */
 function scopeOf(req: Request): string {
   return req.user ? staffMunicipality(req.user) ?? "" : "";
 }
@@ -851,6 +851,7 @@ export const getQueue = asyncHandler(
     const { barangay, limit: limitVal, offset: offsetVal, type, history } = parse.data;
     const cacheKeyStr = cacheKey([
       "queue",
+      scopeOf(req),
       barangay ?? "",
       type ?? "",
       history ? "history" : "actionable",
@@ -863,6 +864,7 @@ export const getQueue = asyncHandler(
       CACHE_TTL_SEC,
       async () => {
         const bgParam = `%${barangay ?? ""}%`;
+        const muni = scopeOf(req);
 
         // Fetch all matching items (unlimited) for correct total + cursor pagination.
         const [cases, observations, disasters] = await Promise.all([
@@ -887,12 +889,13 @@ export const getQueue = asyncHandler(
                  JOIN "users" u ON o."farmer_id" = u.id
                  WHERE er.status IN (${history ? "'submitted','under_review','inspected','resolved','rejected'" : "'submitted','under_review','inspected'"})
                    AND ($1::text IS NULL OR f."barangay" ILIKE $2)
+                   AND ($3::text = '' OR LOWER(TRIM(f."municipality")) = LOWER($3::text))
                  ORDER BY
                    CASE COALESCE(o."severity", 'medium')
                      WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3
                    END,
                    er."created_at" ASC`,
-                barangay ?? null, bgParam,
+                barangay ?? null, bgParam, muni,
               )
             : [],
           type !== "case" && type !== "disaster"
@@ -915,10 +918,11 @@ export const getQueue = asyncHandler(
                  WHERE o."severity" IN ('high','critical')
                    AND NOT EXISTS (SELECT 1 FROM "expert_requests" er WHERE er."observation_id" = o.id)
                    AND ($1::text IS NULL OR f."barangay" ILIKE $2)
+                   AND ($3::text = '' OR LOWER(TRIM(f."municipality")) = LOWER($3::text))
                  ORDER BY
                    CASE o."severity" WHEN 'critical' THEN 0 WHEN 'high' THEN 1 ELSE 2 END,
                    o."created_at" ASC`,
-                barangay ?? null, bgParam,
+                barangay ?? null, bgParam, muni,
               )
             : [],
           type !== "case" && type !== "observation"
@@ -941,8 +945,9 @@ export const getQueue = asyncHandler(
                  JOIN "farms" f ON dr."farm_id" = f.id
                  WHERE dr.status IN (${history ? "'submitted','under_review','inspected','resolved','rejected'" : "'submitted','under_review','inspected'"})
                    AND ($1::text IS NULL OR f."barangay" ILIKE $2)
+                   AND ($3::text = '' OR LOWER(TRIM(f."municipality")) = LOWER($3::text))
                  ORDER BY dr."created_at" ASC`,
-                barangay ?? null, bgParam,
+                barangay ?? null, bgParam, muni,
               )
             : [],
         ]);

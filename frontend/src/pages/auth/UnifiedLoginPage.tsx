@@ -55,8 +55,8 @@ export const UnifiedLoginPage: React.FC = () => {
         navigate("/farmer", { replace: true });
       } else {
         // TECHNICIAN or OFFICER → technician dashboard
-        toast.info("Account ng technician", {
-          description: "Dinala ka namin sa pahina ng technician.",
+        toast.info("Account ng kawani", {
+          description: "Dinala ka namin sa pahina ng mga kawani.",
         });
         navigate("/technician", { replace: true });
       }
@@ -157,8 +157,8 @@ export const UnifiedLoginPage: React.FC = () => {
         if (isMunicipalRole(me.role)) {
           // A technician/officer logged in through the unified portal — send
           // them to their own area instead.
-          toast.info("Account ng technician", {
-            description: "Dinala ka namin sa pahina ng technician.",
+          toast.info("Account ng kawani", {
+            description: "Dinala ka namin sa pahina ng mga kawani.",
           });
           navigate("/technician", { replace: true });
           return;
@@ -343,12 +343,12 @@ export const UnifiedLoginPage: React.FC = () => {
               className={B.secondary}
             >
               <Building2 className="h-5 w-5" aria-hidden="true" />
-              Pumunta sa pahina ng technician
+              Pumunta sa pahina ng mga kawani
             </button>
           )}
 
           <p className="m-0 text-center text-[15px] leading-snug text-gabi">
-            Kagawaran ng Pagsasaka, Rehiyon II
+            Lalawigan ng Cagayan
           </p>
         </main>
       </div>

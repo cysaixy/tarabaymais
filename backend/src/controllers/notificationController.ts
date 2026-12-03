@@ -5,7 +5,7 @@ import prisma from "../config/prisma";
 import { asyncHandler } from "../utils/asyncHandler";
 import { sendSuccess } from "../utils/apiResponse";
 import { ApiError } from "../utils/ApiError";
-import { staffMunicipality } from "../lib/jurisdiction";
+import { staffMunicipality, UNASSIGNED_SCOPE } from "../lib/jurisdiction";
 import { NotificationService } from "../services/notification.service";
 import { SmsService } from "../services/sms.service";
 
@@ -65,6 +65,9 @@ export const createAnnouncement = asyncHandler(async (req: Request, res: Respons
   }
   const author = req.user!;
   const scope = staffMunicipality(author);
+  if (scope === UNASSIGNED_SCOPE) {
+    throw ApiError.forbidden("Wala ka pang nakatalagang bayan. Makipag-ugnayan sa opisyal ng probinsya.");
+  }
   const municipality = scope ?? parsed.data.municipality ?? null;
   if (scope && parsed.data.municipality && parsed.data.municipality.toLowerCase() !== scope.toLowerCase()) {
     throw ApiError.forbidden("You can only send announcements to your own municipality.");

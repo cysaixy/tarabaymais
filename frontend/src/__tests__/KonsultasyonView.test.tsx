@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, within, act } from "@testing-library/react";
 import { KonsultasyonView } from "../components/konsultasyon/KonsultasyonView";
+import { registeredLocationKey } from "../data/cagayanBarangays";
 import type { ExpertCase } from "../services/case.service";
 
 const mockExpertCases: ExpertCase[] = [
@@ -103,7 +104,7 @@ describe("KonsultasyonView Component", () => {
     );
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Mga Konsultasyon" })
+      screen.getByRole("heading", { level: 1, name: "Konsultasyon" })
     ).toBeInTheDocument();
 
     const tabs = screen.getAllByRole("tab");
@@ -130,7 +131,7 @@ describe("KonsultasyonView Component", () => {
     expect(within(threadList).getByText("Leonarda")).toBeInTheDocument();
   });
 
-  it("renders compact contact bar with Tumawag, Mag-SMS, and Kopyahin buttons", async () => {
+  it("renders compact contact bar with Tumawag, Mag-text, and Kopyahin buttons", async () => {
     // Mock navigator.clipboard
     Object.assign(navigator, {
       clipboard: {
@@ -155,7 +156,7 @@ describe("KonsultasyonView Component", () => {
     expect(callLink).toHaveAttribute("href", "tel:+639171234567");
 
     const smsLink = within(contactBar).getByRole("link", {
-      name: "Mag-SMS kay Juan Dela Cruz",
+      name: "Mag-text kay Juan Dela Cruz",
     });
     expect(smsLink).toHaveAttribute("href", "sms:+639171234567");
 
@@ -225,6 +226,28 @@ describe("KonsultasyonView Component", () => {
     expect(onSend).toHaveBeenCalledWith("case-c1", "I-check natin bukas.");
   });
 
+  it("keeps the typed answer when sending fails", async () => {
+    render(<KonsultasyonView expertCases={mockExpertCases} onSendReply={vi.fn().mockResolvedValue(false)} />);
+    const replyInput = screen.getByLabelText("Isulat ang sagot");
+    fireEvent.change(replyInput, { target: { value: "Pupunta ako bukas." } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Ipadala/i }));
+    });
+    expect(replyInput).toHaveValue("Pupunta ako bukas.");
+  });
+
+  it("shows only the cases of the chosen barangay", () => {
+    render(
+      <KonsultasyonView
+        expertCases={mockExpertCases}
+        onSendReply={vi.fn()}
+        selectedLocationKey={registeredLocationKey("Alcala", "Leonarda")}
+      />,
+    );
+    expect(screen.getAllByText("Juan Dela Cruz").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Walang konsultasyon sa napiling katayuan.")).not.toBeInTheDocument();
+  });
+
   it("disables contact buttons when phone is missing", () => {
     render(
       <KonsultasyonView expertCases={mockExpertCases} onSendReply={vi.fn()} />
@@ -248,7 +271,7 @@ describe("KonsultasyonView Component", () => {
     expect(tumawagBtn).toBeDisabled();
 
     const smsBtn = within(contactBar).getByRole("button", {
-      name: "Mag-SMS",
+      name: "Mag-text",
     });
     expect(smsBtn).toBeDisabled();
 

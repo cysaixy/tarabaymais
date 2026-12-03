@@ -601,7 +601,9 @@ optionally, live farm context for a given crop cycle, then answers with Gemini.
 ```
 
 `cropCycleId` is optional. When provided (and owned by the caller), the answer is enriched with location,
-variety, days-after-planting, and recent observations.
+variety, days-after-planting, the last 8 activities, the last 3 observations (with the technician's correction of the
+AI scan, if any), and the last 3 technician recommendations for that crop. Recommendations can be cited like guides and
+arrive in `sources` with `"kind": "TECHNICIAN"`.
 
 ```ts
 export interface RagChatRequest {
@@ -616,11 +618,20 @@ export interface RagChatRequest {
 {
   "success": true,
   "data": {
-    "answer": "Ang paninilaw ng dahon ay kadalasang sanhi ng kakulangan sa nitrogen...",
+    "answer": "- Durugin ang mga nakikitang itlog gamit ang kamay [1].",
     "sources": [
-      { "title": "Corn Nutrient Management", "source": "DA Region II Corn Techno Guide" },
-      { "title": "Nitrogen Deficiency Symptoms", "source": "PhilRice Advisory" }
+      {
+        "title": "Integrated Pest Management",
+        "source": "DA: Fall Armyworm in Corn",
+        "passage": "Hand control: farmers can crush visible egg masses by hand. ...",
+        "quotes": ["farmers can crush visible egg masses by hand"],
+        "pageStart": 1,
+        "pageEnd": 2,
+        "year": 2020,
+        "url": "https://..."
+      }
     ],
+    "grounding": "FULL",
     "farmContextUsed": true
   }
 }
@@ -629,10 +640,16 @@ export interface RagChatRequest {
 ```ts
 export interface RagChatResponse {
   answer: string;
-  sources: Array<{ title: string; source: string }>;
+  sources: RagChatSource[]; // see src/services/ai.service.ts
+  grounding?: "FULL" | "PARTIAL" | "NONE" | null;
   farmContextUsed: boolean;
 }
 ```
+
+`[1]` in `answer` points to `sources[0]`. The server removes any citation whose copied words are not really in
+the passage (`src/lib/chatGrounding.ts`). `grounding` is `FULL` when all advice is cited, `PARTIAL` when some is,
+`NONE` when none is, and `null` for small talk. It says where the advice came from, not how accurate it is.
+`pageStart`, `pageEnd`, `year` and `url` appear only when the uploaded document has them.
 
 > Note: the current backend returns the answer as a single string (non-streaming). Render it once received.
 
@@ -643,8 +660,7 @@ export interface RagChatResponse {
 - **Optimistic UI:** on submit, immediately append the user's message and a placeholder assistant bubble with
   `pending: true`; replace it when the response arrives.
 - **Loading indicator:** show a typing/spinner state on the pending bubble; disable the send button while `pending`.
-- **Citations:** render `sources` as chips or a "Sources" footer under the answer so farmers can see the
-  official basis. If `farmContextUsed` is `true`, badge the reply as "Personalized to your farm".
+- **Citations:** render answers with `MaisyAnswer`, which shows the proof label, tappable numbers and passages. If `farmContextUsed` is `true`, badge the reply as "Personalized to your farm".
 - **Errors:** on `400` (missing prompt) block submit client-side; on `500` keep the user's text and offer retry.
 
 ```tsx

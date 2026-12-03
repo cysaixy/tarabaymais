@@ -61,8 +61,10 @@ import {
   scanPlantHealth,
   sendRagChat,
   type ScanDiagnosisResult,
+  type ChatGrounding,
   type RagChatSource,
 } from "../../services/ai.service";
+import { MaisyAnswer } from "../../components/farmer/MaisyAnswer";
 import { createDisasterReport } from "../../services/case.service";
 import {
   getOfflineQueue,
@@ -875,12 +877,13 @@ export const FarmerDashboardPage: React.FC = () => {
       role: "user" | "assistant";
       text: string;
       sources?: RagChatSource[];
+      grounding?: ChatGrounding | null;
     }>
   >([
     {
       id: "msg-welcome",
       role: "assistant",
-      text: "Magandang araw! Ako si Maisy. Batay sa mga gabay ng DA Region II ang mga sagot ko. Ano ang maitutulong ko sa iyong mais?",
+      text: "Magandang araw! Ako si Maisy. Ipapakita ko kung saang gabay galing ang sagot ko. Ano ang maitutulong ko sa iyong mais?",
     },
   ]);
   const [chatLoading, setChatLoading] = useState(false);
@@ -909,6 +912,7 @@ export const FarmerDashboardPage: React.FC = () => {
           role: "assistant",
           text: res.answer,
           sources: res.sources,
+          grounding: res.grounding,
         },
       ]);
     } catch (err) {
@@ -1684,7 +1688,7 @@ export const FarmerDashboardPage: React.FC = () => {
                       Magtanong kay Maisy
                     </h3>
                     <p className="text-[11px] text-gabi">
-                      Batay sa mga gabay ng DA Region II
+                      May sanggunian ang sagot na galing sa gabay
                     </p>
                   </div>
                 </div>
@@ -1701,22 +1705,12 @@ export const FarmerDashboardPage: React.FC = () => {
                     key={msg.id}
                     className={`flex flex-col ${msg.role === "user" ? "items-end" : "items-start"}`}
                   >
-                    <div
-                      className={`max-w-[85%] rounded-2xl p-3 text-xs leading-relaxed ${msg.role === "user" ? "bg-palay text-white rounded-br-none" : "bg-ulap text-uling rounded-bl-none border border-guhit"}`}
-                    >
-                      <p className="whitespace-pre-line">{msg.text}</p>
-                    </div>
-                    {msg.sources && msg.sources.length > 0 && (
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {msg.sources.map((s, i) => (
-                          <span
-                            key={i}
-                            className="rounded-md bg-palay-soft border border-guhit-strong px-2 py-0.5 text-[9px] font-bold text-palay"
-                          >
-                            📖 {s.title}
-                          </span>
-                        ))}
+                    {msg.role === "user" ? (
+                      <div className="max-w-[85%] rounded-2xl rounded-br-none bg-palay p-3 text-base leading-relaxed text-white">
+                        <p className="whitespace-pre-line">{msg.text}</p>
                       </div>
+                    ) : (
+                      <MaisyAnswer text={msg.text} sources={msg.sources} grounding={msg.grounding} />
                     )}
                   </div>
                 ))}
@@ -1724,7 +1718,7 @@ export const FarmerDashboardPage: React.FC = () => {
                   <div className="flex items-center gap-2 text-xs text-gabi/70 italic">
                     <Loader2 className="w-4 h-4 animate-spin text-palay" />
                     <span>
-                      Binabasa ni Maisy ang mga gabay ng DA Region II…
+                      Hinahanap ni Maisy ang sagot sa mga gabay…
                     </span>
                   </div>
                 )}

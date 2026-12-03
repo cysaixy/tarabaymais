@@ -1,11 +1,15 @@
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import { toast } from "sonner";
+import { BadgeCheck, MapPin } from "lucide-react";
 import {
   setRsbsaVerified,
   updateAccount,
   type AccountRow,
   type AccountRoleFilter,
 } from "../../services/accounts.service";
+import { CAGAYAN_MUNICIPALITIES } from "../../data/cagayanLocations";
+import { Dialog } from "../kaalaman/Dialog";
+import { buttonDanger, buttonPlain, buttonPrimary, inputClass } from "../kaalaman/styles";
 
 interface AccountActionsProps {
   account: AccountRow;
@@ -18,99 +22,108 @@ interface AccountActionsProps {
 const ROLE_LABEL: Record<AccountRoleFilter, string> = {
   farmer: "Magsasaka",
   technician: "Technician",
-  officer: "Officer",
+  officer: "Opisyal ng Probinsya",
 };
 
-/**
- * Per-account admin actions: suspend/restore, change role, set staff
- * municipality, and verify a farmer's RSBSA number. Replaces the old
- * hardcoded technician phone number.
- */
+type OpenDialog = { kind: "suspend" } | { kind: "municipality" } | { kind: "role"; role: AccountRoleFilter };
+
+const small =
+  "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-guhit-strong bg-white px-3 font-display text-sm font-extrabold text-uling hover:bg-ulap disabled:cursor-not-allowed disabled:opacity-60";
+
+/** Suspend or restore, change role, set a staff member's municipality, verify RSBSA. */
 export const AccountActions: React.FC<AccountActionsProps> = ({
   account,
   viewerIsOfficer,
   viewerId,
   onChanged,
 }) => {
+  const fieldId = useId();
   const [busy, setBusy] = useState(false);
+  const [dialog, setDialog] = useState<OpenDialog | null>(null);
+  const [reason, setReason] = useState("");
+  const [municipality, setMunicipality] = useState(account.municipality ?? "");
   const isSelf = account.id === viewerId;
-  const isStaff = account.role !== "FARMER";
+  const isTechnician = account.role === "TECHNICIAN";
+  const name = `${account.firstName} ${account.lastName}`.trim();
 
-  const run = async (fn: () => Promise<void>, ok: string) => {
+  const run = async (action: () => Promise<void>, done: string) => {
     setBusy(true);
     try {
-      await fn();
-      toast.success(ok);
+      await action();
+      toast.success(done);
+      setDialog(null);
+      setReason("");
       onChanged();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Hindi na-update ang account.");
+      toast.error(err instanceof Error && err.message ? err.message : "Hindi nabago ang account.");
     } finally {
       setBusy(false);
     }
   };
 
-  const toggleSuspend = () => {
-    if (account.isSuspended) {
-      void run(() => updateAccount(account.id, { isSuspended: false }), "Naibalik ang access.");
-      return;
-    }
-    const reason = window.prompt(
-      `Dahilan ng pag-suspend kay ${account.firstName} ${account.lastName}:`,
-    );
-    if (!reason?.trim()) return;
-    void run(
-      () => updateAccount(account.id, { isSuspended: true, reason: reason.trim() }),
-      "Na-suspend ang account at na-logout sa lahat ng device.",
-    );
-  };
+  const cancel = (
+    <button type="button" onClick={() => setDialog(null)} className={buttonPlain}>
+      Huwag na
+    </button>
+  );
 
-  const changeRole = (role: AccountRoleFilter) => {
-    if (role === account.role.toLowerCase()) return;
-    if (!window.confirm(`Gawing ${ROLE_LABEL[role]} si ${account.firstName} ${account.lastName}?`)) return;
-    void run(() => updateAccount(account.id, { role }), `Ginawang ${ROLE_LABEL[role]}.`);
-  };
-
-  const editMunicipality = () => {
-    const value = window.prompt(
-      "Munisipyong hawak (iwanang blangko para sa buong probinsya):",
-      account.municipality ?? "",
-    );
-    if (value === null) return;
-    void run(
-      () => updateAccount(account.id, { municipality: value.trim() || null }),
-      value.trim() ? `Itinalaga sa ${value.trim()}.` : "Buong probinsya na ang saklaw.",
-    );
-  };
-
-  const btn =
-    "min-h-9 rounded-[10px] border border-[#dde3d8] bg-white px-2.5 text-[12px] font-bold hover:bg-[#eef3e8] disabled:opacity-50 cursor-pointer";
+  const municipalityField = (
+    <>
+      <label htmlFor={fieldId} className="mb-1.5 block font-display text-base font-black text-uling">
+        Bayan
+      </label>
+      <select
+        id={fieldId}
+        value={municipality}
+        onChange={(e) => setMunicipality(e.target.value)}
+        className={inputClass}
+      >
+        <option value="" disabled>
+          Pumili ng bayan
+        </option>
+        {CAGAYAN_MUNICIPALITIES.map((m) => (
+          <option key={m} value={m}>
+            {m}
+          </option>
+        ))}
+      </select>
+      <p className="m-0 mt-2 text-[15px] text-gabi">
+        Mga sakahan, kaso at magsasaka lang sa bayang ito ang makikita niya.
+      </p>
+    </>
+  );
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      {!isStaff && account.rsbsaNumber ? (
+    <div className="flex flex-wrap items-center gap-2">
+      {account.role === "FARMER" && account.rsbsaNumber && (
         <button
           type="button"
           disabled={busy}
-          className={btn}
+          aria-pressed={account.rsbsaVerified}
+          className={small}
           onClick={() =>
             void run(
               () => setRsbsaVerified(account.id, !account.rsbsaVerified),
-              account.rsbsaVerified ? "Inalis ang beripikasyon ng RSBSA." : "Na-verify ang RSBSA.",
+              account.rsbsaVerified ? "Inalis ang kumpirmasyon ng RSBSA." : "Nakumpirma ang RSBSA.",
             )
           }
         >
-          {account.rsbsaVerified ? "✓ RSBSA" : "I-verify RSBSA"}
+          {account.rsbsaVerified && <BadgeCheck className="h-4 w-4 text-palay" aria-hidden="true" />}
+          {account.rsbsaVerified ? "Kumpirmado ang RSBSA" : "Kumpirmahin ang RSBSA"}
         </button>
-      ) : null}
+      )}
 
-      {viewerIsOfficer && !isSelf ? (
+      {viewerIsOfficer && !isSelf && (
         <>
           <select
-            aria-label="Palitan ang role"
+            aria-label={`Palitan ang uri ng account ni ${name}`}
             disabled={busy}
             value={account.role.toLowerCase()}
-            onChange={(e) => changeRole(e.target.value as AccountRoleFilter)}
-            className="min-h-9 rounded-[10px] border border-[#dde3d8] bg-white px-2 text-[12px] font-bold cursor-pointer"
+            onChange={(e) => {
+              setMunicipality("");
+              setDialog({ kind: "role", role: e.target.value as AccountRoleFilter });
+            }}
+            className={small}
           >
             {(Object.keys(ROLE_LABEL) as AccountRoleFilter[]).map((r) => (
               <option key={r} value={r}>
@@ -118,21 +131,143 @@ export const AccountActions: React.FC<AccountActionsProps> = ({
               </option>
             ))}
           </select>
-          {isStaff ? (
-            <button type="button" disabled={busy} className={btn} onClick={editMunicipality}>
-              {account.municipality ? `📍 ${account.municipality}` : "📍 Buong probinsya"}
+          {isTechnician && (
+            <button
+              type="button"
+              disabled={busy}
+              className={`${small} ${account.municipality ? "" : "text-pula-dark"}`}
+              onClick={() => {
+                setMunicipality(account.municipality ?? "");
+                setDialog({ kind: "municipality" });
+              }}
+            >
+              <MapPin className="h-4 w-4 text-palay" aria-hidden="true" />
+              {account.municipality || "Pumili ng bayan"}
             </button>
-          ) : null}
-          <button
-            type="button"
-            disabled={busy}
-            onClick={toggleSuspend}
-            className={`${btn} ${account.isSuspended ? "text-[#0a6b45]" : "text-[#9b1c1c]"}`}
-          >
-            {account.isSuspended ? "Ibalik" : "I-suspend"}
-          </button>
+          )}
+          {account.isSuspended ? (
+            <button
+              type="button"
+              disabled={busy}
+              className={small}
+              onClick={() =>
+                void run(() => updateAccount(account.id, { isSuspended: false }), "Puwede na muling gamitin ang account.")
+              }
+            >
+              Ibalik
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={busy}
+              className={`${small} text-pula-dark`}
+              onClick={() => setDialog({ kind: "suspend" })}
+            >
+              Suspindihin
+            </button>
+          )}
         </>
-      ) : null}
+      )}
+
+      {dialog?.kind === "role" && (
+        <Dialog
+          title="Palitan ang uri ng account?"
+          onClose={() => setDialog(null)}
+          footer={
+            <div className="flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                disabled={busy || (dialog.role === "technician" && !municipality)}
+                onClick={() =>
+                  void run(
+                    () =>
+                      updateAccount(account.id, {
+                        role: dialog.role,
+                        ...(dialog.role === "technician" && { municipality }),
+                      }),
+                    `${ROLE_LABEL[dialog.role]} na si ${name}.`,
+                  )
+                }
+                className={buttonPrimary}
+              >
+                Oo, palitan
+              </button>
+              {cancel}
+            </div>
+          }
+        >
+          <p className="m-0 text-base text-uling">
+            Magiging <strong>{ROLE_LABEL[dialog.role]}</strong> si <strong>{name}</strong>.{" "}
+            {dialog.role === "officer"
+              ? "Makikita niya ang buong Cagayan, at mapapamahalaan niya ang mga account at ang Kaalaman."
+              : dialog.role === "farmer"
+                ? "Mawawala ang access niya sa mga kaso at sa ibang magsasaka."
+                : "Piliin ang bayang hahawakan niya."}
+          </p>
+          {dialog.role === "technician" && <div className="mt-4">{municipalityField}</div>}
+        </Dialog>
+      )}
+
+      {dialog?.kind === "municipality" && (
+        <Dialog
+          title={`Saang bayan nakatalaga si ${name}?`}
+          onClose={() => setDialog(null)}
+          footer={
+            <div className="flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                disabled={busy || !municipality}
+                onClick={() =>
+                  void run(() => updateAccount(account.id, { municipality }), `Nakatalaga na sa ${municipality}.`)
+                }
+                className={buttonPrimary}
+              >
+                Itala
+              </button>
+              {cancel}
+            </div>
+          }
+        >
+          {municipalityField}
+        </Dialog>
+      )}
+
+      {dialog?.kind === "suspend" && (
+        <Dialog
+          title={`Suspindihin si ${name}?`}
+          onClose={() => setDialog(null)}
+          footer={
+            <div className="flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                disabled={busy || !reason.trim()}
+                onClick={() =>
+                  void run(
+                    () => updateAccount(account.id, { isSuspended: true, reason: reason.trim() }),
+                    "Nasuspinde ang account at inilabas sa lahat ng telepono.",
+                  )
+                }
+                className={buttonDanger}
+              >
+                Oo, suspindihin
+              </button>
+              {cancel}
+            </div>
+          }
+        >
+          <p className="m-0 mb-3 text-base text-uling">Hindi niya magagamit ang account hanggang ibalik mo ito.</p>
+          <label htmlFor={fieldId} className="mb-1.5 block font-display text-base font-black text-uling">
+            Dahilan
+          </label>
+          <textarea
+            id={fieldId}
+            rows={3}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            className={`${inputClass} py-2.5`}
+          />
+        </Dialog>
+      )}
     </div>
   );
 };

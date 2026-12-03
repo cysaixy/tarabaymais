@@ -7,18 +7,18 @@ export const ThreadItemSkeleton: React.FC<{ isSelected?: boolean }> = ({
     return (
       <div
         aria-label="Naglo-load ang napiling konsultasyon"
-        className="bg-white border border-[#dde3d8] border-l-[6px] border-l-[#0a6b45] rounded-[24px_24px_24px_56px] p-[18px_20px] flex flex-col gap-3 shadow-xs animate-pulse w-full min-w-[280px] lg:min-w-0 shrink-0 lg:shrink"
+        className="bg-white border border-guhit border-l-[6px] border-l-palay rounded-3xl p-[18px_20px] flex flex-col gap-3 animate-pulse w-full min-w-[280px] lg:min-w-0 shrink-0 lg:shrink"
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-full bg-slate-200" />
-            <div className="h-4 w-28 bg-slate-200 rounded-md" />
+            <div className="w-10 h-10 rounded-full bg-guhit" />
+            <div className="h-4 w-28 bg-guhit rounded-md" />
           </div>
-          <div className="h-5 w-14 bg-slate-200 rounded-full" />
+          <div className="h-5 w-14 bg-guhit rounded-full" />
         </div>
-        <div className="h-5 w-36 bg-slate-200 rounded-md" />
-        <div className="h-4 w-44 bg-slate-200 rounded-md" />
-        <div className="h-3 w-24 bg-slate-200 rounded-md" />
+        <div className="h-5 w-36 bg-guhit rounded-md" />
+        <div className="h-4 w-44 bg-guhit rounded-md" />
+        <div className="h-3 w-24 bg-guhit rounded-md" />
       </div>
     );
   }
@@ -26,14 +26,14 @@ export const ThreadItemSkeleton: React.FC<{ isSelected?: boolean }> = ({
   return (
     <div
       aria-label="Naglo-load ang thread"
-      className="bg-white border border-[#dde3d8] rounded-[16px] p-[12px_16px] flex flex-col gap-2 shadow-2xs animate-pulse w-full min-w-[260px] lg:min-w-0 shrink-0 lg:shrink"
+      className="bg-white border border-guhit rounded-2xl p-[12px_16px] flex flex-col gap-2 animate-pulse w-full min-w-[260px] lg:min-w-0 shrink-0 lg:shrink"
     >
       <div className="flex items-center justify-between">
-        <div className="h-4 w-24 bg-slate-200 rounded-md" />
-        <div className="h-5 w-12 bg-slate-200 rounded-full" />
+        <div className="h-4 w-24 bg-guhit rounded-md" />
+        <div className="h-5 w-12 bg-guhit rounded-full" />
       </div>
-      <div className="h-4 w-32 bg-slate-200 rounded-md" />
-      <div className="h-3 w-40 bg-slate-200 rounded-md" />
+      <div className="h-4 w-32 bg-guhit rounded-md" />
+      <div className="h-3 w-40 bg-guhit rounded-md" />
     </div>
   );
 };
@@ -42,43 +42,43 @@ export const ConversationPanelSkeleton: React.FC = () => {
   return (
     <div
       aria-label="Naglo-load ang usapan"
-      className="flex flex-col rounded-[28px] overflow-hidden bg-white border border-[#dde3d8] shadow-xs animate-pulse w-full min-h-[500px]"
+      className="flex flex-col rounded-3xl overflow-hidden bg-white border border-guhit animate-pulse w-full min-h-[500px]"
     >
       {/* Contact bar skeleton */}
-      <div className="bg-[#0a3d2e] px-[18px] py-[10px] flex items-center justify-between gap-3 w-full">
+      <div className="bg-white px-[18px] py-[10px] flex items-center justify-between gap-3 w-full">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-[#16533f]" />
+          <div className="w-9 h-9 rounded-full bg-[#E1E7DC]" />
           <div className="flex flex-col gap-1.5">
-            <div className="h-4 w-28 bg-[#16533f] rounded-md" />
-            <div className="h-3 w-36 bg-[#16533f] rounded-md" />
+            <div className="h-4 w-28 bg-[#E1E7DC] rounded-md" />
+            <div className="h-3 w-36 bg-[#E1E7DC] rounded-md" />
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <div className="h-11 w-20 bg-[#16533f] rounded-[10px]" />
-          <div className="h-11 w-20 bg-[#16533f] rounded-[10px]" />
-          <div className="h-11 w-20 bg-[#16533f] rounded-[10px]" />
+          <div className="h-11 w-20 bg-[#E1E7DC] rounded-xl" />
+          <div className="h-11 w-20 bg-[#E1E7DC] rounded-xl" />
+          <div className="h-11 w-20 bg-[#E1E7DC] rounded-xl" />
         </div>
       </div>
 
       {/* Messages skeleton */}
       <div className="p-6 flex flex-col gap-5 flex-1">
-        <div className="h-6 w-56 bg-slate-200 rounded-md" />
+        <div className="h-6 w-56 bg-guhit rounded-md" />
 
         <div className="flex flex-col gap-2 max-w-[70%]">
-          <div className="h-3 w-16 bg-slate-200 rounded-md" />
-          <div className="h-16 w-full bg-slate-200 rounded-[18px_18px_18px_4px]" />
+          <div className="h-3 w-16 bg-guhit rounded-md" />
+          <div className="h-16 w-full bg-guhit rounded-[18px_18px_18px_4px]" />
         </div>
 
         <div className="flex flex-col gap-2 max-w-[70%] ml-auto items-end">
-          <div className="h-3 w-10 bg-slate-200 rounded-md" />
-          <div className="h-14 w-full bg-slate-200 rounded-[18px_18px_4px_18px]" />
+          <div className="h-3 w-10 bg-guhit rounded-md" />
+          <div className="h-14 w-full bg-guhit rounded-[18px_18px_4px_18px]" />
         </div>
       </div>
 
       {/* Suggestion + reply skeleton */}
       <div className="p-6 pt-0 flex flex-col gap-3">
-        <div className="h-20 w-full bg-amber-50 rounded-[16px]" />
-        <div className="h-13 w-full bg-slate-200 rounded-[14px]" />
+        <div className="h-20 w-full bg-amber-50 rounded-2xl" />
+        <div className="h-13 w-full bg-guhit rounded-2xl" />
       </div>
     </div>
   );
@@ -92,7 +92,7 @@ export const KonsultasyonViewSkeleton: React.FC = () => {
         {[1, 2, 3].map((i) => (
           <div
             key={i}
-            className="min-h-[44px] w-28 rounded-full bg-slate-200 animate-pulse shrink-0"
+            className="min-h-[44px] w-28 rounded-full bg-guhit animate-pulse shrink-0"
           />
         ))}
       </div>

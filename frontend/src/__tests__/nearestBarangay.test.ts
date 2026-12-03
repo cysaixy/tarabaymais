@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CAGAYAN_LOCATION_DATA } from "../data/cagayanLocations";
+import { CAGAYAN_LOCATION_DATA, CAGAYAN_MUNICIPALITIES } from "../data/cagayanLocations";
 import {
   findNearestBarangay,
   nearestBarangayCandidateCount,
@@ -15,6 +15,17 @@ describe("findNearestBarangay", () => {
     expect(result).not.toBeNull();
     expect(result!.municipality).toBe("Tuguegarao City");
     expect(CAGAYAN_LOCATION_DATA[result!.municipality]).toContain(result!.barangay);
+  });
+
+  it("does not guess a neighbouring town near Aparri, which has no points yet", () => {
+    expect(findNearestBarangay(18.3572, 121.6371)).toBeNull();
+  });
+
+  it("lists all 29 places, each with its barangays", () => {
+    expect(CAGAYAN_MUNICIPALITIES).toHaveLength(29);
+    for (const m of ["Abulug", "Allacapan", "Aparri", "Calayan"]) expect(CAGAYAN_MUNICIPALITIES).toContain(m);
+    expect(CAGAYAN_LOCATION_DATA.Aparri).toHaveLength(42);
+    for (const list of Object.values(CAGAYAN_LOCATION_DATA)) expect(list.length).toBeGreaterThan(5);
   });
 
   it("returns null for points far outside Cagayan", () => {

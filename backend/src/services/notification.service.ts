@@ -2,6 +2,7 @@ import { Prisma, Role } from "@prisma/client";
 import prisma from "../config/prisma";
 import { FcmService } from "./fcm.service";
 import { SmsService } from "./sms.service";
+import { alertRecipients } from "../lib/jurisdiction";
 
 export interface NotifyInput {
   type: string;
@@ -11,6 +12,13 @@ export interface NotifyInput {
   /** Also send an SMS (only when SMS is configured). For things farmers must not miss. */
   sms?: boolean;
 }
+
+const DAMAGE_FIL: Record<string, string> = {
+  FLOOD: "Baha",
+  TYPHOON: "Bagyo",
+  DROUGHT: "Tagtuyot",
+  PEST_OUTBREAK: "Pagdami ng peste",
+};
 
 /**
  * One place to notify a user: saves to the in-app inbox, sends a push,
@@ -49,36 +57,42 @@ export class NotificationService {
   }
 
   /**
-   * Alerts the technicians responsible for this crop cycle's municipality
-   * (plus province-wide technicians), skipping suspended accounts.
+   * Alerts the technicians of a municipality, or the officers when it has no
+   * technician. Suspended accounts are skipped.
    */
-  static async notifyTechniciansForCropCycle(
-    cropCycleId: string,
-    input: NotifyInput,
-  ): Promise<void> {
+  static async notifyStaffForMunicipality(municipality: string, input: NotifyInput): Promise<void> {
     try {
-      const cycle = await prisma.cropCycle.findUnique({
-        where: { id: cropCycleId },
-        select: { farm: { select: { municipality: true } } },
+      const staff = await prisma.user.findMany({
+        where: { role: { in: [Role.TECHNICIAN, Role.OFFICER] }, isSuspended: false },
+        select: { id: true, role: true, municipality: true },
       });
-      const municipality = cycle?.farm.municipality ?? null;
-      const techs = await prisma.user.findMany({
-        where: {
-          role: Role.TECHNICIAN,
-          isSuspended: false,
-          OR: [
-            { municipality: null },
-            ...(municipality
-              ? [{ municipality: { equals: municipality, mode: "insensitive" as const } }]
-              : []),
-          ],
-        },
-        select: { id: true },
-      });
-      await NotificationService.notifyMany(techs.map((t) => t.id), input);
+      await NotificationService.notifyMany(alertRecipients(staff, municipality), input);
     } catch (error) {
-      console.error("[Notify] Could not alert technicians:", error);
+      console.error("[Notify] Could not alert staff:", error);
     }
+  }
+
+  static async notifyStaffForCropCycle(cropCycleId: string, input: NotifyInput): Promise<void> {
+    const cycle = await prisma.cropCycle
+      .findUnique({ where: { id: cropCycleId }, select: { farm: { select: { municipality: true } } } })
+      .catch((error: unknown) => {
+        console.error("[Notify] Could not find the farm of a case:", error);
+        return null;
+      });
+    if (cycle) await NotificationService.notifyStaffForMunicipality(cycle.farm.municipality, input);
+  }
+
+  /** New damage report, sent online or from the offline queue. */
+  static async notifyDamageReport(
+    report: { id: string; disasterType: string; damagePercentage: unknown },
+    farm: { name: string; barangay: string; municipality: string },
+  ): Promise<void> {
+    await NotificationService.notifyStaffForMunicipality(farm.municipality, {
+      type: "DISASTER_REPORT",
+      title: "Bagong ulat ng pinsala",
+      body: `${DAMAGE_FIL[report.disasterType] ?? report.disasterType}, ${Number(report.damagePercentage)}% ng ${farm.name} sa ${farm.barangay}, ${farm.municipality}.`,
+      data: { caseId: report.id, caseType: "DISASTER_REPORT" },
+    });
   }
 
   static async notifyMany(userIds: string[], input: NotifyInput): Promise<void> {

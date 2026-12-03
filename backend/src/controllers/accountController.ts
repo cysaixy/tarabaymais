@@ -6,13 +6,13 @@ import { asyncHandler } from "../utils/asyncHandler";
 import { sendSuccess } from "../utils/apiResponse";
 import { ApiError } from "../utils/ApiError";
 import { INACTIVITY_MONTHS, runInactivitySweep } from "../lib/inactivity";
-import { staffMunicipality } from "../lib/jurisdiction";
+import { farmScope, resolveAssignment, staffMunicipality } from "../lib/jurisdiction";
 import { auth } from "../config/firebase";
 
 const updateAccountSchema = z
   .object({
     role: z.enum(["farmer", "technician", "officer"]).optional(),
-    /** Staff jurisdiction; null or "" = province-wide. */
+    /** Technicians only, and required for them: one of the 29 places in Cagayan. */
     municipality: z.string().trim().max(100).nullable().optional(),
     isSuspended: z.boolean().optional(),
     reason: z.string().trim().max(255).optional(),
@@ -21,7 +21,7 @@ const updateAccountSchema = z
 
 /**
  * PATCH /api/v1/officer/accounts/:userId — OFFICER only.
- * Grants/removes staff roles, sets jurisdiction, suspends or restores access.
+ * Grants/removes staff roles, sets a technician's municipality, suspends or restores access.
  * This replaces the old hardcoded technician phone number.
  */
 export const updateAccount = asyncHandler(
@@ -44,29 +44,20 @@ export const updateAccount = asyncHandler(
     const target = await prisma.user.findUnique({ where: { id: userId } });
     if (!target) throw ApiError.notFound("Account not found");
 
-    // A municipal officer can only manage accounts inside their municipality.
-    const callerScope = staffMunicipality(caller);
-    if (callerScope) {
-      const inScope =
-        (target.municipality ?? "").toLowerCase() === callerScope.toLowerCase() ||
-        (await prisma.farm.count({
-          where: {
-            farmerId: target.id,
-            municipality: { equals: callerScope, mode: "insensitive" },
-          },
-        })) > 0;
-      if (!inScope) throw ApiError.forbidden("Account is outside your municipality.");
-      if (municipality !== undefined && municipality?.toLowerCase() !== callerScope.toLowerCase()) {
-        throw ApiError.forbidden("You can only assign staff to your own municipality.");
-      }
-    }
-
     const newRole = role ? ROLE_BY_PARAM[role] : undefined;
+    // Suspending or restoring leaves the assignment alone.
+    const changesAssignment = newRole !== undefined || municipality !== undefined;
+    const assignment = resolveAssignment(
+      newRole ?? target.role,
+      municipality !== undefined ? municipality : target.municipality,
+    );
+    if (changesAssignment && !assignment.ok) throw ApiError.badRequest(assignment.reason);
+
     const updated = await prisma.user.update({
       where: { id: userId },
       data: {
         ...(newRole && { role: newRole }),
-        ...(municipality !== undefined && { municipality: municipality || null }),
+        ...(changesAssignment && assignment.ok && { municipality: assignment.municipality }),
         ...(isSuspended !== undefined && {
           isSuspended,
           suspendedReason: isSuspended ? reason ?? null : null,
@@ -111,6 +102,14 @@ export const verifyRsbsa = asyncHandler(
 
     const profile = await prisma.farmerProfile.findUnique({ where: { userId } });
     if (!profile) throw ApiError.notFound("Farmer profile not found");
+    // Technicians verify only farmers who have a farm in their municipality.
+    const scope = farmScope(req.user!);
+    if (
+      Object.keys(scope).length > 0 &&
+      (await prisma.farm.count({ where: { farmerId: userId, ...scope } })) === 0
+    ) {
+      throw ApiError.forbidden("Nasa labas ng iyong bayan ang magsasakang ito.");
+    }
     if (verified.data.verified && !profile.rsbsaNumber) {
       throw ApiError.badRequest("Walang RSBSA number ang magsasakang ito.");
     }

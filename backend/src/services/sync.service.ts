@@ -30,7 +30,8 @@ export interface SyncResult {
 
 export class SyncService {
   /**
-   * Process array of offline queued actions safely.
+   * Process array of offline queued actions safely. Records are only added to
+   * the caller's own farms, the same rule as the online endpoints.
    */
   static async processBatch(userId: string, actions: SyncAction[]) {
     const results: SyncResult[] = [];
@@ -52,8 +53,8 @@ export class SyncService {
             // Idempotency: if this key was already processed, return success
             // without inserting a duplicate. Handles network drop mid-request.
             if (idempotencyKey) {
-              const existing = await prisma.observation.findUnique({
-                where: { idempotencyKey },
+              const existing = await prisma.observation.findFirst({
+                where: { idempotencyKey, farmerId: userId },
               });
               if (existing) {
                 results.push({
@@ -65,9 +66,8 @@ export class SyncService {
               }
             }
 
-            // Verify cropCycle exists in PostgreSQL
-            const cropCycle = await prisma.cropCycle.findUnique({
-              where: { id: cropCycleId },
+            const cropCycle = await prisma.cropCycle.findFirst({
+              where: { id: String(cropCycleId), farm: { farmerId: userId } },
             });
             if (!cropCycle) {
               results.push({
@@ -112,10 +112,10 @@ export class SyncService {
                 note: `Auto-escalated from offline sync (${observation.severity})`,
               });
 
-              await NotificationService.notifyTechniciansForCropCycle(cropCycleId, {
+              await NotificationService.notifyStaffForCropCycle(cropCycleId, {
                 type: "EXPERT_DISPATCH",
-                title: "🚨 Offline Alert Escalation",
-                body: `New ${observation.severity} observation synced: "${observation.title}"`,
+                title: "Bagong kasong kailangang tingnan",
+                body: `${observation.severity === SeverityLevel.CRITICAL ? "Napakalubha" : "Malubha"}: "${observation.title}"`,
                 data: { caseId: expertRequest.id, observationId: observation.id },
               });
             }
@@ -140,8 +140,8 @@ export class SyncService {
               performedAt,
             } = action.payload;
 
-            const cropCycle = await prisma.cropCycle.findUnique({
-              where: { id: cropCycleId },
+            const cropCycle = await prisma.cropCycle.findFirst({
+              where: { id: String(cropCycleId), farm: { farmerId: userId } },
             });
             if (!cropCycle) {
               results.push({
@@ -180,8 +180,8 @@ export class SyncService {
               notes,
             } = action.payload;
 
-            const farm = await prisma.farm.findUnique({
-              where: { id: farmId },
+            const farm = await prisma.farm.findFirst({
+              where: { id: String(farmId), farmerId: userId },
             });
             if (!farm) {
               results.push({
@@ -202,6 +202,7 @@ export class SyncService {
                 status: CaseStatus.SUBMITTED,
               },
             });
+            await NotificationService.notifyDamageReport(report, farm);
 
             await invalidateAnalyticsCache();
             await invalidateOfficerAnalyticsCache();

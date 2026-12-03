@@ -37,6 +37,17 @@ const candidates = (() => {
   });
 })();
 
+/**
+ * Towns whose barangays have no reference points yet. Near one of these centers
+ * we do not guess, or the farm would be filed under the neighbouring town.
+ */
+const TOWNS_WITHOUT_POINTS = [
+  { lat: 18.4436, lng: 121.4573 }, // Abulug
+  { lat: 18.2259, lng: 121.5545 }, // Allacapan
+  { lat: 18.3572, lng: 121.6371 }, // Aparri
+  { lat: 19.2619, lng: 121.4758 }, // Calayan
+];
+
 function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const toRad = (d: number) => (d * Math.PI) / 180;
   const dLat = toRad(lat2 - lat1);
@@ -62,7 +73,12 @@ export function findNearestBarangay(
       best = { municipality: c.municipality, barangay: c.barangay, distanceKm };
     }
   }
-  return best && best.distanceKm <= MAX_DISTANCE_KM ? best : null;
+  if (!best || best.distanceKm > MAX_DISTANCE_KM) return null;
+  const { distanceKm } = best;
+  const nearUnmappedTown = TOWNS_WITHOUT_POINTS.some(
+    (t) => haversineKm(latitude, longitude, t.lat, t.lng) < distanceKm,
+  );
+  return nearUnmappedTown ? null : best;
 }
 
 /** Number of barangay points usable for autofill (exposed for tests/diagnostics). */

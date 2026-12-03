@@ -28,16 +28,9 @@ export const UlatView: React.FC<UlatViewProps> = ({
 }) => {
   if (isLoading) {
     return (
-      <div
-        style={{
-          backgroundColor: "#f4f6f2",
-          fontFamily:
-            "Figtree, Atkinson Hyperlegible, Inter, -apple-system, BlinkMacSystemFont, sans-serif",
-        }}
-        className="min-h-full w-full p-6 text-[#14213d]"
-      >
-        <div className="mx-auto max-w-[1152px] w-full flex flex-col gap-4">
-          <h1 className="text-[28px] font-extrabold text-[#14213d] tracking-tight leading-none">
+      <div>
+      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 px-4 py-5 font-body text-uling sm:px-7">
+          <h1 className="m-0 font-display text-[28px] font-black leading-tight sm:text-[32px]">
             Ulat
           </h1>
           <UlatViewSkeleton />
@@ -47,18 +40,11 @@ export const UlatView: React.FC<UlatViewProps> = ({
   }
 
   return (
-    <div
-      style={{
-        backgroundColor: "#f4f6f2",
-        fontFamily:
-          "Figtree, Atkinson Hyperlegible, Inter, -apple-system, BlinkMacSystemFont, sans-serif",
-      }}
-      className="min-h-full w-full p-6 text-[#14213d]"
-    >
-      <div className="mx-auto max-w-[1152px] w-full flex flex-col gap-4">
+    <div>
+      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 px-4 py-5 font-body text-uling sm:px-7">
         {/* Header */}
         <header>
-          <h1 className="text-[28px] font-extrabold text-[#14213d] tracking-tight leading-none">
+          <h1 className="m-0 font-display text-[28px] font-black leading-tight sm:text-[32px]">
             Ulat
           </h1>
         </header>
@@ -68,15 +54,15 @@ export const UlatView: React.FC<UlatViewProps> = ({
           {/* ── LEFT: Report Builder (cols 1-7) ── */}
           <article
             aria-label="Tagagawa ng Ulat"
-            className="w-full lg:col-span-7 bg-white border border-[#dde3d8] rounded-[28px_28px_28px_72px] p-[26px_30px] flex flex-col gap-5 shadow-xs"
+            className="w-full lg:col-span-7 bg-white border border-guhit rounded-3xl p-[26px_30px] flex flex-col gap-5 "
           >
             {/* Top label + title */}
             <div className="flex flex-col gap-1">
-              <p className="text-[12px] font-bold tracking-[0.1em] text-[#4b5563] uppercase">
-                I-DOWNLOAD ANG ULAT
+              <p className="text-sm font-bold text-gabi ">
+                Kunin ang ulat bilang file
               </p>
-              <h2 className="text-[22px] font-extrabold text-[#14213d] leading-snug">
-                Pumili ng ulat para sa Cagayan
+              <h2 className="text-[22px] font-display font-black text-uling leading-snug">
+                Gumawa ng ulat
               </h2>
             </div>
 
@@ -87,13 +73,13 @@ export const UlatView: React.FC<UlatViewProps> = ({
             />
 
             {/* Divider */}
-            <div className="border-t border-[#eef3e8]" aria-hidden="true" />
+            <div className="border-t border-ulap" aria-hidden="true" />
 
             {/* Step 2: Date range */}
             <ReportDateRangePicker value={reportRange} onChange={onReportRangeChange} />
 
             {/* Divider */}
-            <div className="border-t border-[#eef3e8]" aria-hidden="true" />
+            <div className="border-t border-ulap" aria-hidden="true" />
 
             {/* Step 3: Scope chips */}
             <ReportScopeChips
@@ -102,7 +88,7 @@ export const UlatView: React.FC<UlatViewProps> = ({
             />
 
             {/* Divider */}
-            <div className="border-t border-[#eef3e8]" aria-hidden="true" />
+            <div className="border-t border-ulap" aria-hidden="true" />
 
             {/* Step 4: Download buttons */}
             <DownloadButtons

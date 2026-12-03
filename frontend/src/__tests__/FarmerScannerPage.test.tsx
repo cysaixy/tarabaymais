@@ -62,6 +62,7 @@ describe("FarmerScannerPage (Version B)", () => {
 
     await act(async () => {
       resolveScan({
+        scanId: "scan-1",
         diseaseDetected: "Fall Armyworm",
         diseaseNameFil: "Harabas",
         severity: "MEDIUM",
@@ -90,6 +91,7 @@ describe("FarmerScannerPage (Version B)", () => {
         cropCycleId: "cycle-1",
         title: "[Hinihinging Tulong sa LGU Technician] Harabas",
         severity: "HIGH",
+        scanId: "scan-1",
       }),
     );
   });

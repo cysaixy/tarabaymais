@@ -1,383 +1,333 @@
 import React, { useState } from "react";
-import { Check, Loader2, Camera, ExternalLink } from "lucide-react";
-import type { CaseItem } from "./types";
-import { getStatusChipStyle } from "./formatters";
+import { Check, Loader2, MapPin, Phone } from "lucide-react";
+import { toast } from "sonner";
+import type { CaseItem, CaseStatusTL } from "./types";
+import { formatCaseDate, formatHectares, STATUS_CHIP } from "./formatters";
 import { InspectionPhotoUpload } from "./InspectionPhotoUpload";
-import { uploadDisasterPhotos } from "../../services/case.service";
+import { uploadDisasterPhotos, type CaseStatus } from "../../services/case.service";
+import { formatPhoneDisplay, toInternationalPhone } from "../konsultasyon/phoneUtils";
+import { Dialog } from "../kaalaman/Dialog";
+import { buttonDanger, buttonPlain, buttonPrimary, inputClass } from "../kaalaman/styles";
+
+/** The farmer's 3 photos plus 3 from the inspection (mirrors backend lib/caseWorkflow.ts). */
+const REPORT_PHOTO_LIMIT = 6;
+
+/** Resolves to true when the server accepted the change. */
+export type ChangeStatus = (caseId: string, status: CaseStatus, reason?: string) => Promise<boolean>;
 
 export interface SelectedCaseCardProps {
   selectedCase: CaseItem;
-  onVerify: (caseId: string) => void;
-  /** Called when moving Na-verify -> Aksyon */
-  onAction: (caseId: string) => void;
-  /** Called when moving Aksyon -> Resolved */
-  onResolve: (caseId: string) => void;
-  /** @deprecated Legacy alias for onAction – kept for backward compat */
-  onApprove?: (caseId: string) => void;
-  /** Reject the claim. The server requires a reason, shown to the farmer. */
-  onReject?: (caseId: string, reason: string) => void | Promise<void>;
-  isVerifying?: boolean;
-  isApproving?: boolean;
+  onChangeStatus: ChangeStatus;
+  isBusy?: boolean;
 }
 
-const STEPS = [
-  { num: 1, label: "Naisumite", statusKey: "Bago" },
-  { num: 2, label: "Sinusuri", statusKey: "Sinusuri" },
-  { num: 3, label: "Na-verify sa bukid", statusKey: "Na-verify" },
-  { num: 4, label: "Aksyon", statusKey: "Aksyon" },
-  { num: 5, label: "Resolved", statusKey: "Resolved" },
-] as const;
+const STEPS: { key: CaseStatus; label: CaseStatusTL }[] = [
+  { key: "SUBMITTED", label: "Bago" },
+  { key: "UNDER_REVIEW", label: "Sinusuri" },
+  { key: "INSPECTED", label: "Nainspeksyon na" },
+  { key: "ACTION", label: "May aksyon na" },
+  { key: "RESOLVED", label: "Naayos na" },
+];
 
-const STATUS_ORDER: Record<string, number> = {
-  Bago: 1,
-  Sinusuri: 2,
-  "Na-verify": 3,
-  Aksyon: 4,
-  Resolved: 5,
+interface NextStep {
+  status: CaseStatus;
+  label: string;
+}
+
+/** What staff can do next; the server refuses any other move. The first one is the main button. */
+const NEXT: Record<CaseStatus, NextStep[]> = {
+  SUBMITTED: [
+    { status: "UNDER_REVIEW", label: "Simulan ang pagsusuri" },
+    { status: "INSPECTED", label: "Nainspeksyon na sa bukid" },
+  ],
+  UNDER_REVIEW: [{ status: "INSPECTED", label: "Nainspeksyon na sa bukid" }],
+  INSPECTED: [
+    { status: "ACTION", label: "May aksyon na" },
+    { status: "RESOLVED", label: "Naayos na" },
+  ],
+  ACTION: [{ status: "RESOLVED", label: "Naayos na" }],
+  RESOLVED: [],
+  REJECTED: [],
 };
 
+const HINT: Partial<Record<CaseStatus, string>> = {
+  SUBMITTED: "Malalaman ng magsasaka na tinitingnan na ang ulat niya.",
+  UNDER_REVIEW: "Puntahan ang sakahan, kumuha ng litrato, saka markahan.",
+  INSPECTED: "Markahan kapag may tulong nang ibinigay o inihahanda.",
+  ACTION: "Markahan kapag natanggap na ng magsasaka ang tulong.",
+};
+
+const Fact: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+  <div className="min-w-0 rounded-2xl bg-ulap px-3.5 py-3">
+    <dt className="text-sm text-gabi">{label}</dt>
+    <dd className="m-0 break-words font-display text-[17px] font-black leading-snug text-uling">{children}</dd>
+  </div>
+);
+
 export const SelectedCaseCard: React.FC<SelectedCaseCardProps> = ({
-  selectedCase,
-  onVerify,
-  onAction,
-  onResolve,
-  onApprove,
-  onReject,
-  isVerifying = false,
-  isApproving = false,
+  selectedCase: c,
+  onChangeStatus,
+  isBusy = false,
 }) => {
-  const currentStepNum = STATUS_ORDER[selectedCase.status] || 1;
-  const chipStyle = getStatusChipStyle(selectedCase.status);
+  const [files, setFiles] = useState<File[]>([]);
+  const [pickerVersion, setPickerVersion] = useState(0);
+  const [uploading, setUploading] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
+  // Rejecting and reopening both need a reason that the farmer can read.
+  const [askReason, setAskReason] = useState(false);
+  const [reason, setReason] = useState("");
 
-  const isAlreadyVerified =
-    selectedCase.status === "Na-verify" ||
-    selectedCase.status === "Aksyon" ||
-    selectedCase.status === "Resolved";
-  const isAlreadyResolved = selectedCase.status === "Resolved";
-  const isRejected = selectedCase.status === "Tinanggihan";
-  // A new report must be reviewed or inspected before aid action (server rule).
-  const isNotYetReviewed = selectedCase.status === "Bago";
+  const busy = isBusy || uploading;
+  const steps = NEXT[c.rawStatus] ?? [];
+  const stepIndex = STEPS.findIndex((s) => s.key === c.rawStatus);
+  const isRejected = c.rawStatus === "REJECTED";
+  const canReject = ["SUBMITTED", "UNDER_REVIEW", "INSPECTED"].includes(c.rawStatus);
+  const phone = toInternationalPhone(c.phone);
 
-  const isVerifyDisabled = isAlreadyVerified || isRejected || isVerifying || isApproving;
-  const isApproveDisabled =
-    isAlreadyResolved || isRejected || isNotYetReviewed || isApproving || isVerifying;
-
-  const [showReject, setShowReject] = useState(false);
-  const [rejectReason, setRejectReason] = useState("");
-  const canReject = Boolean(onReject) && !isAlreadyResolved && !isRejected;
-
-  const isAwaitingVerification = !isAlreadyVerified;
-  const isAwaitingAction = selectedCase.status === "Na-verify";
-  const isAwaitingResolve = selectedCase.status === "Aksyon";
-
-  // -- Photo upload state (inspection proof) ---------------------------------
-  const [inspectionFiles, setInspectionFiles] = useState<File[]>([]);
-  const [uploadingPhotos, setUploadingPhotos] = useState(false);
-
-  const handlePrimaryAction = async () => {
-    // Upload inspection photos first (non-fatal if it fails)
-    if (inspectionFiles.length > 0) {
-      setUploadingPhotos(true);
+  const moveTo = async (status: CaseStatus) => {
+    if (files.length > 0) {
+      setUploading(true);
       try {
-        await uploadDisasterPhotos(selectedCase.id, inspectionFiles);
-      } catch {
-        // Non-fatal: continue with status update
+        await uploadDisasterPhotos(c.id, files);
+        setFiles([]);
+        setPickerVersion((v) => v + 1);
+      } catch (err) {
+        // The server says so when the report has no room for more photos.
+        const why = err instanceof Error && err.message ? `${err.message} ` : "";
+        toast.error("Hindi naipadala ang mga litrato.", {
+          description: `${why}Hindi pa binago ang katayuan. Subukan muli, o alisin muna ang mga litrato.`,
+        });
+        return;
       } finally {
-        setUploadingPhotos(false);
+        setUploading(false);
       }
     }
+    await onChangeStatus(c.id, status);
+  };
 
-    // Route to correct handler based on current status
-    if (isAwaitingResolve) {
-      onResolve(selectedCase.id);
-    } else {
-      // isAwaitingAction or other: move to Aksyon
-      const actionHandler = onAction || onApprove;
-      if (actionHandler) actionHandler(selectedCase.id);
+  const sendReason = async () => {
+    const ok = await onChangeStatus(c.id, isRejected ? "UNDER_REVIEW" : "REJECTED", reason.trim());
+    if (ok) {
+      setAskReason(false);
+      setReason("");
     }
   };
 
-  const isActionBusy = isApproving || uploadingPhotos;
-
   return (
     <article
-      aria-labelledby="selected-case-title"
-      className="bg-white border border-[#dde3d8] border-t-[6px] border-t-[#f5c518] rounded-[28px_28px_28px_72px] p-6 sm:p-7 flex flex-col gap-4 shadow-xs"
+      aria-labelledby="napiling-kaso"
+      className="flex flex-col gap-4 rounded-3xl border border-guhit bg-white p-5"
     >
-      {/* Top Row */}
-      <div className="flex flex-col-reverse sm:flex-row sm:items-start justify-between gap-3">
-        <div className="flex flex-col gap-1 min-w-0">
-          <p className="text-[12px] font-bold tracking-widest text-[#4b5563] uppercase">
-            NAPILING KASO &middot; BLG. {selectedCase.caseNo}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="m-0 text-[15px] text-gabi">
+            Kaso {c.caseNo} · Iniulat noong {formatCaseDate(c.createdAt)}
           </p>
           <h2
-            id="selected-case-title"
-            className="break-words text-[26px] sm:text-[30px] font-extrabold text-[#14213d] leading-tight"
+            id="napiling-kaso"
+            className="m-0 break-words font-display text-[28px] font-black leading-tight text-uling"
           >
-            {selectedCase.damageType}
+            {c.damageType}
           </h2>
-          <p className="text-[14px] text-[#4b5563] flex items-center flex-wrap gap-1.5">
-            <span>{selectedCase.farmerName}</span>
-            <span aria-hidden="true">&middot;</span>
-            <span>{selectedCase.barangay}</span>
-            <span aria-hidden="true">&middot;</span>
-            <strong className="font-bold text-[#14213d]">
-              {selectedCase.hectares} ha
-            </strong>
-          </p>
         </div>
-
-        {/* Status chip */}
-        <div className="self-start sm:self-auto shrink-0">
-          <span
-            style={chipStyle}
-            className="inline-flex items-center justify-center rounded-full px-4 py-1.5 text-[13px] font-extrabold leading-none select-none"
-          >
-            {selectedCase.status}
-          </span>
-        </div>
+        <span className={`rounded-full px-3.5 py-1.5 font-display text-[15px] font-black ${STATUS_CHIP[c.status]}`}>
+          {c.status}
+        </span>
       </div>
 
-      {/* Step Row */}
-      <ol
-        aria-label="Proseso ng Kaso"
-        className="grid grid-cols-2 md:flex md:flex-wrap items-center gap-3 sm:gap-5.5 py-1"
-      >
-        {STEPS.map((step) => {
-          const isDone = step.num < currentStepNum;
-          const isCurrent = step.num === currentStepNum;
-
-          return (
-            <li key={step.num} className="flex items-center gap-2.5">
-              <div
-                aria-hidden="true"
-                className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-[13px] font-bold select-none transition-colors ${
-                  isDone
-                    ? "bg-[#0a6b45] text-white"
-                    : isCurrent
-                      ? "bg-[#f5c518] text-[#0f2a5c]"
-                      : "bg-white text-[#4b5563] border-2 border-[#c8d0c2]"
-                }`}
-              >
-                {isDone ? (
-                  <Check className="w-4 h-4 text-white stroke-3" />
-                ) : (
-                  step.num
-                )}
-              </div>
-              <span
-                className={`text-[13px] sm:text-[14px] leading-snug ${
-                  isCurrent
-                    ? "font-extrabold text-[#14213d]"
-                    : isDone
-                      ? "font-semibold text-[#14213d]"
-                      : "font-semibold text-[#4b5563]"
-                }`}
-              >
-                {step.label}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-
-      {/* Note box (hidden if no note) */}
-      {selectedCase.farmNote ? (
-        <div className="max-h-[30vh] overflow-y-auto overscroll-contain bg-[#f4f6f2] rounded-[14px] p-[12px_16px] text-left">
-          <p className="text-[13px] font-extrabold text-[#14213d] mb-1">
-            Tala sa Sakahan
-          </p>
-          <p className="break-words text-[14px] text-[#4b5563] leading-relaxed whitespace-pre-wrap">
-            {selectedCase.farmNote}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="m-0 break-words font-display text-lg font-black leading-snug text-uling">{c.farmerName}</p>
+          <p className="m-0 flex items-start gap-1.5 text-[15px] text-gabi">
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-palay" aria-hidden="true" />
+            <span className="min-w-0 break-words">{[c.farmName, c.barangay].filter(Boolean).join(" · ")}</span>
           </p>
         </div>
-      ) : null}
+        {phone ? (
+          <a href={`tel:${phone}`} aria-label={`Tawagan si ${c.farmerName}`} className={`${buttonPlain} no-underline`}>
+            <Phone className="h-[18px] w-[18px] text-palay" aria-hidden="true" />
+            {formatPhoneDisplay(c.phone)}
+          </a>
+        ) : (
+          <span className="text-[15px] text-gabi">Walang numero ng telepono</span>
+        )}
+      </div>
 
-      {/* Existing inspection / farmer photos */}
-      {selectedCase.photoUrls && selectedCase.photoUrls.length > 0 && (
-        <div className="bg-[#f8faf7] border border-[#dde3d8] rounded-[16px] p-4 flex flex-col gap-2.5">
-          <div className="flex items-center justify-between">
-            <p className="text-[13px] font-extrabold text-[#14213d] flex items-center gap-1.5">
-              <Camera className="w-4 h-4 text-[#0a6b45]" aria-hidden="true" />
-              <span>Mga Larawan ng Patunay mula sa Bukid</span>
-              <span className="text-[12px] font-semibold text-[#0a6b45] bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-                {selectedCase.photoUrls.length} larawan
-              </span>
-            </p>
-            <span className="text-[11px] text-[#6b7280]">I-click upang palakihin</span>
-          </div>
-          <div className="flex flex-wrap gap-2.5 pt-1">
-            {selectedCase.photoUrls.map((url, idx) => (
-              <a
-                key={idx}
-                href={url}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={`Buksan ang larawan blg. ${idx + 1}`}
-                className="group relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden border-2 border-[#c8d0c2] hover:border-[#0a6b45] shadow-xs block transition-all hover:scale-105 active:scale-95"
-              >
-                <img
-                  src={url}
-                  alt={`Larawan ng pinsala ${idx + 1}`}
-                  className="w-full h-full object-cover group-hover:brightness-95 transition"
+      <dl className="m-0 grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+        <Fact label="Apektadong sukat">{formatHectares(c.hectares)}</Fact>
+        <Fact label="Bahagi ng sakahan">{c.damagePercentage === null ? "Hindi alam" : `${c.damagePercentage}%`}</Fact>
+        <Fact label="Tinatayang lugi">
+          {c.estimatedLoss === null ? "Hindi nakasaad" : `₱${c.estimatedLoss.toLocaleString("en-PH")}`}
+        </Fact>
+        <Fact label="Petsa ng pinsala">{formatCaseDate(c.eventDate) || "Hindi nakasaad"}</Fact>
+      </dl>
+
+      {!isRejected && (
+        <ol aria-label="Mga hakbang ng kaso" className="m-0 grid list-none grid-cols-5 gap-1.5 p-0">
+          {STEPS.map((step, i) => {
+            const done = i < stepIndex || c.rawStatus === "RESOLVED";
+            const current = i === stepIndex;
+            return (
+              <li key={step.key} aria-current={current ? "step" : undefined} className="flex min-w-0 flex-col gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className={`h-2 rounded-full ${done ? "bg-palay" : current ? "bg-mais" : "bg-guhit"}`}
                 />
-                <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
-                  <span className="text-white text-[11px] font-bold bg-black/70 px-2.5 py-1 rounded-full flex items-center gap-1">
-                    <ExternalLink className="w-3 h-3" />
-                    <span>Tingnan</span>
-                  </span>
-                </div>
-              </a>
+                <span
+                  // Five labels do not fit on a phone; the status badge already names the current step.
+                  className={`sr-only items-start gap-1 text-sm leading-tight sm:not-sr-only sm:flex ${
+                    current ? "font-bold text-uling" : "text-gabi"
+                  }`}
+                >
+                  {done && <Check className="mt-px h-4 w-4 shrink-0 text-palay" aria-label="Tapos" />}
+                  <span className="min-w-0 break-words">{step.label}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+
+      {c.farmNote && (
+        <div className="rounded-2xl bg-ulap px-4 py-3">
+          <h3 className="m-0 font-display text-[15px] font-black text-uling">Sabi ng magsasaka</h3>
+          <p className="m-0 mt-1 max-h-[30vh] overflow-y-auto whitespace-pre-wrap break-words text-base leading-relaxed text-uling">
+            {c.farmNote}
+          </p>
+        </div>
+      )}
+
+      {c.photoUrls.length > 0 && (
+        <div>
+          <h3 className="m-0 font-display text-[15px] font-black text-uling">Mga litrato ({c.photoUrls.length})</h3>
+          <ul className="m-0 mt-2 flex list-none flex-wrap gap-2.5 p-0">
+            {c.photoUrls.map((url, i) => (
+              <li key={url}>
+                <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Palakihin ang litrato ${i + 1}`}>
+                  <img
+                    src={url}
+                    alt={`Litrato ng pinsala ${i + 1}`}
+                    className="h-28 w-28 rounded-2xl border border-guhit-strong object-cover transition hover:opacity-90"
+                  />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {c.verifiedBy && <p className="m-0 text-[15px] text-gabi">Unang sinuri ni {c.verifiedBy}</p>}
+
+      {isRejected && c.rejectionReason && (
+        <div className="rounded-2xl bg-pula-soft px-4 py-3">
+          <h3 className="m-0 font-display text-[15px] font-black text-pula-dark">Bakit hindi tinanggap</h3>
+          <p className="m-0 mt-1 whitespace-pre-wrap break-words text-base text-pula-dark">{c.rejectionReason}</p>
+        </div>
+      )}
+
+      {steps.length > 0 && (
+        <div className="flex flex-col gap-3 border-t border-guhit pt-4">
+          <h3 className="m-0 font-display text-[19px] font-black text-uling">Susunod na gagawin</h3>
+          <InspectionPhotoUpload
+            key={pickerVersion}
+            title="Litrato mula sa inspeksyon"
+            maxPhotos={Math.max(0, Math.min(3, REPORT_PHOTO_LIMIT - c.photoUrls.length))}
+            onFilesChange={setFiles}
+            disabled={busy}
+          />
+          <p className="m-0 text-[15px] text-gabi">{HINT[c.rawStatus]}</p>
+          <div className="flex flex-col gap-2.5 sm:flex-row">
+            {steps.map((step, i) => (
+              <button
+                key={step.status}
+                type="button"
+                disabled={busy}
+                onClick={() => (step.status === "RESOLVED" ? setConfirmClose(true) : void moveTo(step.status))}
+                className={`${i === 0 ? buttonPrimary : buttonPlain} min-h-14 sm:flex-1`}
+              >
+                {busy && i === 0 && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
+                {uploading && i === 0 ? "Ipinapadala ang litrato…" : step.label}
+              </button>
             ))}
           </div>
         </div>
       )}
 
-      {/* Inspection photo upload: shown when status is Na-verify (Aksyon) or Aksyon (Resolved) */}
-      {(isAwaitingAction || isAwaitingResolve) && (
-        <div className="bg-[#f0fdf4] border border-[#a3e2c3] rounded-[14px] p-[14px_16px]">
-          <InspectionPhotoUpload
-            title="Larawan ng Inspeksyon sa Bukid"
-            existingUrls={selectedCase.photoUrls ?? []}
-            onFilesChange={setInspectionFiles}
-            disabled={isActionBusy}
-            maxPhotos={3}
-          />
-          <p className="text-[11px] text-[#4b5563] font-semibold mt-2 leading-snug">
-            Magdagdag ng larawan bilang patunay ng inspeksyon sa bukid bago
-            markahan bilang <strong>{isAwaitingResolve ? "Resolved" : "Aksyon"}</strong>.
-          </p>
-        </div>
-      )}
-
-      {/* Buttons row */}
-      <div className="flex flex-col sm:flex-row gap-3 pt-1">
-        <button
-          type="button"
-          disabled={isVerifyDisabled}
-          onClick={() => onVerify(selectedCase.id)}
-          aria-label={`I-verify sa bukid ang kaso blg. ${selectedCase.caseNo}`}
-          className={`min-h-13 sm:flex-1 rounded-[14px] px-6 text-[15px] font-extrabold flex items-center justify-center gap-2 transition select-none ${
-            isVerifyDisabled
-              ? "bg-[#e8ebe4] text-[#6b7280] border border-[#c8d0c2] cursor-not-allowed"
-              : isAwaitingVerification
-                ? "bg-[#0a6b45] text-white hover:bg-[#085336] active:scale-[0.99] cursor-pointer shadow-xs"
-                : "bg-white text-[#0a6b45] border border-[#0a6b45] hover:bg-emerald-50 active:scale-[0.99] cursor-pointer"
-          }`}
-        >
-          {isVerifying ? (
-            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-          ) : isAlreadyVerified ? (
-            <Check
-              className="w-4 h-4 text-[#0a6b45] stroke-3"
-              aria-hidden="true"
-            />
-          ) : null}
-          <span>
-            {isAlreadyVerified ? "Na-verify na sa Bukid" : "I-verify sa Bukid"}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          disabled={isApproveDisabled || isActionBusy}
-          onClick={handlePrimaryAction}
-          aria-label={`Markahan ang kaso blg. ${selectedCase.caseNo}`}
-          className={`min-h-13 sm:flex-1 rounded-[14px] px-6 text-[15px] font-extrabold flex items-center justify-center gap-2 transition select-none ${
-            isApproveDisabled
-              ? "bg-[#d9f3e5] text-[#0a6b45] border border-[#a3e2c3] cursor-not-allowed"
-              : isAwaitingResolve
-                ? "bg-[#0a6b45] text-white hover:bg-[#085336] active:scale-[0.99] cursor-pointer shadow-xs"
-                : isAwaitingAction
-                  ? "bg-[#d97706] text-white hover:bg-[#b45309] active:scale-[0.99] cursor-pointer shadow-xs"
-                  : "bg-[#0f2a5c] text-white hover:bg-[#1b3f9a] active:scale-[0.99] cursor-pointer shadow-xs"
-          }`}
-        >
-          {isActionBusy ? (
-            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-          ) : isAlreadyResolved ? (
-            <Check
-              className="w-4 h-4 text-[#0a6b45] stroke-3"
-              aria-hidden="true"
-            />
-          ) : null}
-          <span>
-            {isAlreadyResolved
-              ? "Resolved na"
-              : isActionBusy
-                ? "Ini-upload ang larawan..."
-                : isAwaitingResolve
-                  ? "Markahan bilang Resolved"
-                  : "Markahan bilang Aksyon"}
-          </span>
-        </button>
-      </div>
-
-      {isNotYetReviewed && !isRejected ? (
-        <p className="text-[12px] font-semibold text-[#4b5563] -mt-1">
-          I-verify muna sa bukid bago markahan bilang Aksyon.
-        </p>
-      ) : null}
-
-      {selectedCase.rejectionReason && isRejected ? (
-        <div className="bg-[#fde8e8] border border-[#f5b5b5] rounded-[14px] p-[12px_16px]">
-          <p className="text-[13px] font-extrabold text-[#9b1c1c] mb-1">Dahilan ng pagtanggi</p>
-          <p className="text-[14px] text-[#7f1d1d] whitespace-pre-wrap break-words">
-            {selectedCase.rejectionReason}
-          </p>
-        </div>
-      ) : null}
-
-      {canReject ? (
-        showReject ? (
-          <div className="flex flex-col gap-2 border-t border-[#eef1ea] pt-3">
-            <label htmlFor="reject-reason" className="text-[13px] font-extrabold text-[#14213d]">
-              Dahilan ng pagtanggi (makikita ng magsasaka)
+      {(canReject || isRejected) &&
+        (askReason ? (
+          <div className="flex flex-col gap-2.5 border-t border-guhit pt-4">
+            <label htmlFor="dahilan" className="font-display text-base font-black text-uling">
+              {isRejected ? "Bakit bubuksan muli?" : "Bakit hindi tatanggapin?"}
             </label>
+            <p id="dahilan-paliwanag" className="m-0 text-[15px] text-gabi">
+              {isRejected ? "Itatala ito sa kasaysayan ng kaso." : "Mababasa ito ng magsasaka."}
+            </p>
             <textarea
-              id="reject-reason"
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-              rows={2}
+              id="dahilan"
+              aria-describedby="dahilan-paliwanag"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              rows={3}
               maxLength={2000}
-              placeholder="Hal.: Doble ang ulat, o hindi nakita ang pinsala sa inspeksyon."
-              className="w-full rounded-[12px] border border-[#c8d0c2] px-3 py-2 text-[14px] focus:outline-none focus:ring-2 focus:ring-[#9b1c1c]"
+              placeholder={
+                isRejected ? "Halimbawa: May bagong litrato ang magsasaka." : "Halimbawa: Dalawang beses naiulat ang pinsala."
+              }
+              className={`${inputClass} py-2.5`}
             />
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2.5">
               <button
                 type="button"
-                disabled={!rejectReason.trim() || isActionBusy || isVerifying}
-                onClick={async () => {
-                  await onReject?.(selectedCase.id, rejectReason.trim());
-                  setShowReject(false);
-                  setRejectReason("");
-                }}
-                className="min-h-12 flex-1 rounded-[12px] bg-[#9b1c1c] text-white text-[14px] font-extrabold disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+                disabled={!reason.trim() || busy}
+                onClick={() => void sendReason()}
+                className={isRejected ? buttonPrimary : buttonDanger}
               >
-                Tanggihan ang Claim
+                {isRejected ? "Buksan muli ang kaso" : "Huwag tanggapin ang ulat"}
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  setShowReject(false);
-                  setRejectReason("");
+                  setAskReason(false);
+                  setReason("");
                 }}
-                className="min-h-12 px-5 rounded-[12px] border border-[#c8d0c2] text-[14px] font-bold text-[#14213d] cursor-pointer"
+                className={buttonPlain}
               >
-                Kanselahin
+                Huwag na
               </button>
             </div>
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={() => setShowReject(true)}
-            className="self-start min-h-11 text-[13px] font-bold text-[#9b1c1c] underline underline-offset-2 cursor-pointer"
-          >
-            Tanggihan ang claim…
+          <button type="button" onClick={() => setAskReason(true)} className={`${isRejected ? buttonPlain : buttonDanger} self-start`}>
+            {isRejected ? "Buksan muli…" : "Hindi tatanggapin…"}
           </button>
-        )
-      ) : null}
+        ))}
+
+      {confirmClose && (
+        <Dialog
+          title="Naayos na ba ang kaso?"
+          onClose={() => setConfirmClose(false)}
+          footer={
+            <div className="flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmClose(false);
+                  void moveTo("RESOLVED");
+                }}
+                className={buttonPrimary}
+              >
+                Oo, naayos na
+              </button>
+              <button type="button" onClick={() => setConfirmClose(false)} className={buttonPlain}>
+                Hindi pa
+              </button>
+            </div>
+          }
+        >
+          <p className="m-0 text-base text-uling">
+            Isasara ang kaso ni <strong>{c.farmerName}</strong> at aabisuhan siya. Hindi na ito mabubuksan muli.
+          </p>
+        </Dialog>
+      )}
     </article>
   );
 };

@@ -25,7 +25,7 @@ export const DownloadButtons: React.FC<DownloadButtonsProps> = ({
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-[14px] font-extrabold text-[#14213d]">4 · Format</p>
+      <p className="text-[15px] font-display font-black text-uling">4 · Uri ng file</p>
 
       {/* Buttons row */}
       <div className="flex flex-col md:flex-row flex-wrap gap-3">
@@ -34,11 +34,11 @@ export const DownloadButtons: React.FC<DownloadButtonsProps> = ({
           type="button"
           disabled={isDisabled}
           onClick={() => onDownload("xlsx")}
-          aria-label="I-download ang ulat bilang Excel"
-          className={`flex-[3] min-w-[200px] sm:min-w-[200px] min-h-[60px] rounded-[16px] flex items-center justify-center gap-2.5 text-[16px] font-extrabold transition select-none ${
+          aria-label="Kunin ang ulat bilang Excel"
+          className={`flex-[3] min-w-[200px] sm:min-w-[200px] min-h-[60px] rounded-2xl flex items-center justify-center gap-2.5 text-[16px] font-display font-black transition select-none ${
             isDisabled
-              ? "bg-[#e8ebe4] text-[#6b7280] cursor-not-allowed"
-              : "bg-[#0a6b45] text-white hover:bg-[#085336] active:scale-[0.99] cursor-pointer shadow-xs"
+              ? "bg-guhit text-gabi cursor-not-allowed"
+              : "bg-palay text-white hover:bg-palay-dark active:scale-[0.99] cursor-pointer "
           }`}
         >
           {isDownloading ? (
@@ -46,7 +46,7 @@ export const DownloadButtons: React.FC<DownloadButtonsProps> = ({
           ) : (
             <Download className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
           )}
-          <span>{isDownloading ? "Inihahanda..." : "Excel (.xlsx)"}</span>
+          <span>{isDownloading ? "Inihahanda…" : "Excel (.xlsx)"}</span>
         </button>
 
         {/* CSV */}
@@ -54,11 +54,11 @@ export const DownloadButtons: React.FC<DownloadButtonsProps> = ({
           type="button"
           disabled={isDisabled}
           onClick={() => onDownload("csv")}
-          aria-label="I-download ang ulat bilang CSV"
-          className={`flex-[2] min-w-[160px] min-h-[60px] rounded-[16px] flex items-center justify-center gap-2.5 text-[16px] font-extrabold transition select-none border-2 ${
+          aria-label="Kunin ang ulat bilang CSV"
+          className={`flex-[2] min-w-[160px] min-h-[60px] rounded-2xl flex items-center justify-center gap-2.5 text-[16px] font-display font-black transition select-none border-2 ${
             isDisabled
-              ? "border-[#c8d0c2] text-[#6b7280] bg-white cursor-not-allowed"
-              : "border-[#0a6b45] text-[#0a6b45] bg-white hover:bg-[#e9f8ef] active:scale-[0.99] cursor-pointer"
+              ? "border-guhit-strong text-gabi bg-white cursor-not-allowed"
+              : "border-palay text-palay bg-white hover:bg-palay-soft active:scale-[0.99] cursor-pointer"
           }`}
         >
           {isDownloading ? (
@@ -66,7 +66,7 @@ export const DownloadButtons: React.FC<DownloadButtonsProps> = ({
           ) : (
             <Download className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
           )}
-          <span>{isDownloading ? "Inihahanda..." : "CSV"}</span>
+          <span>{isDownloading ? "Inihahanda…" : "CSV"}</span>
         </button>
 
         {/* PDF */}
@@ -74,11 +74,11 @@ export const DownloadButtons: React.FC<DownloadButtonsProps> = ({
           type="button"
           disabled={isDisabled}
           onClick={() => onDownload("pdf")}
-          aria-label="I-download ang ulat bilang PDF"
-          className={`flex-[2] min-w-[160px] min-h-[60px] rounded-[16px] flex items-center justify-center gap-2.5 text-[16px] font-extrabold transition select-none border-2 ${
+          aria-label="Kunin ang ulat bilang PDF"
+          className={`flex-[2] min-w-[160px] min-h-[60px] rounded-2xl flex items-center justify-center gap-2.5 text-[16px] font-display font-black transition select-none border-2 ${
             isDisabled
-              ? "border-[#c8d0c2] text-[#6b7280] bg-white cursor-not-allowed"
-              : "border-[#9b1c1c] text-[#9b1c1c] bg-white hover:bg-[#fdf0f0] active:scale-[0.99] cursor-pointer"
+              ? "border-guhit-strong text-gabi bg-white cursor-not-allowed"
+              : "border-pula-dark text-pula-dark bg-white hover:bg-pula-soft active:scale-[0.99] cursor-pointer"
           }`}
         >
           {isDownloading ? (
@@ -86,29 +86,29 @@ export const DownloadButtons: React.FC<DownloadButtonsProps> = ({
           ) : (
             <FileText className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
           )}
-          <span>{isDownloading ? "Inihahanda..." : "PDF"}</span>
+          <span>{isDownloading ? "Inihahanda…" : "PDF"}</span>
         </button>
       </div>
 
       {/* Status messages */}
       <div aria-live="polite" aria-atomic="true" className="min-h-[20px]">
         {blockedReason && !isDownloading && (
-          <p className="text-[13px] font-semibold text-[#6b7280]">
-            Ayusin muna ang petsa sa itaas bago mag-download.
+          <p className="text-sm font-semibold text-gabi">
+            Ayusin muna ang petsa sa itaas bago kunin ang ulat.
           </p>
         )}
         {!blockedReason && isEmpty && !isDownloading && (
-          <p className="text-[13px] font-semibold text-[#6b7280]">
-            Walang laman ang ulat sa napiling filter.
+          <p className="text-sm font-semibold text-gabi">
+            Walang laman ang ulat sa napiling petsa at lugar.
           </p>
         )}
         {downloadSuccess && !isDownloading && (
-          <p className="text-[13px] font-bold text-[#0a6b45]">
-            Na-download na ang ulat
+          <p className="text-sm font-bold text-palay">
+            Nakuha na ang ulat. Tingnan sa Downloads.
           </p>
         )}
         {downloadError && !isDownloading && (
-          <p className="text-[13px] font-bold text-[#9b1c1c]">
+          <p className="text-sm font-bold text-pula-dark">
             {downloadError}
           </p>
         )}

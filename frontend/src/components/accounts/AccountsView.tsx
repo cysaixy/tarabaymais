@@ -9,21 +9,22 @@ import {
 } from "../../services/accounts.service";
 import { tagalogRelativeTime } from "../../lib/relativeTime";
 import { EmptyState } from "../EmptyState";
+import { formatPhoneDisplay } from "../konsultasyon/phoneUtils";
 import { AccountActions } from "./AccountActions";
 import { useAuth } from "../../context/authContext";
 
 const ROLE_CHIPS: { key: AccountRoleFilter; label: string }[] = [
   { key: "farmer", label: "Magsasaka" },
   { key: "technician", label: "Technician" },
-  { key: "officer", label: "Officer" },
+  { key: "officer", label: "Opisyal ng Probinsya" },
 ];
 
 const SuspendedPill: React.FC<{ reason?: string | null }> = ({ reason }) => (
   <span
     title={reason ?? undefined}
-    className="inline-flex items-center rounded-full bg-[#14213d] px-2.5 py-1 text-[12px] font-extrabold text-white"
+    className="inline-flex items-center rounded-full bg-uling px-2.5 py-1 text-sm font-display font-black text-white"
   >
-    Naka-suspend
+    Nakasuspinde
   </span>
 );
 
@@ -44,20 +45,23 @@ function formatDate(iso: string): string {
 
 const StatusPill: React.FC<{ active: boolean }> = ({ active }) => (
   <span
-    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-extrabold ${
-      active ? "bg-[#e9f8ef] text-[#0a6b45]" : "bg-[#fdf0f0] text-[#9b1c1c]"
+    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-display font-black ${
+      active ? "bg-palay-soft text-palay" : "bg-pula-soft text-pula-dark"
     }`}
   >
     <span
-      className={`h-1.5 w-1.5 rounded-full ${active ? "bg-[#0a6b45]" : "bg-[#9b1c1c]"}`}
+      className={`h-1.5 w-1.5 rounded-full ${active ? "bg-palay" : "bg-pula-dark"}`}
       aria-hidden="true"
     />
     {active ? "Aktibo" : "Hindi Aktibo"}
   </span>
 );
 
-const locationLabel = (a: AccountRow) =>
-  [a.barangay, a.municipality].filter(Boolean).join(", ") || "Walang sakahan";
+const locationLabel = (a: AccountRow) => {
+  if (a.role === "OFFICER") return "Buong Cagayan";
+  if (a.role === "TECHNICIAN") return a.municipality || "Walang nakatalagang bayan";
+  return [a.barangay, a.municipality].filter(Boolean).join(", ") || "Walang sakahan";
+};
 
 export const AccountsView: React.FC = () => {
   const { role: viewerRole, profile } = useAuth();
@@ -93,7 +97,7 @@ export const AccountsView: React.FC = () => {
       });
       setData(result);
     } catch {
-      setError("Hindi ma-load ang mga account. Subukan muli.");
+      setError("Hindi makuha ang mga account. Subukan muli.");
     } finally {
       setLoading(false);
     }
@@ -110,37 +114,30 @@ export const AccountsView: React.FC = () => {
   const accounts = data?.accounts ?? [];
 
   return (
-    <div
-      style={{
-        backgroundColor: "#f4f6f2",
-        fontFamily:
-          "Figtree, Atkinson Hyperlegible, Inter, -apple-system, BlinkMacSystemFont, sans-serif",
-      }}
-      className="min-h-full w-full p-4 sm:p-6 text-[#14213d]"
-    >
-      <div className="mx-auto max-w-[1152px] w-full flex flex-col gap-4">
+    <div>
+      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 px-4 py-5 font-body text-uling sm:px-7">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-[28px] font-extrabold tracking-tight leading-none">
+            <h1 className="m-0 font-display text-[28px] font-black leading-tight sm:text-[32px]">
               Mga Account
             </h1>
-            <p className="mt-1.5 text-[13px] font-semibold text-[#4b5563]">
+            <p className="mt-1.5 text-sm font-semibold text-gabi">
               Kusang nagiging <b>Hindi Aktibo</b> ang account na walang gamit nang{" "}
-              {months} buwan. Babalik itong Aktibo kapag nag-login muli ang magsasaka.
+              {months} buwan. Babalik itong Aktibo kapag ginamit muli.
             </p>
           </div>
           <button
             type="button"
             onClick={() => void load()}
             disabled={loading}
-            className="inline-flex min-h-11 items-center gap-2 rounded-[14px] border-2 border-[#dde3d8] bg-white px-4 text-[14px] font-bold hover:bg-[#eef3e8] disabled:opacity-60 cursor-pointer"
+            className="inline-flex min-h-11 items-center gap-2 rounded-2xl border-2 border-guhit bg-white px-4 text-[15px] font-bold hover:bg-ulap disabled:opacity-60 cursor-pointer"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
-            I-refresh
+            Kunin muli
           </button>
         </header>
 
-        <section className="bg-white border border-[#dde3d8] rounded-[24px] p-4 sm:p-6 flex flex-col gap-4 shadow-xs">
+        <section className="bg-white border border-guhit rounded-3xl p-4 sm:p-6 flex flex-col gap-4 ">
           {/* Role filter */}
           <div role="tablist" aria-label="Uri ng account" className="flex flex-wrap gap-2">
             {ROLE_CHIPS.map(({ key, label }) => (
@@ -153,10 +150,10 @@ export const AccountsView: React.FC = () => {
                   setRoleFilter(key);
                   setPage(1);
                 }}
-                className={`min-h-11 rounded-[14px] border-2 px-4 text-[14px] font-extrabold cursor-pointer ${
+                className={`min-h-11 rounded-2xl border-2 px-4 text-[15px] font-display font-black cursor-pointer ${
                   roleFilter === key
-                    ? "border-[#0a6b45] bg-[#e9f8ef] text-[#0a6b45]"
-                    : "border-[#dde3d8] bg-white text-[#14213d] hover:bg-[#eef3e8]"
+                    ? "border-palay bg-palay-soft text-palay"
+                    : "border-guhit bg-white text-uling hover:bg-ulap"
                 }`}
               >
                 {label}
@@ -166,7 +163,7 @@ export const AccountsView: React.FC = () => {
 
           {/* Filters */}
           <div className="flex flex-col md:flex-row md:items-center gap-3">
-            <div role="tablist" aria-label="Status ng account" className="flex flex-wrap gap-2">
+            <div role="tablist" aria-label="Katayuan ng account" className="flex flex-wrap gap-2">
               {STATUS_CHIPS.map(({ key, label }) => {
                 const selected = status === key;
                 const count = counts?.[key];
@@ -180,16 +177,16 @@ export const AccountsView: React.FC = () => {
                       setStatus(key);
                       setPage(1);
                     }}
-                    className={`inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-[14px] font-extrabold transition cursor-pointer ${
+                    className={`inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-[15px] font-display font-black transition cursor-pointer ${
                       selected
-                        ? "bg-[#14213d] text-white"
-                        : "bg-[#eef3e8] text-[#14213d] hover:bg-[#e2e9db]"
+                        ? "bg-uling text-white"
+                        : "bg-ulap text-uling hover:bg-palay-soft"
                     }`}
                   >
                     {label}
                     {count !== undefined && (
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[12px] ${
+                        className={`rounded-full px-2 py-0.5 text-sm ${
                           selected ? "bg-white/20" : "bg-white"
                         }`}
                       >
@@ -203,7 +200,7 @@ export const AccountsView: React.FC = () => {
             <label className="relative md:ml-auto md:w-80">
               <span className="sr-only">Maghanap</span>
               <Search
-                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6b7280]"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gabi"
                 aria-hidden="true"
               />
               <input
@@ -211,64 +208,64 @@ export const AccountsView: React.FC = () => {
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Pangalan, telepono, o barangay"
-                className="w-full min-h-11 rounded-[14px] border-2 border-[#dde3d8] bg-white pl-10 pr-3 text-[14px] font-semibold outline-none focus:border-[#0a6b45]"
+                className="w-full min-h-11 rounded-2xl border-2 border-guhit bg-white pl-10 pr-3 text-[15px] font-semibold outline-none focus:border-palay"
               />
             </label>
           </div>
 
           {/* Body */}
           {error ? (
-            <div className="rounded-2xl border-2 border-red-100 bg-red-50 px-4 py-3 text-[14px] font-bold text-[#9b1c1c]">
+            <div className="rounded-2xl bg-pula-soft px-4 py-3 text-[15px] font-bold text-pula-dark">
               {error}
             </div>
           ) : loading && !data ? (
-            <div className="flex items-center justify-center gap-2 py-16 text-[14px] font-bold text-[#4b5563]">
+            <div className="flex items-center justify-center gap-2 py-16 text-[15px] font-bold text-gabi">
               <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-              Nilo-load ang mga account...
+              Kinukuha ang mga account…
             </div>
           ) : accounts.length === 0 ? (
             <EmptyState
               icon={<Users className="h-12 w-12" />}
               title="Walang account"
-              message="Walang tumugmang account sa napiling filter."
+              message="Walang tumugmang account sa hinahanap mo."
             />
           ) : (
             <div className={loading ? "opacity-60 transition-opacity" : "transition-opacity"}>
               {/* Desktop table */}
               <div className="hidden md:block overflow-x-auto">
-                <table className="w-full text-left text-[14px]">
+                <table className="w-full text-left text-[15px]">
                   <thead>
-                    <tr className="border-b-2 border-[#eef3e8] text-[12px] uppercase tracking-[0.06em] text-[#4b5563]">
+                    <tr className="border-b-2 border-ulap text-sm text-gabi">
                       <th className="py-2.5 pr-3 font-bold">Pangalan</th>
                       <th className="py-2.5 pr-3 font-bold">Telepono</th>
                       <th className="py-2.5 pr-3 font-bold">Lokasyon</th>
                       <th className="py-2.5 pr-3 font-bold text-right">Sakahan</th>
-                      <th className="py-2.5 pr-3 font-bold">Huling Aktibo</th>
+                      <th className="py-2.5 pr-3 font-bold">Huling ginamit</th>
                       <th className="py-2.5 pr-3 font-bold">Nagparehistro</th>
-                      <th className="py-2.5 pr-3 font-bold">Status</th>
-                      <th className="py-2.5 font-bold">Aksyon</th>
+                      <th className="py-2.5 pr-3 font-bold">Katayuan</th>
+                      <th className="py-2.5 font-bold">Gagawin</th>
                     </tr>
                   </thead>
                   <tbody>
                     {accounts.map((a) => (
-                      <tr key={a.id} className="border-b border-[#eef3e8] last:border-0">
+                      <tr key={a.id} className="border-b border-ulap last:border-0">
                         <td className="py-3 pr-3">
-                          <p className="font-extrabold">
+                          <p className="font-display font-black">
                             {a.firstName} {a.lastName}
                           </p>
                           {a.rsbsaNumber && (
-                            <p className="text-[12px] font-semibold text-[#6b7280]">
+                            <p className="text-sm font-semibold text-gabi">
                               RSBSA {a.rsbsaNumber}
                             </p>
                           )}
                         </td>
-                        <td className="py-3 pr-3 font-semibold tabular-nums">{a.phone}</td>
+                        <td className="py-3 pr-3 font-semibold tabular-nums whitespace-nowrap">{formatPhoneDisplay(a.phone)}</td>
                         <td className="py-3 pr-3 font-semibold">{locationLabel(a)}</td>
                         <td className="py-3 pr-3 text-right font-bold tabular-nums">{a.farmCount}</td>
                         <td className="py-3 pr-3 font-semibold" title={formatDate(a.lastActiveAt)}>
                           {tagalogRelativeTime(a.lastActiveAt)}
                         </td>
-                        <td className="py-3 pr-3 font-semibold text-[#4b5563]">
+                        <td className="py-3 pr-3 font-semibold text-gabi">
                           {formatDate(a.createdAt)}
                         </td>
                         <td className="py-3 pr-3">
@@ -295,21 +292,24 @@ export const AccountsView: React.FC = () => {
               {/* Mobile cards */}
               <ul className="md:hidden flex flex-col gap-3">
                 {accounts.map((a) => (
-                  <li key={a.id} className="rounded-[18px] border border-[#dde3d8] p-4 flex flex-col gap-1.5">
+                  <li key={a.id} className="rounded-2xl border border-guhit p-4 flex flex-col gap-1.5">
                     <div className="flex items-start justify-between gap-2">
-                      <p className="text-[16px] font-extrabold leading-snug">
+                      <p className="text-[16px] font-display font-black leading-snug">
                         {a.firstName} {a.lastName}
                       </p>
-                      <StatusPill active={a.isActive} />
+                      {a.isSuspended ? (
+                        <SuspendedPill reason={a.suspendedReason ?? null} />
+                      ) : (
+                        <StatusPill active={a.isActive} />
+                      )}
                     </div>
-                    <p className="text-[14px] font-semibold tabular-nums">{a.phone}</p>
-                    <p className="text-[14px] font-semibold text-[#4b5563]">
+                    <p className="text-[15px] font-semibold tabular-nums">{formatPhoneDisplay(a.phone)}</p>
+                    <p className="text-[15px] font-semibold text-gabi">
                       {locationLabel(a)} · {a.farmCount} sakahan
                     </p>
-                    <p className="text-[13px] font-semibold text-[#6b7280]">
-                      Huling aktibo: {tagalogRelativeTime(a.lastActiveAt)}
+                    <p className="text-sm font-semibold text-gabi">
+                      Huling ginamit: {tagalogRelativeTime(a.lastActiveAt)}
                     </p>
-                    {a.isSuspended ? <SuspendedPill reason={a.suspendedReason ?? null} /> : null}
                     <AccountActions
                       account={a}
                       viewerIsOfficer={viewerIsOfficer}
@@ -324,8 +324,8 @@ export const AccountsView: React.FC = () => {
 
           {/* Pagination */}
           {total > PAGE_SIZE && (
-            <div className="flex items-center justify-between gap-3 border-t border-[#eef3e8] pt-4">
-              <p className="text-[13px] font-semibold text-[#4b5563]">
+            <div className="flex items-center justify-between gap-3 border-t border-ulap pt-4">
+              <p className="text-sm font-semibold text-gabi">
                 Pahina {page} ng {lastPage} · {total} account
               </p>
               <div className="flex gap-2">
@@ -333,7 +333,7 @@ export const AccountsView: React.FC = () => {
                   type="button"
                   disabled={page <= 1 || loading}
                   onClick={() => setPage((p) => p - 1)}
-                  className="min-h-11 rounded-[14px] border-2 border-[#dde3d8] px-4 text-[14px] font-bold disabled:opacity-50 cursor-pointer"
+                  className="min-h-11 rounded-2xl border-2 border-guhit px-4 text-[15px] font-bold disabled:opacity-50 cursor-pointer"
                 >
                   Nakaraan
                 </button>
@@ -341,7 +341,7 @@ export const AccountsView: React.FC = () => {
                   type="button"
                   disabled={page >= lastPage || loading}
                   onClick={() => setPage((p) => p + 1)}
-                  className="min-h-11 rounded-[14px] border-2 border-[#dde3d8] px-4 text-[14px] font-bold disabled:opacity-50 cursor-pointer"
+                  className="min-h-11 rounded-2xl border-2 border-guhit px-4 text-[15px] font-bold disabled:opacity-50 cursor-pointer"
                 >
                   Susunod
                 </button>

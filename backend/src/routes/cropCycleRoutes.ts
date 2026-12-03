@@ -24,7 +24,7 @@ router.get(
 router.post("/farm/:farmId", authorize([Role.FARMER]), createCropCycle);
 router.get(
   "/farm/:farmId",
-  authorize([Role.FARMER, Role.TECHNICIAN]),
+  authorize([Role.FARMER, Role.TECHNICIAN, Role.OFFICER]),
   getFarmCropCycles,
 );
 

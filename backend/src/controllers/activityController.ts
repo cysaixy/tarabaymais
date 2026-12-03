@@ -138,6 +138,15 @@ export const createObservation = asyncHandler(
       }
     }
 
+    // Links the AI scan, so a technician's correction reaches this crop. Only the farmer's
+    // own scan counts, and one already saved elsewhere must not block this record.
+    const scan = scanId
+      ? await prisma.plantScan.findFirst({
+          where: { id: scanId, farmerId: req.user!.id, observation: null },
+          select: { id: true },
+        })
+      : null;
+
     const observation = await prisma.observation.create({
       data: {
         cropCycleId,
@@ -147,7 +156,7 @@ export const createObservation = asyncHandler(
         imageUrl,
         aiDiagnosis: parsedDiagnosis,
         severity,
-        ...(scanId ? { scanId } : {}),
+        ...(scan ? { scanId: scan.id } : {}),
       },
     });
 
@@ -173,11 +182,11 @@ export const createObservation = asyncHandler(
         note: `Auto-escalated (${severity})`,
       });
 
-      // Only technicians covering this farm's municipality (or province-wide).
-      await NotificationService.notifyTechniciansForCropCycle(cropCycleId, {
+      // The farm's technicians, or the officers when its municipality has none.
+      await NotificationService.notifyStaffForCropCycle(cropCycleId, {
         type: "EXPERT_DISPATCH",
-        title: "🚨 High Severity Field Alert",
-        body: `New ${severity} crop observation requires inspection: "${title}"`,
+        title: "Bagong kasong kailangang tingnan",
+        body: `${severity === SeverityLevel.CRITICAL ? "Napakalubha" : "Malubha"}: "${title}"`,
         data: { caseId: autoEscalatedCase.id, observationId: observation.id },
       });
     }

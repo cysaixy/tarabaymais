@@ -1,110 +1,104 @@
-import React from "react";
-import { Camera } from "lucide-react";
+import React, { useState } from "react";
+import { Camera, Clock } from "lucide-react";
+import { isOpen, waitingBadge } from "../../lib/adminMetrics";
+import { buttonPlain } from "../kaalaman/styles";
 import type { CaseItem } from "./types";
-import { getDamageDotColor, getStatusChipStyle } from "./formatters";
+import { HEAVY_DAMAGE_PERCENT, LONG_WAIT_DAYS, urgency, waitedMs } from "./caseList";
+import { damageColor, formatCaseDate, formatHectares, STATUS_CHIP } from "./formatters";
 
 export interface CaseRowProps {
   item: CaseItem;
+  isSelected: boolean;
   onSelect: (caseId: string) => void;
 }
 
-export const CaseRow: React.FC<CaseRowProps> = ({ item, onSelect }) => {
-  const dotColor = getDamageDotColor(item.damageType);
-  const chipStyle = getStatusChipStyle(item.status);
-  const hasPhotos = item.photoUrls && item.photoUrls.length > 0;
+export const CaseRow: React.FC<CaseRowProps> = ({ item, isSelected, onSelect }) => {
+  const wait = waitingBadge(waitedMs(item));
+  const urgent = urgency(item) > 0;
+  const longWait = urgent && wait.unit === "araw" && wait.value >= LONG_WAIT_DAYS;
+  const heavy = urgent && (item.damagePercentage ?? 0) >= HEAVY_DAMAGE_PERCENT;
 
   return (
-    <li role="listitem" className="list-none w-full">
+    <li className="w-full list-none">
       <button
+        id={`kaso-${item.id}`}
         type="button"
         onClick={() => onSelect(item.id)}
-        aria-label={`Piliin ang Kaso Blg. ${item.caseNo}: ${item.damageType}, ${item.farmerName}`}
-        className="w-full text-left bg-white border border-[#dde3d8] rounded-2xl min-h-15 px-5 transition-colors hover:bg-[#fafbf9] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0f2a5c] focus-visible:ring-offset-2 cursor-pointer shadow-xs flex flex-col justify-center"
+        aria-current={isSelected ? "true" : undefined}
+        aria-label={`Buksan ang kaso ${item.caseNo}: ${item.damageType}, ${item.farmerName}`}
+        className={`flex w-full cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3 text-left transition ${
+          // Only wide screens show the list and the open case together.
+          isSelected
+            ? "border-guhit bg-white xl:border-palay xl:bg-palay-soft"
+            : "border-guhit bg-white hover:border-guhit-strong hover:bg-ulap"
+        }`}
       >
-        {/* Desktop View (>= 1024px) */}
-        <div className="hidden lg:grid grid-cols-[70px_1fr_1.3fr_1.4fr_70px_96px] gap-3 items-center w-full text-[14px]">
-          <div className="flex items-center gap-1.5 font-bold text-[#14213d]">
-            <span>Blg. {item.caseNo}</span>
-            {hasPhotos && (
-              <span title={`${item.photoUrls!.length} larawan`} className="inline-flex items-center text-emerald-700">
-                <Camera className="w-3.5 h-3.5" />
+        <span aria-hidden="true" className={`mt-2 h-3 w-3 shrink-0 rounded-full ${damageColor(item.damageType)}`} />
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <strong className="min-w-0 break-words font-display text-[17px] font-black leading-snug text-uling">
+              {item.damageType}
+            </strong>
+            <span
+              className={`rounded-full px-2.5 py-0.5 font-display text-sm font-extrabold ${STATUS_CHIP[item.status]}`}
+            >
+              {item.status}
+            </span>
+          </span>
+          <span className="block break-words text-[15px] text-uling">
+            {item.farmerName} · {item.barangay}
+          </span>
+          <span className="flex flex-wrap items-center gap-x-2.5 text-sm text-gabi">
+            <span>Kaso {item.caseNo}</span>
+            <span className={heavy ? "font-bold text-pula-dark" : ""}>
+              {formatHectares(item.hectares)}
+              {item.damagePercentage !== null && ` (${item.damagePercentage}%)`}
+            </span>
+            {item.photoUrls.length > 0 && (
+              <span className="inline-flex items-center gap-1">
+                <Camera className="h-4 w-4" aria-hidden="true" />
+                {item.photoUrls.length} litrato
               </span>
             )}
-          </div>
-          <span className="text-[#14213d] truncate font-medium">
-            {item.farmerName}
           </span>
-          <span className="text-[#4b5563] truncate">{item.barangay}</span>
-          <div className="flex items-center gap-2 min-w-0">
+          {isOpen(item.rawStatus) ? (
             <span
-              style={{ backgroundColor: dotColor }}
-              className="w-2.5 h-2.5 rounded-full shrink-0"
-              aria-hidden="true"
-            />
-            <span className="font-bold text-[#14213d] truncate">
-              {item.damageType}
-            </span>
-          </div>
-          <span className="font-bold text-[#14213d] whitespace-nowrap">
-            {item.hectares} ha
-          </span>
-          <div className="flex justify-end">
-            <span
-              style={chipStyle}
-              className="inline-flex items-center justify-center rounded-full px-3 py-1 text-[12px] font-extrabold leading-none select-none shrink-0"
+              className={`flex items-center gap-1.5 text-sm ${longWait ? "font-bold text-pula-dark" : "text-gabi"}`}
             >
-              {item.status}
+              <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {wait.value} {wait.unit} nang naghihintay
             </span>
-          </div>
-        </div>
-
-        {/* Mobile & Tablet View (< 1024px): 2-line layout */}
-        <div className="flex lg:hidden flex-col justify-center gap-1.5 py-3 w-full">
-          {/* Top line: Blg. + farmer + status chip */}
-          <div className="flex items-center justify-between gap-2 w-full">
-            <div className="flex items-center gap-1.5 text-[14px] truncate min-w-0">
-              <span className="font-bold text-[#14213d]">
-                Blg. {item.caseNo}
-              </span>
-              {hasPhotos && (
-                <span title={`${item.photoUrls!.length} larawan`} className="inline-flex items-center text-emerald-700">
-                  <Camera className="w-3.5 h-3.5" />
-                </span>
-              )}
-              <span className="text-[#4b5563]" aria-hidden="true">
-                ·
-              </span>
-              <span className="font-bold text-[#14213d] truncate">
-                {item.farmerName}
-              </span>
-            </div>
-            <span
-              style={chipStyle}
-              className="inline-flex items-center justify-center rounded-full px-3 py-1 text-[12px] font-extrabold leading-none shrink-0 select-none"
-            >
-              {item.status}
-            </span>
-          </div>
-
-          {/* Second line: barangay · damage · ha */}
-          <div className="flex items-center gap-1.5 text-[13px] text-[#4b5563] truncate">
-            <span className="truncate">{item.barangay}</span>
-            <span aria-hidden="true">·</span>
-            <span
-              style={{ backgroundColor: dotColor }}
-              className="w-2.5 h-2.5 rounded-full shrink-0"
-              aria-hidden="true"
-            />
-            <span className="font-bold text-[#14213d] truncate">
-              {item.damageType}
-            </span>
-            <span aria-hidden="true">·</span>
-            <strong className="font-bold text-[#14213d] whitespace-nowrap">
-              {item.hectares} ha
-            </strong>
-          </div>
-        </div>
+          ) : (
+            <span className="block text-sm text-gabi">Iniulat noong {formatCaseDate(item.createdAt)}</span>
+          )}
+        </span>
       </button>
     </li>
+  );
+};
+
+const PAGE = 20;
+
+/** Rows in steps of 20, so a long list opens quickly. */
+export const CaseRows: React.FC<{
+  cases: CaseItem[];
+  selectedId: string | null;
+  onSelect: (caseId: string) => void;
+}> = ({ cases, selectedId, onSelect }) => {
+  const [limit, setLimit] = useState(PAGE);
+  const left = cases.length - limit;
+  return (
+    <>
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        {cases.slice(0, limit).map((c) => (
+          <CaseRow key={c.id} item={c} isSelected={c.id === selectedId} onSelect={onSelect} />
+        ))}
+      </ul>
+      {left > 0 && (
+        <button type="button" onClick={() => setLimit((n) => n + PAGE)} className={`${buttonPlain} mt-2 w-full`}>
+          Magpakita pa ({left} ang natitira)
+        </button>
+      )}
+    </>
   );
 };

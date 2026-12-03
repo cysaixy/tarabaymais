@@ -16,14 +16,14 @@ export interface ReportDateRangePickerProps {
 }
 
 const chipClass = (active: boolean) =>
-  `inline-flex min-h-11 items-center rounded-full px-4 text-[14px] font-extrabold transition cursor-pointer ${
+  `inline-flex min-h-11 items-center rounded-full px-4 text-[15px] font-display font-black transition cursor-pointer ${
     active
-      ? "bg-[#0a6b45] text-white shadow-xs"
-      : "bg-[#eef3e8] text-[#14213d] hover:bg-[#e2e9db]"
+      ? "bg-palay text-white "
+      : "bg-ulap text-uling hover:bg-palay-soft"
   }`;
 
 const dateInputClass =
-  "w-full min-h-12 rounded-2xl border-2 border-[#dde3d8] bg-white px-3 text-[15px] font-bold text-[#14213d] outline-none focus:border-[#0a6b45] focus:ring-2 focus:ring-[#0a6b45]/20";
+  "w-full min-h-12 rounded-2xl border-2 border-guhit bg-white px-3 text-[15px] font-bold text-uling outline-none focus:border-palay focus:ring-[3px] focus:ring-mais";
 
 /** Step 2 of the Ulat builder: quick ranges or a custom Mula / Hanggang range. */
 export const ReportDateRangePicker: React.FC<ReportDateRangePickerProps> = ({
@@ -36,7 +36,7 @@ export const ReportDateRangePicker: React.FC<ReportDateRangePickerProps> = ({
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-[14px] font-extrabold text-[#14213d]">2 · Petsa ng Ulat</p>
+      <p className="text-[15px] font-display font-black text-uling">2 · Petsa ng ulat</p>
 
       <div role="radiogroup" aria-label="Saklaw ng petsa" className="flex flex-wrap gap-2">
         {REPORT_RANGE_PRESETS.map(({ key, label }) => (
@@ -66,7 +66,7 @@ export const ReportDateRangePicker: React.FC<ReportDateRangePickerProps> = ({
       {isCustom && (
         <div className="grid grid-cols-2 gap-3">
           <label className="flex flex-col gap-1">
-            <span className="text-[13px] font-bold text-[#4b5563]">Mula</span>
+            <span className="text-sm font-bold text-gabi">Mula</span>
             <input
               type="date"
               value={value.from}
@@ -76,7 +76,7 @@ export const ReportDateRangePicker: React.FC<ReportDateRangePickerProps> = ({
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-[13px] font-bold text-[#4b5563]">Hanggang</span>
+            <span className="text-sm font-bold text-gabi">Hanggang</span>
             <input
               type="date"
               value={value.to}
@@ -91,12 +91,12 @@ export const ReportDateRangePicker: React.FC<ReportDateRangePickerProps> = ({
 
       <div aria-live="polite" className="min-h-[20px]">
         {error ? (
-          <p role="alert" className="text-[13px] font-bold text-[#9b1c1c]">
+          <p role="alert" className="text-sm font-bold text-pula-dark">
             {error}
           </p>
         ) : (
-          <p className="text-[13px] font-semibold text-[#4b5563]">
-            <span className="font-extrabold text-[#14213d]">{formatRangeLabel(value)}</span>
+          <p className="text-sm font-semibold text-gabi">
+            <span className="font-display font-black text-uling">{formatRangeLabel(value)}</span>
             {" · "}
             {rangeDayCount(value)} araw
           </p>
