@@ -74,6 +74,8 @@ export const FarmerScannerPage: React.FC = () => {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
+  // Bumps when a scan starts or is cancelled, so a late answer is ignored.
+  const scanIdRef = useRef(0);
 
   const isOffline = useNetworkStatus();
   // When the result came back, and which of the three check steps is showing.
@@ -129,12 +131,14 @@ export const FarmerScannerPage: React.FC = () => {
   };
 
   const runDiagnosis = async (file: File) => {
+    const scanId = ++scanIdRef.current;
     setScanning(true);
     setCheckStep(0);
     setDiagnosis(null);
 
     try {
       const res = await scanPlantHealth(file);
+      if (scanId !== scanIdRef.current) return; // cancelled by the farmer
       setDiagnosis(res);
       setScannedAt(new Date());
       toast.success("Tapos na ang pagsusuri!", {
@@ -143,6 +147,7 @@ export const FarmerScannerPage: React.FC = () => {
           : "Malusog ang pananim!",
       });
     } catch (err) {
+      if (scanId !== scanIdRef.current) return;
       // No fabricated fallback: show the real reason and let the farmer retry.
       const description =
         err instanceof ApiError
@@ -150,8 +155,15 @@ export const FarmerScannerPage: React.FC = () => {
           : "Hindi natapos ang pagsusuri. Tingnan kung may signal at subukan muli.";
       toast.error("Hindi natapos ang pagsusuri", { description });
     } finally {
-      setScanning(false);
+      if (scanId === scanIdRef.current) setScanning(false);
     }
+  };
+
+  /** Stops waiting for the current check and returns to the camera. */
+  const handleCancelScan = () => {
+    scanIdRef.current += 1;
+    setScanning(false);
+    handleResetScanner();
   };
 
   const handleResetScanner = () => {
@@ -303,8 +315,16 @@ export const FarmerScannerPage: React.FC = () => {
     return (
       <div className="flex min-h-screen w-full flex-col bg-ulap font-body text-uling">
         <div className="mx-auto flex w-full max-w-xl flex-1 flex-col pb-6">
-          <header className="flex items-center justify-between gap-3 px-5 pb-3 pt-5">
-            <h1 className="m-0 font-display text-[22px] font-black">Pagsusuri ng Dahon</h1>
+          <header className="flex items-center justify-between gap-3 px-4 pb-3 pt-4">
+            <button
+              type="button"
+              onClick={handleCancelScan}
+              aria-label="Ihinto ang pagsusuri at bumalik"
+              className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-guhit-strong bg-white text-uling shadow-sm transition active:scale-95"
+            >
+              <ChevronLeft className="h-6 w-6" aria-hidden="true" />
+            </button>
+            <h1 className="m-0 flex-1 font-display text-[22px] font-black">Pagsusuri ng Dahon</h1>
             <span className="rounded-full bg-[#E3EADF] px-3 py-1.5 font-display text-sm font-extrabold text-palay-dark">
               Dahon
             </span>
