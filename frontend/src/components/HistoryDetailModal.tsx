@@ -161,17 +161,18 @@ export const HistoryDetailModal: React.FC<HistoryDetailModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex justify-between items-start border-b pb-4 px-5 sm:px-6">
-          <div className="flex items-center gap-3">
+        {/* min-w-0 lets a long title wrap; shrink-0 keeps the close button on screen. */}
+        <div className="flex items-start justify-between gap-3 border-b px-5 pb-4 pt-5 sm:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
             <div
-              className={`w-12 h-12 rounded-2xl flex items-center justify-center ${CATEGORY_COLORS[category]}`}
+              className={`w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center ${CATEGORY_COLORS[category]}`}
             >
               {CATEGORY_ICONS[category]}
             </div>
-            <div>
+            <div className="min-w-0">
               <h2
                 id="modal-title"
-                className="font-display font-extrabold text-base sm:text-lg text-uling truncate"
+                className="font-display font-extrabold text-base sm:text-lg text-uling line-clamp-2 break-words"
               >
                 {title}
               </h2>
@@ -180,20 +181,22 @@ export const HistoryDetailModal: React.FC<HistoryDetailModalProps> = ({
                   {subtitle}
                 </p>
               )}
+              {/* Under the title, so the title keeps the width on a phone. */}
+              <span
+                className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${statusConfig.bg} ${statusConfig.text} ${statusConfig.border}`}
+              >
+                {STATUS_LABEL[status] ?? status}
+              </span>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${statusConfig.bg} ${statusConfig.text} ${statusConfig.border}`}
-            >
-              {STATUS_LABEL[status] ?? status}
-            </span>
+          <div className="flex shrink-0 items-center">
             <button
+              type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-full bg-ulap flex items-center justify-center text-gabi hover:bg-guhit"
+              className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-guhit-strong bg-white text-uling hover:bg-ulap"
               aria-label="Isara"
             >
-              <X className="w-4 h-4" />
+              <X className="h-6 w-6" strokeWidth={2.5} />
             </button>
           </div>
         </div>

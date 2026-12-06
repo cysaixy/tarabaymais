@@ -666,6 +666,14 @@ export const FarmerDashboardPage: React.FC = () => {
     | null
   >(null);
 
+  // The Esc key closes an open window, like the X button.
+  useEffect(() => {
+    if (!activeModal) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setActiveModal(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activeModal]);
+
   // Load offline queue count on mount.
   useEffect(() => {
     getOfflineQueue().then((q) => setQueueCount(q.length));
@@ -1356,10 +1364,12 @@ export const FarmerDashboardPage: React.FC = () => {
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setActiveModal(null)}
-                  className="w-8 h-8 rounded-full bg-ulap flex items-center justify-center text-gabi hover:bg-guhit cursor-pointer"
+                  aria-label="Isara"
+                  className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-guhit-strong bg-white text-uling hover:bg-ulap"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="h-6 w-6" strokeWidth={2.5} />
                 </button>
               </div>
 
@@ -1502,10 +1512,12 @@ export const FarmerDashboardPage: React.FC = () => {
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setActiveModal(null)}
-                  className="w-8 h-8 rounded-full bg-ulap flex items-center justify-center text-gabi hover:bg-guhit cursor-pointer"
+                  aria-label="Isara"
+                  className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-guhit-strong bg-white text-uling hover:bg-ulap"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="h-6 w-6" strokeWidth={2.5} />
                 </button>
               </div>
               <form onSubmit={handleSaveActivity} className="space-y-3.5">
@@ -1593,10 +1605,12 @@ export const FarmerDashboardPage: React.FC = () => {
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setActiveModal(null)}
-                  className="w-8 h-8 rounded-full bg-ulap flex items-center justify-center text-gabi hover:bg-guhit cursor-pointer"
+                  aria-label="Isara"
+                  className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-guhit-strong bg-white text-uling hover:bg-ulap"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="h-6 w-6" strokeWidth={2.5} />
                 </button>
               </div>
               <form onSubmit={handleSaveObservation} className="space-y-3.5">
@@ -1693,10 +1707,12 @@ export const FarmerDashboardPage: React.FC = () => {
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setActiveModal(null)}
-                  className="w-8 h-8 rounded-full bg-ulap flex items-center justify-center text-gabi hover:bg-guhit cursor-pointer"
+                  aria-label="Isara"
+                  className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-guhit-strong bg-white text-uling hover:bg-ulap"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="h-6 w-6" strokeWidth={2.5} />
                 </button>
               </div>
               <div className="flex-1 overflow-y-auto py-3 space-y-3">
@@ -1766,10 +1782,12 @@ export const FarmerDashboardPage: React.FC = () => {
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setActiveModal(null)}
-                  className="w-8 h-8 rounded-full bg-ulap flex items-center justify-center text-gabi hover:bg-guhit cursor-pointer"
+                  aria-label="Isara"
+                  className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-guhit-strong bg-white text-uling hover:bg-ulap"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="h-6 w-6" strokeWidth={2.5} />
                 </button>
               </div>
               <form onSubmit={handleSaveDisaster} className="space-y-3.5">
@@ -1871,10 +1889,12 @@ export const FarmerDashboardPage: React.FC = () => {
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setActiveModal(null)}
-                  className="w-8 h-8 rounded-full bg-ulap flex items-center justify-center text-gabi hover:bg-guhit cursor-pointer"
+                  aria-label="Isara"
+                  className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-guhit-strong bg-white text-uling hover:bg-ulap"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="h-6 w-6" strokeWidth={2.5} />
                 </button>
               </div>
 
@@ -1954,10 +1974,12 @@ export const FarmerDashboardPage: React.FC = () => {
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setActiveModal(null)}
-                  className="w-8 h-8 rounded-full bg-ulap flex items-center justify-center text-gabi hover:bg-guhit cursor-pointer"
+                  aria-label="Isara"
+                  className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-guhit-strong bg-white text-uling hover:bg-ulap"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="h-6 w-6" strokeWidth={2.5} />
                 </button>
               </div>
 
