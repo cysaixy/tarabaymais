@@ -14,6 +14,7 @@ import {
 } from "../../lib/adminMetrics";
 import { MaisyBanner } from "../admin/MaisyBanner";
 import { AiAccuracyCard } from "../admin/AiAccuracyCard";
+import { MaisyAccuracyCard } from "../admin/MaisyAccuracyCard";
 
 export interface AnalitikaViewProps {
   /** Cases and farms already limited to the selected place. */
@@ -382,8 +383,9 @@ export const AnalitikaView: React.FC<AnalitikaViewProps> = ({
           )}
         </Card>
 
-        <div className="flex min-w-0 flex-[5_1_360px] flex-col">
+        <div className="flex min-w-0 flex-[5_1_360px] flex-col gap-4">
           <AiAccuracyCard accuracy={accuracy} isLoading={accuracyLoading} onReviewed={() => void loadAccuracy()} />
+          <MaisyAccuracyCard />
         </div>
       </div>
     </div>

@@ -113,7 +113,8 @@ model User {
 
   caseEvents        CaseEvent[]
   caseMessages      CaseMessage[]
-  chatMessages      ChatMessage[]
+  chatMessages      ChatMessage[]    @relation("ChatAuthor")
+  reviewedChats     ChatMessage[]    @relation("ReviewedChats")
   notifications     Notification[]
   announcements     Announcement[]
   reviewedScans     PlantScan[]      @relation("ReviewedScans")
@@ -403,9 +404,17 @@ model ChatMessage {
   content     String   @db.Text
   sources     Json?
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  /// Technician check of one of Maisy's answers: CONFIRMED = tama, CORRECTED = may mali.
+  reviewStatus ScanReviewStatus? @map("review_status")
+  /// Shown to the farmer under the answer; required when CORRECTED.
+  reviewNote   String?           @map("review_note") @db.Text
+  reviewedById String?           @map("reviewed_by_id") @db.VarChar(128)
+  reviewedAt   DateTime?         @map("reviewed_at") @db.Timestamptz
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User  @relation("ChatAuthor", fields: [userId], references: [id], onDelete: Cascade)
+  reviewedBy User? @relation("ReviewedChats", fields: [reviewedById], references: [id], onDelete: SetNull)
 
+  @@index([role, reviewStatus, createdAt], map: "idx_chat_messages_role_review_created")
   @@index([userId, cropCycleId, createdAt], map: "idx_chat_messages_user_cycle")
   @@index([userId, role, createdAt], map: "idx_chat_messages_user_role_created")
   @@map("chat_messages")

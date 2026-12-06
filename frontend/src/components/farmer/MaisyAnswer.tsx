@@ -8,8 +8,10 @@ import {
   Info,
   ShieldCheck,
   UserCheck,
+  CircleCheck,
+  TriangleAlert,
 } from "lucide-react";
-import type { ChatGrounding, RagChatSource } from "../../services/ai.service";
+import type { ChatGrounding, ChatReview, RagChatSource } from "../../services/ai.service";
 
 const LABELS: Record<
   ChatGrounding,
@@ -41,10 +43,21 @@ interface MaisyAnswerProps {
   grounding?: ChatGrounding | null;
   /** Shown at the bottom of the bubble, e.g. the time. */
   footer?: React.ReactNode;
+  /** A technician's check of this answer. */
+  review?: ChatReview | null;
+  /** The "ask a technician" button; off when staff look at the answer. */
+  showHelpLink?: boolean;
 }
 
 /** One of Maisy's answers, with the passages that prove it. */
-export const MaisyAnswer: React.FC<MaisyAnswerProps> = ({ text, sources = [], grounding, footer }) => {
+export const MaisyAnswer: React.FC<MaisyAnswerProps> = ({
+  text,
+  sources = [],
+  grounding,
+  footer,
+  review,
+  showHelpLink = true,
+}) => {
   const id = useId();
   const [openSource, setOpenSource] = useState<number | null>(null);
   const label = grounding ? LABELS[grounding] : null;
@@ -118,6 +131,28 @@ export const MaisyAnswer: React.FC<MaisyAnswerProps> = ({ text, sources = [], gr
         </div>
         {footer}
       </div>
+
+      {review?.status === "CORRECTED" && (
+        <div role="note" className="flex gap-2.5 rounded-2xl border-2 border-pula bg-pula-soft px-3.5 py-3 text-pula-dark">
+          <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="font-display text-[15px] font-black leading-snug">
+              Sinuri ng technician: may mali ang sagot na ito
+            </p>
+            {review.note && (
+              <p className="mt-1 whitespace-pre-line text-[15px] font-medium leading-snug text-uling">
+                <strong>Tamang payo:</strong> {review.note}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+      {review?.status === "CONFIRMED" && (
+        <p className="inline-flex items-center gap-1.5 self-start rounded-full bg-palay-soft px-3 py-1.5 font-display text-sm font-black text-palay-dark">
+          <CircleCheck className="h-4 w-4" aria-hidden="true" />
+          Sinuri ng technician: tama
+        </p>
+      )}
 
       {label && (
         <div className={`flex gap-2.5 rounded-2xl px-3.5 py-3 ${label.tone}`}>
@@ -203,7 +238,7 @@ export const MaisyAnswer: React.FC<MaisyAnswerProps> = ({ text, sources = [], gr
         );
       })}
 
-      {grounding === "NONE" && (
+      {grounding === "NONE" && showHelpLink && (
         <Link
           to="/farmer/expert-request"
           className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-palay px-4 font-display text-[15px] font-black text-white"

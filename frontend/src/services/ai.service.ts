@@ -38,6 +38,12 @@ export interface RagChatSource {
   url?: string;
 }
 
+/** A technician's check of one answer: CONFIRMED = tama, CORRECTED = may mali (note has the correction). */
+export interface ChatReview {
+  status: "CONFIRMED" | "CORRECTED";
+  note?: string | null;
+}
+
 /** How much of an answer is backed by official guides. */
 export type ChatGrounding = "FULL" | "PARTIAL" | "NONE";
 
@@ -108,6 +114,7 @@ export interface ServerChatMessage {
   content: string;
   sources?: RagChatSource[] | null;
   grounding?: ChatGrounding | null;
+  review?: ChatReview | null;
   createdAt: string;
 }
 

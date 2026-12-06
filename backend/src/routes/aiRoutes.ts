@@ -14,6 +14,11 @@ import {
   getChatHistory,
   clearChatHistory,
 } from "../controllers/rag.controller";
+import {
+  getChatAccuracy,
+  listChatReviewQueue,
+  reviewChatAnswer,
+} from "../controllers/chatReviewController";
 
 const router = Router();
 
@@ -30,6 +35,11 @@ router.post("/scan", authorize(ALL_ROLES), upload.single("image"), scanCropHealt
 // Grounded RAG chat (daily per-user limit: AI_DAILY_CHAT_LIMIT)
 router.post("/chat", authorize(ALL_ROLES), handleRagChat);
 router.get("/chat/history", authorize(ALL_ROLES), getChatHistory);
+
+// Technician checks of Maisy's answers; everyone may see the resulting accuracy
+router.get("/chat/accuracy", authorize(ALL_ROLES), getChatAccuracy);
+router.get("/chat/review-queue", authorize(STAFF), listChatReviewQueue);
+router.patch("/chat/:messageId/review", authorize(STAFF), reviewChatAnswer);
 router.delete("/chat/history", authorize([Role.FARMER]), clearChatHistory);
 
 // Technician feedback on AI diagnoses

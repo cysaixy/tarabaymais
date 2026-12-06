@@ -33,6 +33,7 @@ import {
 } from "../../lib/chatStore";
 import { FarmerPageHeader } from "../../components/farmer/FarmerPageHeader";
 import { MaisyAnswer } from "../../components/farmer/MaisyAnswer";
+import { MaisyAccuracyNote } from "../../components/farmer/MaisyAccuracyNote";
 
 type ChatMessage = StoredChatMessage;
 
@@ -151,7 +152,8 @@ export const FarmerChatPage: React.FC = () => {
         setThread((prev) => {
           if (prev.key !== key) return prev;
           const localReal = prev.messages.filter((m) => m.id !== "msg-initial").length;
-          if (serverMessages.length <= localReal) return prev;
+          // The server copy also carries technician checks, so it wins unless this phone has more.
+          if (serverMessages.length < localReal) return prev;
           return {
             key,
             messages: serverMessages.map((m) => ({
@@ -164,6 +166,7 @@ export const FarmerChatPage: React.FC = () => {
               }),
               ...(m.sources ? { sources: m.sources } : {}),
               ...(m.grounding ? { grounding: m.grounding } : {}),
+              ...(m.review ? { review: m.review } : {}),
             })),
           };
         });
@@ -326,6 +329,7 @@ export const FarmerChatPage: React.FC = () => {
           <ShieldCheck className="h-4 w-4" aria-hidden="true" />
           May sanggunian ang sagot na galing sa gabay
         </p>
+        <MaisyAccuracyNote />
 
         {/* ========================================================= */}
         {/* 2b. FARM CONTEXT SELECTOR + NEW CONVERSATION             */}
@@ -405,6 +409,7 @@ export const FarmerChatPage: React.FC = () => {
                   text={msg.text}
                   sources={msg.sources}
                   grounding={msg.grounding}
+                  review={msg.review ?? null}
                   footer={
                     <div className="mt-2 text-right text-[13px] text-gabi/70">{msg.timestamp}</div>
                   }

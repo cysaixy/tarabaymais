@@ -1,4 +1,4 @@
-import type { ChatGrounding, RagChatSource } from "../services/ai.service";
+import type { ChatGrounding, RagChatSource, ChatReview } from "../services/ai.service";
 
 /**
  * Local persistence for AI chat threads, scoped per crop cycle.
@@ -16,6 +16,7 @@ export interface StoredChatMessage {
   timestamp: string;
   sources?: RagChatSource[];
   grounding?: ChatGrounding | null;
+  review?: ChatReview | null;
   farmContextUsed?: boolean;
 }
 

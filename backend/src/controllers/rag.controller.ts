@@ -72,7 +72,13 @@ export const getChatHistory = asyncHandler(async (req: Request, res: Response) =
     take: 200,
   });
   sendSuccess(res, 200, {
-    data: { messages: messages.map((m) => ({ ...m, ...unpackProof(m.sources) })) },
+    data: {
+      messages: messages.map(({ reviewStatus, reviewNote, reviewedAt, reviewedById: _by, ...m }) => ({
+        ...m,
+        ...unpackProof(m.sources),
+        review: reviewStatus ? { status: reviewStatus, note: reviewNote, at: reviewedAt } : null,
+      })),
+    },
   });
 });
 
