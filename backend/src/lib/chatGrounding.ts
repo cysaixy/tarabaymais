@@ -23,6 +23,8 @@ export interface ChatSource {
   passage: string;
   /** Exact words from the passage that support the answer. */
   quotes: string[];
+  /** AI translation of each quote into the farmer's language; null where none was needed. */
+  translations?: (string | null)[];
   pageStart?: number;
   pageEnd?: number;
   year?: number;
@@ -53,12 +55,30 @@ export function pickChatChunks(chunks: RetrievedChunk[]): RetrievedChunk[] {
   );
 }
 
+/** Languages a farmer can choose for Maisy's answers (FarmerProfile.preferredLanguage). */
+export const CHAT_LANGUAGES = ["filipino", "english", "ilocano"] as const;
+export type ChatLanguage = (typeof CHAT_LANGUAGES)[number];
+
+const LANGUAGE_NAMES: Record<ChatLanguage, { name: string; style: string }> = {
+  filipino: { name: "Tagalog/Filipino", style: "Tagalog/Filipino" },
+  english: { name: "English", style: "English" },
+  ilocano: {
+    name: "Ilocano",
+    style: "Ilocano (Iloko), the language of many farmers in Cagayan Valley. Use plain, everyday Ilocano, not Tagalog",
+  },
+};
+
+export const toChatLanguage = (value: unknown): ChatLanguage =>
+  CHAT_LANGUAGES.includes(value as ChatLanguage) ? (value as ChatLanguage) : "filipino";
+
 export function buildChatPrompt(input: {
   chunks: RetrievedChunk[];
   farmText: string;
   historyText: string;
   question: string;
+  language?: ChatLanguage;
 }): string {
+  const language = LANGUAGE_NAMES[input.language ?? "filipino"];
   const passages = input.chunks
     .map((c, i) => {
       const type = c.kind === "TECHNICIAN" ? "TECHNICIAN ADVICE for this farm" : "OFFICIAL GUIDE";
@@ -69,7 +89,7 @@ export function buildChatPrompt(input: {
   return `You are Maisy, an agricultural decision-support assistant for corn farmers in Cagayan, Philippines.
 
 STYLE:
-- Simple, warm Tagalog/Filipino, or the language the farmer used. No technical jargon.
+- Always answer in simple, warm ${language.style}, even if the farmer writes in another language. The farmer chose this language. No technical jargon.
 - Short: at most 6 steps, each one or two sentences. Use "- " for steps. No tables.
 
 STAY ON THE QUESTION:
@@ -100,9 +120,9 @@ PROOF RULES (most important):
 - If the farmer asks where your answers come from or how accurate they are, be honest: numbered parts come from the guides shown under the answer, everything else is general AI knowledge that can be wrong, and a technician should confirm it. Never list agencies or guides that are not in the passages. This reply needs no mark.
 - End every sentence or step that only repeats what is in the farm context with [R], like the date fertilizer was applied. Advice based on it still needs a passage number or [W].
 - Greetings, sympathy and questions back to the farmer need no mark.
-- After the answer, if you cited any passage, write ${PROOF_HEADER} on its own line, then for each supported statement one line: the passage number and the exact words copied from that passage, in its original language, unchanged. Copy a full statement, never a title or heading. Example:
+- After the answer, if you cited any passage, write ${PROOF_HEADER} on its own line, then for each supported statement one line: the passage number and the exact words copied from that passage, in its original language, unchanged. Copy a full statement, never a title or heading. If those words are not already in ${language.name}, add " => " and their translation into ${language.name} on the same line. Example:
 ${PROOF_HEADER}
-[1] "exact words copied from passage 1"
+[1] "exact words copied from passage 1" => translation
 
 PASSAGES:
 ${passages || "None found. Mark all farming advice with [W] and suggest asking the agricultural technician."}
@@ -149,19 +169,33 @@ export function findQuote(passage: string, quote: string): string | null {
   return null;
 }
 
-function toSource(chunk: RetrievedChunk, quotes: string[]): ChatSource {
+function toSource(chunk: RetrievedChunk, quotes: string[], translations: (string | null)[] = []): ChatSource {
   return {
     ...(chunk.kind && { kind: chunk.kind }),
     title: chunk.title,
     source: chunk.source,
     passage: chunk.content,
     quotes,
+    ...(translations.some(Boolean) && { translations }),
     ...(chunk.pageStart != null && { pageStart: chunk.pageStart }),
     ...(chunk.pageEnd != null && { pageEnd: chunk.pageEnd }),
     ...(chunk.year != null && { year: chunk.year }),
     ...(chunk.url && { url: chunk.url }),
   };
 }
+
+/** The translation as the model wrote it, without quote marks; null when empty. */
+function cleanTranslation(text: string): string | null {
+  const clean = text
+    .trim()
+    .replace(/^[-*•]\s+/, "") // the model sometimes copies the list dash
+    .replace(/^["“”'‘’]+|["“”'‘’]+$/g, "")
+    .trim();
+  return clean.length > 0 ? clean.slice(0, 1000) : null;
+}
+
+const sameWords = (a: string, b: string) =>
+  words(a).map((w) => w.text).join(" ") === words(b).map((w) => w.text).join(" ");
 
 const citedNumbers = (group: string) => (group.match(/\d+/g) ?? []).map(Number);
 
@@ -172,16 +206,24 @@ export function groundAnswer(raw: string, chunks: RetrievedChunk[]): GroundedAns
   const proof = header ? raw.slice(header.index + header[0].length) : "";
 
   const quotes = new Map<number, string[]>();
+  const translations = new Map<number, (string | null)[]>();
   for (const line of proof.split("\n")) {
     const match = /^[^\p{L}\p{N}[]*\[\s*(?:source|sanggunian)?\s*(\d+)\s*\](.*)$/iu.exec(line);
     const chunk = match && chunks[Number(match[1]) - 1];
     if (!match || !chunk) continue;
-    // "first part ... second part" is checked as two quotes.
-    for (const part of match[2]!.split(/\.{3,}|…/)) {
+    const n = Number(match[1]);
+    // "exact words" => translation. Only the exact words are checked against the passage.
+    const [copied = "", ...rest] = match[2]!.split(/\s*=>\s*/);
+    const translation = cleanTranslation(rest.join(" "));
+    // "first part ... second part" is checked as two quotes; the translation goes with the first.
+    copied.split(/\.{3,}|…/).forEach((part, i) => {
       const found = findQuote(chunk.content, part);
-      const list = quotes.get(Number(match[1])) ?? [];
-      if (found && !list.includes(found)) quotes.set(Number(match[1]), [...list, found]);
-    }
+      const list = quotes.get(n) ?? [];
+      if (!found || list.includes(found)) return;
+      quotes.set(n, [...list, found]);
+      const useful = i === 0 && translation !== null && !sameWords(translation, found);
+      translations.set(n, [...(translations.get(n) ?? []), useful ? translation : null]);
+    });
   }
 
   // Number the proven passages 1, 2, 3… in the order the farmer meets them.
@@ -216,7 +258,7 @@ export function groundAnswer(raw: string, chunks: RetrievedChunk[]): GroundedAns
 
   return {
     answer,
-    sources: order.map((n) => toSource(chunks[n - 1]!, quotes.get(n)!)),
+    sources: order.map((n) => toSource(chunks[n - 1]!, quotes.get(n)!, translations.get(n))),
     grounding: order.length > 0 ? (unsourced ? "PARTIAL" : "FULL") : unsourced ? "NONE" : null,
   };
 }

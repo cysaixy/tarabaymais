@@ -206,9 +206,14 @@ export const MaisyAnswer: React.FC<MaisyAnswerProps> = ({
                     <p className="font-bold text-gabi">
                       {s.kind === "TECHNICIAN" ? "Eksaktong sinabi ng technician:" : "Eksaktong nakasulat sa gabay:"}
                     </p>
-                    {s.quotes.map((q) => (
-                      <blockquote key={q} className="rounded-xl bg-palay-soft px-3 py-2">
+                    {s.quotes.map((q, qi) => (
+                      <blockquote key={q} className="m-0 rounded-xl bg-palay-soft px-3 py-2">
                         “{q}”
+                        {s.translations?.[qi] && (
+                          <span className="mt-1.5 block border-t border-palay/20 pt-1.5 text-gabi">
+                            <span className="font-bold">Salin ng AI:</span> {s.translations[qi]}
+                          </span>
+                        )}
                       </blockquote>
                     ))}
                     <details>

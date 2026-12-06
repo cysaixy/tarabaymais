@@ -12,6 +12,8 @@ import { farmScope } from "../lib/jurisdiction";
 import { farmContextText, technicianPassages } from "../lib/farmRecords";
 import {
   buildChatPrompt,
+  CHAT_LANGUAGES,
+  toChatLanguage,
   groundAnswer,
   packProof,
   passageOnlyAnswer,
@@ -25,6 +27,8 @@ import {
 const ragChatSchema = z.object({
   prompt: z.string().trim().min(1, "prompt is required").max(2000),
   cropCycleId: z.string().optional(),
+  /** The language the farmer picked for answers; remembered on their profile. */
+  language: z.enum(CHAT_LANGUAGES).optional(),
 });
 
 /** Last few turns sent back to the model so follow-up questions make sense. */
@@ -106,6 +110,13 @@ export const handleRagChat = asyncHandler(
 
     const { prompt, cropCycleId } = parseResult.data;
     const userId = req.user!.id;
+    const profile = req.user!.farmerProfile;
+    const language = parseResult.data.language ?? toChatLanguage(profile?.preferredLanguage);
+    if (profile && parseResult.data.language && profile.preferredLanguage !== language) {
+      await prisma.farmerProfile
+        .update({ where: { userId }, data: { preferredLanguage: language } })
+        .catch((e: unknown) => console.warn("[RAG] Could not save the language choice:", e));
+    }
 
     await assertChatQuota(userId);
 
@@ -144,6 +155,7 @@ export const handleRagChat = asyncHandler(
       farmText: farmContextText(farmContext),
       historyText,
       question: prompt,
+      language,
     });
 
     // 4. Call Gemini (retries + backup models when busy)

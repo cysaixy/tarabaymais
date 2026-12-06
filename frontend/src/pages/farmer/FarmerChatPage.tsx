@@ -32,6 +32,8 @@ import {
   type StoredChatMessage,
 } from "../../lib/chatStore";
 import { FarmerPageHeader } from "../../components/farmer/FarmerPageHeader";
+import { AnswerLanguagePicker } from "../../components/farmer/AnswerLanguagePicker";
+import { initialChatLanguage, rememberChatLanguage } from "../../lib/chatLanguage";
 import { MaisyAnswer } from "../../components/farmer/MaisyAnswer";
 import { MaisyAccuracyNote } from "../../components/farmer/MaisyAccuracyNote";
 
@@ -55,6 +57,10 @@ export const FarmerChatPage: React.FC = () => {
   // touch the shared FarmSelection (other pages keep their default). When on,
   // the effective cycle is empty → no cropCycleId sent, uses the general thread.
   const [generalMode, setGeneralMode] = useState(false);
+  // Language of Maisy's answers. Sent with each question; the server remembers it too.
+  const [language, setLanguage] = useState(() =>
+    initialChatLanguage(profile?.farmerProfile?.preferredLanguage),
+  );
   const cropCycleId = generalMode ? "" : selectedCycle?.id || "";
 
   const [queueCount, setQueueCount] = useState(0);
@@ -225,7 +231,7 @@ export const FarmerChatPage: React.FC = () => {
     setLoading(true);
 
     try {
-      const response = await sendRagChat(trimmed, sendKey || undefined, thread.messages);
+      const response = await sendRagChat(trimmed, sendKey || undefined, thread.messages, language);
       const botMsg: ChatMessage = {
         id: `assistant-${Date.now()}`,
         role: "assistant",
@@ -335,6 +341,14 @@ export const FarmerChatPage: React.FC = () => {
         {/* 2b. FARM CONTEXT SELECTOR + NEW CONVERSATION             */}
         {/* ========================================================= */}
         <div className="w-full bg-ulap border-b border-guhit px-4 sm:px-5 py-3 space-y-2.5">
+          <AnswerLanguagePicker
+            value={language}
+            onChange={(next) => {
+              setLanguage(next);
+              rememberChatLanguage(next);
+            }}
+          />
+
           {/* Mode toggle: farm-grounded vs general (no farm context) */}
           <div className="w-full bg-guhit/70 p-1 rounded-2xl flex items-center">
             <button

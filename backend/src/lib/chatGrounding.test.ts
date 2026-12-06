@@ -1,11 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  buildChatPrompt,
   findQuote,
   groundAnswer,
   packProof,
   passageOnlyAnswer,
   pickChatChunks,
+  toChatLanguage,
   unpackProof,
   withoutCitations,
 } from "./chatGrounding";
@@ -88,4 +90,29 @@ test("saved proof can be read back, including older rows", () => {
   assert.deepEqual(unpackProof([{ title: "a" }]), { sources: [{ title: "a" }], grounding: null });
   assert.deepEqual(unpackProof(null), { sources: [], grounding: null });
   assert.equal(withoutCitations("Durugin ang itlog. [1][2]"), "Durugin ang itlog.");
+});
+
+test("each quote can carry a translation; only the copied words are checked", () => {
+  const chunks = [
+    { id: "a", title: "FAW", source: "DA", similarity: 0.9, content: "Farmers can crush visible egg masses by hand. Scout twice a week." },
+  ];
+  const raw = `- Durugin ang mga itlog. [1]\n===PATUNAY===\n[1] "farmers can crush visible egg masses by hand" => - "Maaaring durugin ng magsasaka ang mga itlog gamit ang kamay"\n[1] "Scout twice a week" => Scout twice a week`;
+  const out = groundAnswer(raw, chunks as never);
+  assert.deepEqual(out.sources[0]!.quotes, ["Farmers can crush visible egg masses by hand", "Scout twice a week"]);
+  assert.deepEqual(out.sources[0]!.translations, ["Maaaring durugin ng magsasaka ang mga itlog gamit ang kamay", null]);
+
+  const fake = groundAnswer(`- Durugin. [1]\n===PATUNAY===\n[1] "Spray daily with insecticide" => "Mag-spray araw-araw"`, chunks as never);
+  assert.equal(fake.sources.length, 0);
+  const plain = groundAnswer(`- Durugin. [1]\n===PATUNAY===\n[1] "crush visible egg masses by hand"`, chunks as never);
+  assert.equal("translations" in plain.sources[0]!, false);
+});
+
+test("Maisy is told which language to answer in", () => {
+  const prompt = (language?: "filipino" | "english" | "ilocano") =>
+    buildChatPrompt({ chunks: [], farmText: "", historyText: "", question: "q", ...(language && { language }) });
+  assert.match(prompt("ilocano"), /answer in simple, warm Ilocano/);
+  assert.match(prompt("english"), /translation into English/);
+  assert.match(prompt(), /answer in simple, warm Tagalog\/Filipino/);
+  assert.equal(toChatLanguage("ilocano"), "ilocano");
+  assert.equal(toChatLanguage("klingon"), "filipino");
 });

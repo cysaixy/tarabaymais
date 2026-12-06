@@ -32,6 +32,8 @@ export interface RagChatSource {
   passage?: string;
   /** Exact words from the passage that support the answer. */
   quotes?: string[];
+  /** AI translation of each quote into the farmer's language; null where none was needed. */
+  translations?: (string | null)[];
   pageStart?: number;
   pageEnd?: number;
   year?: number;
@@ -43,6 +45,9 @@ export interface ChatReview {
   status: "CONFIRMED" | "CORRECTED";
   note?: string | null;
 }
+
+/** Languages Maisy can answer in; stored as FarmerProfile.preferredLanguage. */
+export type ChatLanguage = "filipino" | "english" | "ilocano";
 
 /** How much of an answer is backed by official guides. */
 export type ChatGrounding = "FULL" | "PARTIAL" | "NONE";
@@ -100,11 +105,12 @@ export const sendRagChat = async (
   prompt: string,
   cropCycleId?: string,
   history?: { role: "user" | "assistant"; text: string }[],
+  language?: ChatLanguage,
 ): Promise<RagChatResponse> => {
   // The server now keeps the conversation and adds recent turns itself;
   // `history` is accepted for backward compatibility but not sent.
   void history;
-  const { data } = await api.post("/ai/chat", { prompt, cropCycleId });
+  const { data } = await api.post("/ai/chat", { prompt, cropCycleId, ...(language && { language }) });
   return data.data;
 };
 
