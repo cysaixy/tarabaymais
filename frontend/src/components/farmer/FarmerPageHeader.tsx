@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronLeft } from "lucide-react";
+import { ArrowUp, ChevronLeft } from "lucide-react";
 import { maisyImage, type MaisyLook } from "../../lib/farmerStyle";
 
 interface FarmerPageHeaderProps {
@@ -37,8 +37,61 @@ export const FarmerPageHeader: React.FC<FarmerPageHeaderProps> = ({
 }) => {
   const navigate = useNavigate();
   const showBack = backTo !== null || !!onBack;
+  const goBack = () => (onBack ? onBack() : navigate(backTo ?? "/farmer"));
+
+  // On long pages (a long chat, a long history) the header scrolls away. A slim
+  // bar then keeps the back button in reach, so nobody has to scroll to the top.
+  const headerRef = useRef<HTMLElement>(null);
+  const [scrolledPast, setScrolledPast] = useState(false);
+  useEffect(() => {
+    // Scroll events already come at most once per frame; React skips unchanged state.
+    const check = () => {
+      const header = headerRef.current;
+      if (header) setScrolledPast(header.getBoundingClientRect().bottom < 0);
+    };
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    return () => {
+      window.removeEventListener("scroll", check);
+      window.removeEventListener("resize", check);
+    };
+  }, []);
+
+  const scrollToTop = () => {
+    const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
+  };
+
   return (
+    <>
+    {scrolledPast && (
+      <div className="fixed inset-x-0 top-[var(--offline-banner-height,0px)] z-40 border-b border-guhit bg-white/95 pt-[env(safe-area-inset-top)] shadow-sm backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-2xl items-center gap-2 px-3">
+          {showBack && (
+            <button
+              type="button"
+              onClick={goBack}
+              aria-label={backLabel}
+              className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-guhit-strong bg-white text-uling active:scale-95"
+            >
+              <ChevronLeft className="h-6 w-6" aria-hidden="true" />
+            </button>
+          )}
+          <p className="m-0 min-w-0 flex-1 truncate font-display text-lg font-black text-uling">{title}</p>
+          <button
+            type="button"
+            onClick={scrollToTop}
+            className="inline-flex h-12 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-palay-soft px-4 font-display text-[15px] font-black text-palay-dark active:scale-95"
+          >
+            <ArrowUp className="h-5 w-5" aria-hidden="true" />
+            Itaas
+          </button>
+        </div>
+      </div>
+    )}
     <header
+      ref={headerRef}
       aria-labelledby={id}
       className="relative overflow-hidden rounded-b-[28px] bg-bukid px-4 pb-5 pt-4"
     >
@@ -59,7 +112,7 @@ export const FarmerPageHeader: React.FC<FarmerPageHeaderProps> = ({
         {showBack ? (
           <button
             type="button"
-            onClick={() => (onBack ? onBack() : navigate(backTo ?? "/farmer"))}
+            onClick={goBack}
             aria-label={backLabel}
             className="flex h-[52px] w-[52px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-guhit-strong bg-white text-uling shadow-sm transition active:scale-95"
           >
@@ -94,5 +147,6 @@ export const FarmerPageHeader: React.FC<FarmerPageHeaderProps> = ({
         />
       )}
     </header>
+    </>
   );
 };

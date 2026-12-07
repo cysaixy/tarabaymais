@@ -83,8 +83,28 @@ export function OfflineBanner() {
     void syncQueue(true);
   }, [syncQueue, hasPending, isOffline]);
 
+  // Other bars pinned to the top (the farmer page back bar) sit below this one.
+  const bannerRef = useRef<HTMLDivElement>(null);
+  const visible = isOffline || hasPending;
+  useEffect(() => {
+    const root = document.documentElement;
+    const banner = bannerRef.current;
+    if (!visible || !banner) {
+      root.style.setProperty("--offline-banner-height", "0px");
+      return;
+    }
+    const update = () => root.style.setProperty("--offline-banner-height", `${banner.offsetHeight}px`);
+    update();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    observer?.observe(banner);
+    return () => {
+      observer?.disconnect();
+      root.style.setProperty("--offline-banner-height", "0px");
+    };
+  }, [visible]);
+
   // State D: online & empty queue → completely hidden.
-  if (!isOffline && !hasPending) return null;
+  if (!visible) return null;
 
   const bg = isOnlineWithPending
     ? "bg-palay border-palay/70"
@@ -92,6 +112,7 @@ export function OfflineBanner() {
 
   return (
     <div
+      ref={bannerRef}
       className={`sticky top-0 z-60 px-4 py-3 flex items-center justify-between gap-3 text-white font-bold text-sm shadow-lg border-b transform transition duration-300 ${bg}`}
     >
       <div className="flex items-center gap-2 min-w-0 flex-1">
