@@ -28,7 +28,7 @@ import {
 const ragChatSchema = z.object({
   prompt: z.string().trim().min(1, "prompt is required").max(2000),
   cropCycleId: z.string().optional(),
-  /** The language the farmer picked for answers; remembered on their profile. */
+  /** The farmer's backup language, used when the question's own language is unclear; remembered on their profile. */
   language: z.enum(CHAT_LANGUAGES).optional(),
 });
 

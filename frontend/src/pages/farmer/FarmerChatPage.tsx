@@ -57,7 +57,8 @@ export const FarmerChatPage: React.FC = () => {
   // touch the shared FarmSelection (other pages keep their default). When on,
   // the effective cycle is empty → no cropCycleId sent, uses the general thread.
   const [generalMode, setGeneralMode] = useState(false);
-  // Language of Maisy's answers. Sent with each question; the server remembers it too.
+  // Backup language for Maisy's answers, used when the question's language is unclear.
+  // Sent with each question; the server remembers it too.
   const [language, setLanguage] = useState(() =>
     initialChatLanguage(profile?.farmerProfile?.preferredLanguage),
   );

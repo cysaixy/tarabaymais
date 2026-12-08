@@ -19,6 +19,10 @@ describe("answer language", () => {
   it("offers the three languages and reports the choice", () => {
     const onChange = vi.fn();
     render(<AnswerLanguagePicker value="filipino" onChange={onChange} />);
+    // It is a backup: Maisy follows the language the farmer types in.
+    expect(screen.getByRole("group", { name: /Karaniwang wika/ })).toHaveAccessibleDescription(
+      /Sasagot si Maisy sa wikang ginamit mo/,
+    );
     expect(screen.getByRole("radio", { name: "Tagalog" })).toBeChecked();
     fireEvent.click(screen.getByRole("radio", { name: "Ilocano" }));
     expect(onChange).toHaveBeenCalledWith("ilocano");

@@ -57,17 +57,17 @@ export function pickChatChunks(chunks: RetrievedChunk[]): RetrievedChunk[] {
   );
 }
 
-/** Languages a farmer can choose for Maisy's answers (FarmerProfile.preferredLanguage). */
+/**
+ * Languages a farmer can choose (FarmerProfile.preferredLanguage).
+ * Maisy answers in the language of the question; the choice is used only when that is unclear.
+ */
 export const CHAT_LANGUAGES = ["filipino", "english", "ilocano"] as const;
 export type ChatLanguage = (typeof CHAT_LANGUAGES)[number];
 
-const LANGUAGE_NAMES: Record<ChatLanguage, { name: string; style: string }> = {
-  filipino: { name: "Tagalog/Filipino", style: "Tagalog/Filipino" },
-  english: { name: "English", style: "English" },
-  ilocano: {
-    name: "Ilocano",
-    style: "Ilocano (Iloko), the language of many farmers in Cagayan Valley. Use plain, everyday Ilocano, not Tagalog",
-  },
+const LANGUAGE_NAMES: Record<ChatLanguage, { name: string }> = {
+  filipino: { name: "Tagalog/Filipino" },
+  english: { name: "English" },
+  ilocano: { name: "Ilocano" },
 };
 
 export const toChatLanguage = (value: unknown): ChatLanguage =>
@@ -91,7 +91,8 @@ export function buildChatPrompt(input: {
   return `You are Maisy, an agricultural decision-support assistant for corn farmers in Cagayan, Philippines.
 
 STYLE:
-- Always answer in simple, warm ${language.style}, even if the farmer writes in another language. The farmer chose this language. No technical jargon.
+- Answer in the same language the farmer used in FARMER QUESTION: Tagalog/Filipino, English or Ilocano. Tagalog mixed with English (Taglish) gets Tagalog/Filipino. Only when you cannot tell, such as a number, a name or a single word, answer in ${language.name}, the farmer's chosen language. Do not switch because of the passages, the farm context or earlier messages.
+- Use simple, warm words and no technical jargon. For Ilocano, use plain, everyday Ilocano (Iloko), not Tagalog.
 - Short: at most 6 steps, each one or two sentences. Use "- " for steps. No tables.
 
 STAY ON THE QUESTION:

@@ -3,15 +3,21 @@ import { Languages } from "lucide-react";
 import { CHAT_LANGUAGE_OPTIONS } from "../../lib/chatLanguage";
 import type { ChatLanguage } from "../../services/ai.service";
 
-/** Which language Maisy answers in. */
+/**
+ * Maisy answers in the language the farmer types in.
+ * This choice is the backup for when that language is unclear (a number, a name, one word).
+ */
 export const AnswerLanguagePicker: React.FC<{
   value: ChatLanguage;
   onChange: (language: ChatLanguage) => void;
 }> = ({ value, onChange }) => (
-  <fieldset className="m-0 flex min-w-0 flex-wrap items-center gap-2 border-0 p-0">
+  <fieldset
+    className="m-0 flex min-w-0 flex-wrap items-center gap-2 border-0 p-0"
+    aria-describedby="wika-ng-sagot-tulong"
+  >
     <legend className="float-left mr-1 inline-flex items-center gap-1.5 text-sm font-bold text-gabi">
       <Languages className="h-4 w-4 text-palay" aria-hidden="true" />
-      Wika ng sagot:
+      Karaniwang wika:
     </legend>
     <div className="flex flex-1 gap-1 rounded-2xl bg-guhit/70 p-1">
       {CHAT_LANGUAGE_OPTIONS.map((o) => (
@@ -33,5 +39,8 @@ export const AnswerLanguagePicker: React.FC<{
         </label>
       ))}
     </div>
+    <p id="wika-ng-sagot-tulong" className="m-0 basis-full text-sm text-gabi">
+      Sasagot si Maisy sa wikang ginamit mo. Ito ang gagamitin kung hindi malinaw.
+    </p>
   </fieldset>
 );

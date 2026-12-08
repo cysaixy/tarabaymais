@@ -107,15 +107,20 @@ test("each quote can carry a translation; only the copied words are checked", ()
   assert.equal("translations" in plain.sources[0]!, false);
 });
 
-test("Maisy is told which language to answer in", () => {
+test("Maisy answers in the question's language, with the chosen one as backup", () => {
   const prompt = (language?: "filipino" | "english" | "ilocano") =>
     buildChatPrompt({ chunks: [], farmText: "", historyText: "", question: "q", ...(language && { language }) });
-  assert.match(prompt("ilocano"), /answer in simple, warm Ilocano/);
-  assert.match(prompt("english"), /answer in simple, warm English/);
+  // The language the farmer typed in wins.
+  assert.match(prompt("english"), /Answer in the same language the farmer used in FARMER QUESTION/);
+  assert.match(prompt("english"), /Taglish\) gets Tagalog\/Filipino/);
+  assert.doesNotMatch(prompt("english"), /even if the farmer writes in another language/);
+  // The chosen language only fills in when the question's language is unclear.
+  assert.match(prompt("ilocano"), /cannot tell[^\n]*answer in Ilocano, the farmer's chosen language/);
+  assert.match(prompt("english"), /cannot tell[^\n]*answer in English, the farmer's chosen language/);
+  assert.match(prompt(), /cannot tell[^\n]*answer in Tagalog\/Filipino, the farmer's chosen language/);
   // Proof lines are quotes only: no translation, one line per cited passage.
   assert.match(prompt("english"), /Do not translate it/);
   assert.doesNotMatch(prompt("english"), /=>/);
-  assert.match(prompt(), /answer in simple, warm Tagalog\/Filipino/);
   assert.equal(toChatLanguage("ilocano"), "ilocano");
   assert.equal(toChatLanguage("klingon"), "filipino");
 });
