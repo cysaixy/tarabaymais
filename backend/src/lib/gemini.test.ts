@@ -204,5 +204,26 @@ test("asks again without the fast settings when a model refuses them", async () 
     },
   );
   assert.equal(result.text, "ok");
-  assert.deepEqual(configs[1], { maxOutputTokens: 100 });
+  // MINIMAL refused, LOW refused, then the plain request without optional settings.
+  assert.equal(configs.length, 3);
+  assert.deepEqual(configs[2], { maxOutputTokens: 100 });
+});
+
+test("a model that refuses MINIMAL thinking is asked with LOW, and remembered", async () => {
+  const levels: unknown[] = [];
+  const generate = async (p: { config?: { thinkingConfig?: { thinkingLevel?: string } } }) => {
+    const level = p.config?.thinkingConfig?.thinkingLevel;
+    levels.push(level);
+    if (level === "MINIMAL") {
+      throw Object.assign(
+        new Error('{"error":{"code":400,"message":"Thinking level MINIMAL is not supported for this model.","status":"INVALID_ARGUMENT"}}'),
+        { status: 400 },
+      );
+    }
+    return { text: "ok" };
+  };
+  await generateWithFallback({ contents: "q1", config: { responseMimeType: "application/json" } }, { models: ["like-3.8"], sleepFn: noSleep, generate });
+  await generateWithFallback({ contents: "q2" }, { models: ["like-3.8"], sleepFn: noSleep, generate });
+  // First question: MINIMAL refused, LOW works. Second question starts at LOW.
+  assert.deepEqual(levels, ["MINIMAL", "LOW", "LOW"]);
 });

@@ -11,14 +11,14 @@
  *            --scan-only       skip the chat questions
  */
 import "dotenv/config";
-import { readdirSync, readFileSync } from "fs";
+import { readdirSync } from "fs";
 import { extname, join } from "path";
-import { createCanvas, loadImage } from "@napi-rs/canvas";
+import { loadPhoto } from "./lib/photo";
 import prisma from "../config/prisma";
 import { RagService } from "../services/rag.service";
 import { generateWithFallback } from "../lib/gemini";
 import { buildChatPrompt, CHAT_MAX_OUTPUT_TOKENS, groundAnswer, pickChatChunks } from "../lib/chatGrounding";
-import { DIAGNOSIS_PROMPT, diagnosePhoto, type PhotoDiagnosis } from "../lib/scanDiagnosis";
+import { DIAGNOSIS_PROMPT_V1, diagnosePhoto, type PhotoDiagnosis } from "../lib/scanDiagnosis";
 import { clearAdviceCache } from "../lib/scanAdviceCache";
 import { groundScanAdvice } from "../lib/scanGrounding";
 
@@ -76,21 +76,13 @@ async function timeChat() {
   summary("Chat", totals);
 }
 
-async function loadPhoto(path: string, maxSide: number): Promise<Buffer> {
-  const img = await loadImage(readFileSync(path));
-  const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-  const canvas = createCanvas(Math.round(img.width * scale), Math.round(img.height * scale));
-  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-  return canvas.toBuffer("image/jpeg", 82);
-}
-
 /**
  * Close to the scan before the speed work: the model's normal thinking, no JSON
  * mode, no remembered advice. (The advice call itself still uses the new settings.)
  */
 async function oldDiagnosis(image: Buffer): Promise<PhotoDiagnosis> {
   const result = await generateWithFallback({
-    contents: [DIAGNOSIS_PROMPT, { inlineData: { data: image.toString("base64"), mimeType: "image/jpeg" } }],
+    contents: [DIAGNOSIS_PROMPT_V1, { inlineData: { data: image.toString("base64"), mimeType: "image/jpeg" } }],
     config: { thinkingConfig: {} },
   });
   return JSON.parse(result.text.replace(/```json|```/g, "").trim() || "{}") as PhotoDiagnosis;

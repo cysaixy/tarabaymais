@@ -39,10 +39,14 @@ const GOOGLE_MIN_DEADLINE_MS = 10_000;
 
 /**
  * Maisy's answers are short and the prompts spell out what to do, so the
- * model's own "thinking" step only adds seconds. MINIMAL is accepted by every
- * model in the chain (checked Dec 2026); thinkingBudget: 0 is rejected by some.
+ * model's own "thinking" step only adds seconds. Models accept different levels
+ * (checked Dec 2026): the lite models and Gemma take MINIMAL, gemini-3.8-flash
+ * refuses MINIMAL but takes LOW. thinkingBudget: 0 is rejected by several.
+ * So each model is asked with the fastest level first, then the next one.
  */
-const FAST_THINKING = { thinkingLevel: "MINIMAL" } as const;
+const THINKING_STEPS = ["MINIMAL", "LOW", "MODEL_DEFAULT"] as const;
+/** The fastest step each model accepted, so a refusal is not repeated on every question. */
+const acceptedStep = new Map<string, number>();
 
 /** Thrown when every model in the chain failed with a temporary error. */
 export class AiUnavailableError extends Error {
@@ -172,16 +176,22 @@ export async function generateWithFallback(
   let attempts = 0;
   let lastError: unknown;
 
-  const fastConfig = { thinkingConfig: FAST_THINKING, ...params.config };
-  const { thinkingConfig: _t, responseMimeType: _r, ...plainConfig } = fastConfig;
+  // Step 0 and 1: a low thinking level (unless the caller set one). Last step: no
+  // optional settings at all, for a model that refuses thinking levels or JSON mode.
+  const { thinkingConfig: _t, responseMimeType: _r, ...plainConfig } = params.config ?? {};
+  const configFor = (step: number) =>
+    THINKING_STEPS[step] === "MODEL_DEFAULT"
+      ? plainConfig
+      : { thinkingConfig: { thinkingLevel: THINKING_STEPS[step]! }, ...params.config };
+  const lastStep = THINKING_STEPS.length - 1;
 
   modelLoop: for (const model of models) {
     for (const [k, key] of keys.entries()) {
       const keyName = keys.length > 1 ? ` (key ${k + 1})` : "";
       // This key ran out on this model a moment ago: don't ask again yet.
       if (isCoolingDown(key, model)) continue;
-      // Set when this model refused the optional settings; it is then asked without them.
-      let plain = false;
+      // Moves on when this model refuses a setting; starts where it last worked.
+      let step = acceptedStep.get(model) ?? 0;
       for (let attempt = 1; attempt <= ATTEMPTS_PER_MODEL; attempt++) {
         if (Date.now() - started > TOTAL_BUDGET_MS) throw new AiUnavailableError(lastError);
         attempts++;
@@ -189,7 +199,7 @@ export async function generateWithFallback(
           // Never wait longer than the per-attempt limit, or past the overall budget.
           const remaining = TOTAL_BUDGET_MS - (Date.now() - started);
           const response = await withTimeout(
-            generate({ ...params, model, config: plain ? plainConfig : fastConfig }, key),
+            generate({ ...params, model, config: configFor(step) }, key),
             Math.max(1000, Math.min(attemptTimeout, remaining)),
           );
           const text = response.text?.trim();
@@ -205,9 +215,10 @@ export async function generateWithFallback(
             console.warn(`[AI] Model ${model} is not available${keyName}, skipping.`);
             break; // next key, or the next model after the last key
           }
-          if (!plain && isUnsupportedSetting(error)) {
-            console.warn(`[AI] ${model} refused the fast settings, asking it again without them.`);
-            plain = true;
+          if (step < lastStep && isUnsupportedSetting(error)) {
+            step++;
+            acceptedStep.set(model, step);
+            console.warn(`[AI] ${model} refused a setting, asking again with thinking ${THINKING_STEPS[step]}.`);
             attempt--; // this retry does not count as one of the model's attempts
             continue;
           }
