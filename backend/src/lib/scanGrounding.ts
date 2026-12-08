@@ -1,9 +1,12 @@
 import { RagService, type RetrievedChunk } from "../services/rag.service";
 import { generateWithFallback } from "./gemini";
+import { getCachedAdvice, setCachedAdvice } from "./scanAdviceCache";
 
 /** Knowledge-base matches below this are too loose to cite as a source. */
 export const MIN_SOURCE_SIMILARITY = 0.55;
 const MAX_SOURCES = 3;
+/** Remembered for a disease the DA guides have nothing on, so that lookup is not repeated. */
+const NO_DA_ADVICE = "NO_DA_ADVICE";
 
 export type ConfidenceLevel = "HIGH" | "MEDIUM" | "LOW";
 
@@ -79,6 +82,12 @@ export async function groundScanAdvice(d: {
 
   if (!isActionableDiagnosis(d)) return aiOnly();
 
+  // A disease seen before: reuse its DA advice, or go straight to the AI's own
+  // advice when the guides were found to have nothing on it.
+  const cached = getCachedAdvice<GroundedAdvice | typeof NO_DA_ADVICE>(d.diseaseDetected!);
+  if (cached === NO_DA_ADVICE) return aiOnly();
+  if (cached) return cached;
+
   let sources: RetrievedChunk[] = [];
   try {
     const chunks = await RagService.retrieveRelevantChunks(
@@ -90,7 +99,10 @@ export async function groundScanAdvice(d: {
     console.warn("[Scan] Knowledge base lookup failed:", error);
     return aiOnly();
   }
-  if (sources.length === 0) return aiOnly();
+  if (sources.length === 0) {
+    setCachedAdvice(d.diseaseDetected!, NO_DA_ADVICE);
+    return aiOnly();
+  }
 
   const context = sources
     .map((c, i) => `[Source ${i + 1}: ${c.title} (${c.source})]\n${c.content.slice(0, 1500)}`)
@@ -113,14 +125,20 @@ MGA SANGGUNIAN:
 ${context}`;
 
   try {
-    const result = await generateWithFallback({ contents: prompt });
+    const result = await generateWithFallback({ contents: prompt, config: { maxOutputTokens: 800 } });
     const text = result.text.replace(/```/g, "").trim();
-    if (!text || /^wala\.?$/i.test(text)) return aiOnly();
-    return {
+    if (!text || /^wala\.?$/i.test(text)) {
+      setCachedAdvice(d.diseaseDetected!, NO_DA_ADVICE);
+      return aiOnly();
+    }
+    const advice: GroundedAdvice = {
       recommendedAction: sanitizeAdvice(text),
       grounded: true,
       sources: sources.map((s) => ({ title: s.title, source: s.source })),
     };
+    // The AI-only fallback is about one photo, so only DA-based advice is remembered.
+    setCachedAdvice(d.diseaseDetected!, advice);
+    return advice;
   } catch (error) {
     console.warn("[Scan] Grounded advice failed, using AI advice:", error);
     return aiOnly();

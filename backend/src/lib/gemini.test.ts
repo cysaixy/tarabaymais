@@ -153,3 +153,56 @@ test("abandons a hung request and moves to the next model", async () => {
   assert.equal(result.model, "backup");
   assert.deepEqual(calls, ["hangs", "backup"]); // a timeout skips straight to the next model
 });
+
+test("asks for minimal thinking unless the caller sets it", async () => {
+  const seen: unknown[] = [];
+  await generateWithFallback(
+    { contents: "q" },
+    { models: ["a"], sleepFn: noSleep, generate: async (p) => (seen.push(p.config?.thinkingConfig), { text: "ok" }) },
+  );
+  await generateWithFallback(
+    { contents: "q", config: { thinkingConfig: { thinkingBudget: 512 } } },
+    { models: ["a"], sleepFn: noSleep, generate: async (p) => (seen.push(p.config?.thinkingConfig), { text: "ok" }) },
+  );
+  assert.deepEqual(seen, [{ thinkingLevel: "MINIMAL" }, { thinkingBudget: 512 }]);
+});
+
+test("skips a model whose quota is used up, without retrying it", async () => {
+  const calls: string[] = [];
+  const result = await generateWithFallback(
+    { contents: "q" },
+    {
+      models: ["out", "backup"],
+      sleepFn: noSleep,
+      generate: async ({ model }) => {
+        calls.push(model);
+        if (model === "out") {
+          throw Object.assign(new Error('{"error":{"code":429,"message":"You exceeded your current quota"}}'), { status: 429 });
+        }
+        return { text: "ok" };
+      },
+    },
+  );
+  assert.deepEqual(calls, ["out", "backup"]);
+  assert.equal(result.model, "backup");
+});
+
+test("asks again without the fast settings when a model refuses them", async () => {
+  const configs: unknown[] = [];
+  const result = await generateWithFallback(
+    { contents: "q", config: { responseMimeType: "application/json", maxOutputTokens: 100 } },
+    {
+      models: ["picky"],
+      sleepFn: noSleep,
+      generate: async (p) => {
+        configs.push(p.config);
+        if (p.config?.thinkingConfig) {
+          throw Object.assign(new Error("Request contains an invalid argument. INVALID_ARGUMENT"), { status: 400 });
+        }
+        return { text: "ok" };
+      },
+    },
+  );
+  assert.equal(result.text, "ok");
+  assert.deepEqual(configs[1], { maxOutputTokens: 100 });
+});

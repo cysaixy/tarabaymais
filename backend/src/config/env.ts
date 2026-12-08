@@ -22,6 +22,8 @@ const schema = z.object({
 
   GEMINI_API_KEY: z.string().min(1, "GEMINI_API_KEY is required"),
   GEMINI_API_KEY_RAG: z.string().optional(),
+  /** Optional backup key, used when the main key's quota is used up (see src/lib/geminiKeys.ts). */
+  GEMINI_API_KEY_FALLBACK: z.string().optional(),
   GEMINI_MODEL: z.string().optional(),
   GEMINI_FALLBACK_MODELS: z.string().optional(),
 

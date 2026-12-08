@@ -6,7 +6,8 @@ import prisma from "../config/prisma";
 import { Prisma, SeverityLevel } from "@prisma/client";
 import { invalidateAnalyticsCache } from "./analyticsController";
 import { computeScanVerdict } from "../lib/scanVerdict";
-import { AiUnavailableError, generateWithFallback } from "../lib/gemini";
+import { AiUnavailableError } from "../lib/gemini";
+import { diagnosePhoto, MalformedDiagnosisError, type PhotoDiagnosis } from "../lib/scanDiagnosis";
 import { assertScanQuota } from "../lib/aiQuota";
 import { confidenceLevel, groundScanAdvice } from "../lib/scanGrounding";
 import { farmScope } from "../lib/jurisdiction";
@@ -108,33 +109,6 @@ export const getAiAccuracy = asyncHandler(async (req: Request, res: Response) =>
   });
 });
 
-// ── Diagnosis prompt ──────────────────────────────────────────────────────────
-const DIAGNOSIS_PROMPT = `
-You are an expert agricultural botanist specializing in corn (maize) crops in the Philippines.
-Analyze this image of a corn leaf or plant and provide a diagnosis in strict raw JSON format
-(no markdown code blocks, no trailing text).
-
-Rules:
-- "diseaseDetected": the common English name (e.g. "Fall Armyworm", "Corn Leaf Blight") or "None".
-- "diseaseNameFil": the name farmers use in Filipino/Tagalog, or the English name if there is none.
-- "description" and "recommendedAction": simple Filipino/Tagalog for an older farmer, no jargon.
-- "confidence": your honest probability (0 to 1). Use a low value if the photo is blurry, far, or unclear.
-- "possibleLookalikes": up to 2 other problems that look similar (English names), or [].
-- Never name a pesticide product or give a dose. If chemicals may be needed, say to consult a technician first.
-
-Expected JSON structure:
-{
-  "isCornPlant": true,
-  "diseaseDetected": "Disease or Pest Name or None",
-  "diseaseNameFil": "Pangalan sa Filipino",
-  "confidence": 0.95,
-  "severity": "LOW" | "MEDIUM" | "HIGH" | "CRITICAL",
-  "description": "Maikling paliwanag ng nakikitang sintomas (2 pangungusap).",
-  "recommendedAction": "Mga agarang hakbang na hindi kemikal.",
-  "possibleLookalikes": ["Other Name"]
-}
-`.trim();
-
 // ── Controller ────────────────────────────────────────────────────────────────
 
 /** POST /api/v1/ai/scan */
@@ -146,18 +120,11 @@ export const scanCropHealth = asyncHandler(
 
     await assertScanQuota(req.user!.id);
 
-    const imagePart = {
-      inlineData: {
-        data: req.file.buffer.toString("base64"),
-        mimeType: req.file.mimetype,
-      },
-    };
-
-    let responseText: string;
+    let d: PhotoDiagnosis;
     try {
-      const result = await generateWithFallback({ contents: [DIAGNOSIS_PROMPT, imagePart] });
-      responseText = result.text;
+      d = await diagnosePhoto(req.file.buffer, req.file.mimetype);
     } catch (error) {
+      if (error instanceof MalformedDiagnosisError) throw ApiError.internal(error.message);
       if (!(error instanceof AiUnavailableError)) {
         console.error("[AI] Scan request failed:", error);
         throw new ApiError(502, "May problema sa AI scanner ngayon. Pakisubukan muli mamaya.", {
@@ -172,27 +139,28 @@ export const scanCropHealth = asyncHandler(
       );
     }
 
-    const rawText = responseText.replace(/```json|```/g, "").trim();
-
-    let diagnosis: unknown;
-    try {
-      diagnosis = JSON.parse(rawText ?? "{}");
-    } catch {
-      throw ApiError.internal(
-        "AI returned a malformed response — unable to parse diagnosis JSON",
-      );
+    // Not a corn plant (a face, an object…): answer right away. Nothing is saved, so it
+    // does not count toward the daily limit or show up on the officer dashboards.
+    if (d.isCornPlant === false) {
+      return sendSuccess(res, 200, {
+        data: {
+          diagnosis: {
+            isCornPlant: false,
+            diseaseDetected: "None",
+            diseaseNameFil: "None",
+            severity: "LOW",
+            confidence: 0,
+            confidenceLevel: confidenceLevel(0),
+            description: "",
+            recommendedAction: "",
+            aiRecommendedAction: null,
+            grounded: false,
+            sources: [],
+            possibleLookalikes: [],
+          },
+        },
+      });
     }
-
-    const d = diagnosis as {
-      diseaseDetected?: string;
-      confidence?: number;
-      severity?: string;
-      description?: string;
-      recommendedAction?: string;
-      isCornPlant?: boolean;
-      diseaseNameFil?: string;
-      possibleLookalikes?: unknown;
-    };
 
     // Base the advice on the DA knowledge base when it has a match, and keep
     // chemical prescriptions out of farmer-facing text.

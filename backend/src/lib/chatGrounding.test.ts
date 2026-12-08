@@ -111,7 +111,10 @@ test("Maisy is told which language to answer in", () => {
   const prompt = (language?: "filipino" | "english" | "ilocano") =>
     buildChatPrompt({ chunks: [], farmText: "", historyText: "", question: "q", ...(language && { language }) });
   assert.match(prompt("ilocano"), /answer in simple, warm Ilocano/);
-  assert.match(prompt("english"), /translation into English/);
+  assert.match(prompt("english"), /answer in simple, warm English/);
+  // Proof lines are quotes only: no translation, one line per cited passage.
+  assert.match(prompt("english"), /Do not translate it/);
+  assert.doesNotMatch(prompt("english"), /=>/);
   assert.match(prompt(), /answer in simple, warm Tagalog\/Filipino/);
   assert.equal(toChatLanguage("ilocano"), "ilocano");
   assert.equal(toChatLanguage("klingon"), "filipino");

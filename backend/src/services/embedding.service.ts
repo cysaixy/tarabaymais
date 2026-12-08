@@ -1,30 +1,24 @@
-import { GoogleGenAI } from "@google/genai";
 import prisma from "../config/prisma";
+import { withKeyFallback } from "../lib/geminiKeys";
 import dotenv from "dotenv";
 dotenv.config();
-
-function getAiClient(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY_RAG || process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    throw new Error("GEMINI_API_KEY environment variable is not configured");
-  }
-  return new GoogleGenAI({ apiKey });
-}
 
 /** Stored chunks and search queries must use the same model and size (vector(768) column). */
 const EMBEDDING_MODEL = "gemini-embedding-001";
 const EMBEDDING_DIMENSIONS = 768;
 
 export class EmbeddingService {
+  /** Uses the main Gemini key, and GEMINI_API_KEY_FALLBACK when its quota is used up. */
   static async generateEmbedding(text: string): Promise<number[]> {
-    const ai = getAiClient();
-    const response = await ai.models.embedContent({
-      model: EMBEDDING_MODEL,
-      contents: text,
-      config: {
-        outputDimensionality: EMBEDDING_DIMENSIONS,
-      },
-    });
+    const response = await withKeyFallback("Embedding", EMBEDDING_MODEL, (ai) =>
+      ai.models.embedContent({
+        model: EMBEDDING_MODEL,
+        contents: text,
+        config: {
+          outputDimensionality: EMBEDDING_DIMENSIONS,
+        },
+      }),
+    );
 
     const embedding = response.embeddings?.[0];
 
@@ -37,14 +31,16 @@ export class EmbeddingService {
 
   /** Embeds several texts (up to 100) in one request. Returns one vector per text, in order. */
   static async generateEmbeddings(texts: string[], signal?: AbortSignal): Promise<number[][]> {
-    const response = await getAiClient().models.embedContent({
-      model: EMBEDDING_MODEL,
-      contents: texts,
-      config: {
-        outputDimensionality: EMBEDDING_DIMENSIONS,
-        ...(signal && { abortSignal: signal }),
-      },
-    });
+    const response = await withKeyFallback("Embedding", EMBEDDING_MODEL, (ai) =>
+      ai.models.embedContent({
+        model: EMBEDDING_MODEL,
+        contents: texts,
+        config: {
+          outputDimensionality: EMBEDDING_DIMENSIONS,
+          ...(signal && { abortSignal: signal }),
+        },
+      }),
+    );
     const vectors = (response.embeddings ?? []).map((e) => e.values ?? []);
     if (vectors.length !== texts.length || vectors.some((v) => v.length !== EMBEDDING_DIMENSIONS)) {
       throw new Error("Gemini returned an incomplete set of embeddings");

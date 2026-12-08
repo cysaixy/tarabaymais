@@ -87,7 +87,8 @@ export const scanPlantHealth = async (
   imageFile: File,
 ): Promise<ScanDiagnosisResult> => {
   const fd = new FormData();
-  fd.append("image", await compressImage(imageFile));
+  // 1024px is enough to read a leaf, and uploads faster than the 1600px default.
+  fd.append("image", await compressImage(imageFile, { maxSide: 1024 }));
 
   // Do NOT set Content-Type: the api client lets the browser attach the
   // multipart boundary automatically for FormData bodies.

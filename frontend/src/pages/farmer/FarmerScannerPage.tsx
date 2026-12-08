@@ -141,11 +141,14 @@ export const FarmerScannerPage: React.FC = () => {
       if (scanId !== scanIdRef.current) return; // cancelled by the farmer
       setDiagnosis(res);
       setScannedAt(new Date());
-      toast.success("Tapos na ang pagsusuri!", {
-        description: res.diseaseDetected
-          ? `Natukoy: ${res.diseaseDetected}`
-          : "Malusog ang pananim!",
-      });
+      const found = res.diseaseDetected?.trim();
+      if (res.isCornPlant === false) {
+        toast.info("Hindi dahon ng mais ang litrato", { description: "Kumuha muli ng litrato ng dahon ng mais." });
+      } else {
+        toast.success("Tapos na ang pagsusuri!", {
+          description: found && found.toLowerCase() !== "none" ? `Natukoy: ${found}` : "Malusog ang pananim!",
+        });
+      }
     } catch (err) {
       if (scanId !== scanIdRef.current) return;
       // No fabricated fallback: show the real reason and let the farmer retry.
@@ -496,7 +499,9 @@ export const FarmerScannerPage: React.FC = () => {
                 </div>
               </div>
             )}
-            {confidence && <p className="m-0 text-sm leading-snug text-gabi">{CONFIDENCE_INFO[confidence].hint}</p>}
+            {confidence && !notCorn && (
+              <p className="m-0 text-sm leading-snug text-gabi">{CONFIDENCE_INFO[confidence].hint}</p>
+            )}
             {diagnosis.description && <p className="m-0 text-base leading-relaxed">{diagnosis.description}</p>}
             {diagnosis.possibleLookalikes && diagnosis.possibleLookalikes.length > 0 && (
               <p className="m-0 text-[15px] leading-snug">
@@ -536,6 +541,8 @@ export const FarmerScannerPage: React.FC = () => {
             </section>
           )}
 
+          {/* Not corn: nothing to base, save or ask about. Only "take again" is offered below. */}
+          {!notCorn && (<>
           <section aria-labelledby="batayan" className="mx-4 mt-4 flex flex-col gap-2 rounded-3xl border border-guhit bg-white p-5">
             <h2 id="batayan" className="m-0 flex items-center gap-2 font-display text-lg font-black">
               <BookOpen className="h-5 w-5 text-palay" aria-hidden="true" />
@@ -574,6 +581,7 @@ export const FarmerScannerPage: React.FC = () => {
             <MessageSquare className="h-5 w-5" aria-hidden="true" />
             Magtanong kay Maisy tungkol dito
           </button>
+          </>)}
         </div>
 
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-guhit bg-white px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3">
@@ -582,6 +590,16 @@ export const FarmerScannerPage: React.FC = () => {
               <Info className="h-4 w-4 shrink-0 text-langit" aria-hidden="true" />
               Gabay lamang ito ng AI. Hindi kapalit ng technician.
             </p>
+            {notCorn ? (
+              <button
+                type="button"
+                onClick={handleResetScanner}
+                className="mt-2 inline-flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-palay font-display text-base font-black text-white"
+              >
+                <RotateCcw className="h-5 w-5" aria-hidden="true" />
+                Kumuha muli
+              </button>
+            ) : (
             <div className="mt-2 grid grid-cols-2 gap-2.5">
               <button
                 type="button"
@@ -601,6 +619,7 @@ export const FarmerScannerPage: React.FC = () => {
                 Ipasuri sa Technician
               </button>
             </div>
+            )}
           </div>
         </div>
       </div>

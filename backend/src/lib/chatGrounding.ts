@@ -38,6 +38,8 @@ export interface GroundedAnswer {
 }
 
 const PROOF_HEADER = "===PATUNAY===";
+/** Room for 6 short steps plus one proof line per passage; stops a runaway answer. */
+export const CHAT_MAX_OUTPUT_TOKENS = 1500;
 const PROOF_HEADER_PATTERN = /^[^\p{L}\p{N}\n]*PATUNAY[^\p{L}\p{N}\n]*$/mu;
 const CITATION = /\[\s*(?:source|sanggunian)?\s*(\d+(?:\s*,\s*(?:source|sanggunian)?\s*\d+)*)\s*\]/gi;
 /** The model's own mark for advice that is not in the passages. */
@@ -120,9 +122,9 @@ PROOF RULES (most important):
 - If the farmer asks where your answers come from or how accurate they are, be honest: numbered parts come from the guides shown under the answer, everything else is general AI knowledge that can be wrong, and a technician should confirm it. Never list agencies or guides that are not in the passages. This reply needs no mark.
 - End every sentence or step that only repeats what is in the farm context with [R], like the date fertilizer was applied. Advice based on it still needs a passage number or [W].
 - Greetings, sympathy and questions back to the farmer need no mark.
-- After the answer, if you cited any passage, write ${PROOF_HEADER} on its own line, then for each supported statement one line: the passage number and the exact words copied from that passage, in its original language, unchanged. Copy a full statement, never a title or heading. If those words are not already in ${language.name}, add " => " and their translation into ${language.name} on the same line. Example:
+- After the answer, if you cited any passage, write ${PROOF_HEADER} on its own line, then exactly one line for each passage you cited: the passage number and one full sentence copied from that passage that supports your answer, in its original language, unchanged. Never a title or heading. Do not translate it. Example:
 ${PROOF_HEADER}
-[1] "exact words copied from passage 1" => translation
+[1] "one sentence copied exactly from passage 1"
 
 PASSAGES:
 ${passages || "None found. Mark all farming advice with [W] and suggest asking the agricultural technician."}

@@ -2,6 +2,7 @@ import prisma from "../config/prisma";
 import { EmbeddingService } from "./embedding.service";
 import { getOrSet, hashKey, invalidatePrefix } from "../lib/cache";
 import type { FarmContext } from "../lib/farmRecords";
+import { clearAdviceCache } from "../lib/scanAdviceCache";
 
 export interface RetrievedChunk {
   id: string;
@@ -33,14 +34,15 @@ export class RagService {
     query: string,
     limit = 4,
   ): Promise<RetrievedChunk[]> {
-    const queryEmbedding = await EmbeddingService.generateEmbedding(query);
-    const vectorString = `[${queryEmbedding.join(",")}]`;
     const cacheKey = `${CHUNK_CACHE_PREFIX}${hashKey(normalizeQuery(query) + '|' + limit)}:${limit}`;
 
     return getOrSet(
       cacheKey,
       3600, // 1 hour TTL
       async () => {
+        // Only on a cache miss: a cached question needs no call to Gemini.
+        const queryEmbedding = await EmbeddingService.generateEmbedding(query);
+        const vectorString = `[${queryEmbedding.join(",")}]`;
         // Chunks of documents that are not approved yet must never be returned. The vector
         // index picks candidates before this filter runs, so without iterative_scan a large
         // unapproved document could push out every approved chunk.
@@ -88,6 +90,7 @@ export class RagService {
 
   /** Forgets cached search results. Call after the knowledge base changes. */
   static async clearChunkCache(): Promise<void> {
+    clearAdviceCache(); // scan advice was written from the old knowledge base
     await invalidatePrefix(CHUNK_CACHE_PREFIX);
   }
 
