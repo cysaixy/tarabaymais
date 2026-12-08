@@ -1,3 +1,4 @@
+import { MaisyImage } from "../MaisyImage";
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowUp, ChevronLeft } from "lucide-react";
@@ -140,7 +141,7 @@ export const FarmerPageHeader: React.FC<FarmerPageHeaderProps> = ({
       {children && <div className="relative mt-3">{children}</div>}
 
       {maisy && (
-        <img
+        <MaisyImage
           src={maisyImage(maisy)}
           alt=""
           className="maisy-mascot pointer-events-none absolute bottom-1 right-1 h-[118px] w-[104px] object-contain"

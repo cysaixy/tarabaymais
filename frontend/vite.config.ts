@@ -69,6 +69,22 @@ export default defineConfig({
         importScripts: ["sw-notification-click.js"],
         runtimeCaching: [
           {
+            // Maisy's pictures are kept after they first load, so she still shows
+            // offline. The production build also precaches them (includeAssets);
+            // this covers dev, where only index.html is precached.
+            urlPattern: ({ url }) =>
+              url.pathname.startsWith("/assets/maisy/") ||
+              url.pathname === "/assets/mascot-maisy.png",
+            handler: "CacheFirst",
+            options: {
+              cacheName: "maisy-images",
+              expiration: {
+                maxEntries: 30,
+                maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
+              },
+            },
+          },
+          {
             // Authentication responses must never be shared through the
             // service-worker cache. The app stores `/auth/me` per Firebase UID
             // in AuthProvider instead, which makes offline startup safe on a

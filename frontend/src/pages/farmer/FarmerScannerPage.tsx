@@ -1,3 +1,4 @@
+import { MaisyImage } from "../../components/MaisyImage";
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -340,7 +341,7 @@ export const FarmerScannerPage: React.FC = () => {
           </div>
           <div className="mx-4 mt-3.5 flex items-center gap-2.5">
             <div className="relative h-[124px] w-[100px] shrink-0">
-              <img
+              <MaisyImage
                 src="/assets/maisy/maisy-scan.png"
                 alt=""
                 className="maisy-tilt absolute bottom-0 left-0.5 h-[120px] w-[96px] object-contain"
@@ -447,7 +448,7 @@ export const FarmerScannerPage: React.FC = () => {
             className="relative mx-4 -mt-6 flex flex-col gap-3 rounded-3xl bg-white p-5 shadow-[0_12px_30px_rgba(16,33,23,0.14)]"
           >
             <div className="flex items-center gap-2.5 rounded-2xl bg-ulap py-1.5 pl-1.5 pr-3">
-              <img
+              <MaisyImage
                 src={notCorn ? "/assets/maisy/maisy-default.png" : healthy ? "/assets/maisy/maisy-happy.png" : "/assets/maisy/maisy-sick.png"}
                 alt=""
                 className="h-14 w-12 shrink-0 object-contain"
@@ -710,7 +711,7 @@ export const FarmerScannerPage: React.FC = () => {
             </button>
           )}
           <div className="absolute left-3.5 right-3.5 top-3.5 flex items-end gap-2">
-            <img src="/assets/maisy/maisy-happy.png" alt="" className="h-[54px] w-[54px] shrink-0 object-contain" />
+            <MaisyImage src="/assets/maisy/maisy-happy.png" alt="" className="h-[54px] w-[54px] shrink-0 object-contain" />
             <p
               role="status"
               className="m-0 rounded-2xl rounded-bl-[4px] bg-white px-3.5 py-2.5 font-display text-base font-extrabold leading-snug text-uling"

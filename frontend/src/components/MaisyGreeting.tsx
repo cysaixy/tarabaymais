@@ -1,3 +1,4 @@
+import { MaisyImage } from "./MaisyImage";
 import { MAISY_IMAGES, type MaisyMood } from "../lib/maisyMood";
 
 export const DEFAULT_MAISY_MESSAGE =
@@ -103,7 +104,7 @@ export function MaisyGreeting({
       {/* Outer radius = bubble radius (24px) + padding, so the corners nest evenly. */}
       <div className={`relative isolate flex w-full items-center gap-3 overflow-hidden rounded-[40px] px-4 py-4 ring-1 ring-inset ring-black/5 sm:rounded-[44px] sm:px-5 sm:py-5 transition-colors ${accent.bg}`}>
         {(mood === "rain" || mood === "storm") && <RainOverlay storm={mood === "storm"} />}
-        <img
+        <MaisyImage
           key={mood}
           src={MAISY_IMAGES[mood]}
           alt={MOOD_ALT[mood]}

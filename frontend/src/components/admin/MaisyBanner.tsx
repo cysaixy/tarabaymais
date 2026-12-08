@@ -1,3 +1,4 @@
+import { MaisyImage } from "../MaisyImage";
 import React from "react";
 import { MAISY_IMAGES, type MaisyMood } from "../../lib/maisyMood";
 
@@ -43,7 +44,7 @@ export const MaisyBanner: React.FC<MaisyBannerProps> = ({
     </svg>
 
     <div className="relative flex min-w-0 flex-[1_1_420px] items-end gap-1">
-      <img
+      <MaisyImage
         src={MAISY_IMAGES[mood]}
         alt=""
         className="maisy-mascot hidden h-[150px] w-[120px] shrink-0 object-contain sm:block"

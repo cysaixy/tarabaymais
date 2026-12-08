@@ -13,6 +13,12 @@ export type MaisyLook = MaisyMood | keyof typeof EXTRA_MAISY;
 export const maisyImage = (look: MaisyLook): string =>
   look in EXTRA_MAISY ? EXTRA_MAISY[look as keyof typeof EXTRA_MAISY] : MAISY_IMAGES[look as MaisyMood];
 
+/** Every Maisy picture the app can show. */
+export const ALL_MAISY_IMAGES: string[] = [
+  ...Object.values(MAISY_IMAGES),
+  ...Object.values(EXTRA_MAISY),
+];
+
 /** Shared Version B class names so every farmer page looks the same. */
 export const B = {
   page: "min-h-screen w-full bg-ulap pb-32 font-body text-uling",

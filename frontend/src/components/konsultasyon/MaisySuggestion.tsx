@@ -1,3 +1,4 @@
+import { MaisyImage } from "../MaisyImage";
 import React from "react";
 
 export interface MaisySuggestionProps {
@@ -22,8 +23,8 @@ export const MaisySuggestion: React.FC<MaisySuggestionProps> = ({
           aria-hidden="true"
           className="w-10 h-10 rounded-full bg-mais text-palay-dark font-display font-black text-[18px] flex items-center justify-center shrink-0 overflow-hidden"
         >
-          <img
-            src="/assets/mascot-maisy.png"
+          <MaisyImage
+            src="/assets/maisy/maisy-default.png"
             alt="Maisy"
             className="w-8 h-8 object-contain"
             onError={(e) => {

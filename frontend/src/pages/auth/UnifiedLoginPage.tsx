@@ -1,3 +1,4 @@
+import { MaisyImage } from "../../components/MaisyImage";
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { FirebaseError } from "firebase/app";
@@ -248,7 +249,7 @@ export const UnifiedLoginPage: React.FC = () => {
             TarabayMais
           </p>
 
-          <img
+          <MaisyImage
             src={maisyImage("happy")}
             alt=""
             className="maisy-mascot pointer-events-none absolute bottom-2 left-3 h-[176px] w-[150px] object-contain"

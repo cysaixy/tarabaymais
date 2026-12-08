@@ -1,3 +1,4 @@
+import { MaisyImage } from "../../components/MaisyImage";
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -1107,7 +1108,7 @@ export const FarmerDashboardPage: React.FC = () => {
           </div>
 
           <div className="relative mt-2 flex items-end gap-1">
-            <img
+            <MaisyImage
               src={MAISY_IMAGES[maisy.mood]}
               alt=""
               data-mood={maisy.mood}
