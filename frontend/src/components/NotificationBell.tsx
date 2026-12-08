@@ -1,5 +1,18 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Bell, BellOff, X } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  Bell,
+  BellOff,
+  CheckCheck,
+  ChevronRight,
+  Clock,
+  CloudRainWind,
+  HandHelping,
+  MapPin,
+  Sprout,
+  X,
+} from "lucide-react";
 import { tagalogRelativeTime } from "../lib/relativeTime";
 import {
   deriveNotifications,
@@ -23,6 +36,24 @@ interface NotificationBellProps {
 }
 
 const MAX_VISIBLE = 8;
+
+const TYPE_STYLE: Record<
+  NotifType,
+  { label: string; icon: typeof Sprout; badge: string; text: string }
+> = {
+  KONSULTASYON: {
+    label: "Konsultasyon",
+    icon: Sprout,
+    badge: "bg-palay-soft text-palay-dark",
+    text: "text-palay-dark",
+  },
+  DISASTER: {
+    label: "Ulat ng Pinsala",
+    icon: CloudRainWind,
+    badge: "bg-mais-soft text-mais-dark",
+    text: "text-mais-dark",
+  },
+};
 
 export const NotificationBell: React.FC<NotificationBellProps> = ({
   userId,
@@ -162,102 +193,147 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         />
       )}
 
-      {/* Dropdown panel */}
+      {/* Dropdown panel: bottom sheet on mobile, dropdown on desktop */}
       {panelOpen && (
         <div
           ref={panelRef}
           id={panelId}
           role="dialog"
           aria-label="Mga Abiso"
-          className="fixed bottom-0 left-0 right-0 z-50 max-h-[80vh] overflow-y-auto rounded-t-2xl bg-white shadow-2xl md:absolute md:bottom-auto md:left-auto md:right-0 md:top-full md:mt-2 md:max-h-[70vh] md:w-[400px] md:rounded-2xl"
+          className="fixed inset-x-0 bottom-0 z-50 flex max-h-[85vh] flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl md:absolute md:inset-x-auto md:bottom-auto md:right-0 md:top-full md:mt-2 md:max-h-[70vh] md:w-[420px] md:rounded-2xl md:border md:border-guhit"
         >
+          {/* Grab handle (mobile only) */}
+          <div className="flex shrink-0 justify-center pt-2 md:hidden" aria-hidden="true">
+            <span className="h-1.5 w-10 rounded-full bg-guhit-strong" />
+          </div>
+
           {/* Header */}
-          <div className="sticky top-0 z-10 flex items-center justify-between border-b border-guhit bg-white px-4 py-3">
-            <h2 className="font-display text-lg font-bold text-uling">Mga Abiso</h2>
-            <div className="flex items-center gap-2">
-              {unreadCount > 0 && (
-                <button
-                  type="button"
-                  onClick={markAllRead}
-                  className="min-h-[48px] rounded-xl px-3 text-sm font-semibold text-langit transition hover:bg-langit-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-langit cursor-pointer"
-                >
-                  Markahan lahat bilang nabasa
-                </button>
-              )}
+          <div className="shrink-0 border-b border-guhit px-4 pb-2 pt-2 md:pt-3">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2">
+                <h2 className="whitespace-nowrap font-display text-xl font-black text-uling">
+                  Mga Abiso
+                </h2>
+                {unreadCount > 0 && (
+                  <span className="shrink-0 rounded-full bg-pula px-2.5 py-0.5 text-sm font-bold text-white">
+                    {unreadCount} bago
+                  </span>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={closePanel}
                 aria-label="Isara ang mga abiso"
-                className="flex h-12 w-12 items-center justify-center rounded-xl text-gabi transition hover:bg-ulap focus-visible:outline focus-visible:outline-2 focus-visible:outline-langit cursor-pointer"
+                className="-mr-2 flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-gabi transition hover:bg-ulap focus-visible:outline focus-visible:outline-2 focus-visible:outline-langit cursor-pointer"
               >
-                <X className="h-6 w-6" />
+                <X className="h-6 w-6" aria-hidden="true" />
               </button>
             </div>
+            {unreadCount > 0 && (
+              <button
+                type="button"
+                onClick={markAllRead}
+                className="-ml-2 inline-flex min-h-[48px] items-center gap-2 rounded-xl px-2 text-[15px] font-bold text-langit transition hover:bg-langit-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-langit cursor-pointer"
+              >
+                <CheckCheck className="h-5 w-5" aria-hidden="true" />
+                Markahan lahat bilang nabasa
+              </button>
+            )}
           </div>
 
           {/* List */}
           {visibleNotifs.length === 0 ? (
             <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-              <BellOff
-                className="h-12 w-12 text-gabi/70"
-                aria-hidden="true"
-              />
-              <p className="text-base font-semibold text-gabi">
+              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-ulap">
+                <BellOff className="h-8 w-8 text-gabi" aria-hidden="true" />
+              </span>
+              <p className="text-base font-bold text-uling">
                 Wala pang bagong abiso
+              </p>
+              <p className="text-sm text-gabi">
+                Dito lalabas ang mga bagong kaso at ulat.
               </p>
             </div>
           ) : (
-            <ul role="list" className="divide-y divide-guhit">
+            <ul
+              role="list"
+              className="min-h-0 flex-1 divide-y divide-guhit overflow-y-auto overscroll-contain"
+            >
               {visibleNotifs.map((notif) => {
                 const isUnread = !readIds.has(notif.id);
+                const style = TYPE_STYLE[notif.type];
+                const TypeIcon = style.icon;
                 return (
                   <li key={notif.id}>
                     <button
                       type="button"
-                      onClick={() =>
-                        handleRowClick(notif)
-                      }
+                      onClick={() => handleRowClick(notif)}
                       className={[
-                        "flex w-full min-h-[64px] items-start gap-3 px-4 py-3 text-left transition hover:bg-ulap active:bg-guhit focus-visible:outline focus-visible:outline-2 focus-visible:outline-langit cursor-pointer",
-                        isUnread ? "bg-langit-soft" : "bg-white",
+                        "relative flex w-full items-start gap-3 py-3.5 pl-4 pr-3 text-left transition hover:bg-ulap active:bg-guhit focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-langit cursor-pointer",
+                        isUnread ? "bg-langit-soft/50" : "bg-white",
                       ].join(" ")}
                     >
+                      {isUnread && (
+                        <span
+                          className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-langit"
+                          aria-hidden="true"
+                        />
+                      )}
+
                       <span
-                        className={[
-                          "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white",
-                          notif.type === "KONSULTASYON"
-                            ? "bg-pula"
-                            : "bg-kahel",
-                        ].join(" ")}
+                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${style.badge}`}
                         aria-hidden="true"
                       >
-                        {notif.type === "KONSULTASYON" ? "K" : "D"}
+                        <TypeIcon className="h-6 w-6" strokeWidth={2} />
                       </span>
 
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-start gap-2 flex-wrap">
-                          <p className="text-base font-semibold text-uling leading-snug">
-                            {notif.title}
-                          </p>
-                          {notif.highPriority && (
-                            <span className="shrink-0 rounded-full bg-pula-soft px-2.5 py-0.5 text-sm font-bold text-pula-dark">
-                              Mataas na Priyoridad
-                            </span>
-                          )}
-                          {isUnread && (
-                            <span
-                              className="mt-2 h-2 w-2 shrink-0 rounded-full bg-langit"
-                              aria-label="Hindi pa nabasa"
-                            />
-                          )}
+                        <p className={`text-sm font-bold ${style.text}`}>
+                          {style.label}
+                          {isUnread && <span className="sr-only">, hindi pa nabasa</span>}
+                        </p>
+                        <p
+                          className={[
+                            "mt-0.5 line-clamp-2 break-words text-base leading-snug",
+                            isUnread ? "font-bold text-uling" : "font-semibold text-gabi",
+                          ].join(" ")}
+                        >
+                          {notif.title}
+                        </p>
+
+                        {(notif.highPriority || notif.requestsTechnician) && (
+                          <div className="mt-1.5 flex flex-wrap gap-1.5">
+                            {notif.highPriority && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-pula-soft px-2.5 py-0.5 text-sm font-bold text-pula-dark">
+                                <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                                Mataas na priyoridad
+                              </span>
+                            )}
+                            {notif.requestsTechnician && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-langit-soft px-2.5 py-0.5 text-sm font-bold text-langit-dark">
+                                <HandHelping className="h-4 w-4" aria-hidden="true" />
+                                Humihingi ng tulong
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-gabi">
+                          <span className="inline-flex min-w-0 items-center gap-1">
+                            <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            <span className="truncate">{notif.subline}</span>
+                          </span>
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                            <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            {tagalogRelativeTime(notif.createdAt)}
+                          </span>
                         </div>
-                        <p className="mt-0.5 text-sm text-gabi leading-snug">
-                          {notif.subline}
-                        </p>
-                        <p className="mt-0.5 text-sm text-gabi">
-                          {tagalogRelativeTime(notif.createdAt)}
-                        </p>
                       </div>
+
+                      <ChevronRight
+                        className="mt-3 h-5 w-5 shrink-0 text-gabi/60"
+                        aria-hidden="true"
+                      />
                     </button>
                   </li>
                 );
@@ -267,16 +343,18 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
 
           {/* Footer */}
           {visibleNotifs.length > 0 && (
-            <div className="sticky bottom-0 border-t border-guhit bg-white px-4 py-3">
+            <div className="shrink-0 border-t border-guhit bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
               <button
                 type="button"
                 onClick={() => {
                   closePanel();
                   onViewAll();
                 }}
-                className="flex h-[52px] w-full items-center justify-center rounded-xl bg-[#1D4ED8] text-base font-bold text-white transition hover:bg-langit-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-langit active:scale-95 cursor-pointer"
+                className="flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-langit text-base font-bold text-white transition hover:bg-langit-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-langit active:scale-[0.98] cursor-pointer"
               >
                 Tingnan lahat ng kaso
+                {allNotifs.length > MAX_VISIBLE && ` (${allNotifs.length})`}
+                <ArrowRight className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
           )}

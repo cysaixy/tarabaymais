@@ -1,14 +1,20 @@
 import type { ExpertCase, DisasterReport } from "../services/case.service";
+import { parseSubject } from "../components/konsultasyon/messageParser";
+import { formatDamageType } from "../components/pinsala/formatters";
 
 export type NotifType = "KONSULTASYON" | "DISASTER";
 
 export interface DerivedNotification {
   id: string;
   type: NotifType;
+  /** Short case name, e.g. "Tudling o Armyworm" or "Bagyo". */
   title: string;
+  /** Farm and barangay, e.g. "Sakahan Lal-lo · Centro". */
   subline: string;
   createdAt: string;
   highPriority: boolean;
+  /** The farmer asked for an LGU technician to help. */
+  requestsTechnician: boolean;
   caseId: string;
 }
 
@@ -55,13 +61,17 @@ export function deriveNotifications(
     const farmerName = farm?.name ?? "Hindi nakikilala";
     const barangay = farm?.barangay ?? "\u2014";
     const severity = ec.observation?.severity ?? "";
+    const { cleanSubject, hasTechnicianRequest } = parseSubject(
+      ec.observation?.title,
+    );
     items.push({
       id: `ec:${ec.id}`,
       type: "KONSULTASYON",
-      title: `Bagong kaso: ${ec.observation?.title ?? "Obserbasyon"}`,
+      title: cleanSubject,
       subline: `${farmerName} \u00b7 ${barangay}`,
       createdAt: ec.createdAt ?? new Date(0).toISOString(),
       highPriority: severity === "HIGH" || severity === "CRITICAL",
+      requestsTechnician: hasTechnicianRequest,
       caseId: ec.id,
     });
   }
@@ -73,10 +83,11 @@ export function deriveNotifications(
     items.push({
       id: `dr:${dr.id}`,
       type: "DISASTER",
-      title: `Bagong claim: ${dr.disasterType}`,
+      title: formatDamageType(dr.disasterType),
       subline: `${farmerName} \u00b7 ${barangay}`,
       createdAt: dr.createdAt ?? new Date(0).toISOString(),
       highPriority: false,
+      requestsTechnician: false,
       caseId: dr.id,
     });
   }
