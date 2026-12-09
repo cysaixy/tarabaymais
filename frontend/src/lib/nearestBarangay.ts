@@ -81,5 +81,29 @@ export function findNearestBarangay(
   return nearUnmappedTown ? null : best;
 }
 
+/**
+ * How much of the address a GPS reading is good enough to fill in.
+ * Laptops and phones without a GPS fix report Wi-Fi/IP positions that can be
+ * kilometres off, and neighbouring barangays are often under 1 km apart.
+ */
+export type GpsFillLevel = "barangay" | "town" | "none";
+
+export const MAX_ACCURACY_FOR_BARANGAY_M = 300;
+export const MAX_ACCURACY_FOR_TOWN_M = 3000;
+
+export function gpsFillLevel(accuracyM: number | null | undefined): GpsFillLevel {
+  if (accuracyM == null || !Number.isFinite(accuracyM)) return "barangay"; // map pin, not GPS
+  if (accuracyM <= MAX_ACCURACY_FOR_BARANGAY_M) return "barangay";
+  if (accuracyM <= MAX_ACCURACY_FOR_TOWN_M) return "town";
+  return "none";
+}
+
+/** "±40 m" / "±2.5 km" for showing how rough a GPS reading is. */
+export function formatAccuracy(accuracyM: number): string {
+  return accuracyM < 1000
+    ? `±${Math.round(accuracyM)} m`
+    : `±${(accuracyM / 1000).toFixed(1)} km`;
+}
+
 /** Number of barangay points usable for autofill (exposed for tests/diagnostics). */
 export const nearestBarangayCandidateCount = candidates.length;

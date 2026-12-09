@@ -10,7 +10,11 @@ import {
   CAGAYAN_LOCATION_DATA,
   CAGAYAN_MUNICIPALITIES,
 } from "../../data/cagayanLocations";
-import { findNearestBarangay } from "../../lib/nearestBarangay";
+import {
+  findNearestBarangay,
+  formatAccuracy,
+  gpsFillLevel,
+} from "../../lib/nearestBarangay";
 import { MapContainer, TileLayer, useMap } from "react-leaflet";
 import L from "leaflet";
 import { FarmerPageHeader } from "../../components/farmer/FarmerPageHeader";
@@ -149,9 +153,31 @@ const AddFarmPage = () => {
 
   /** Sets the pin and auto-fills Munisipyo/Barangay from the nearest known barangay. */
   const applyLocation = useCallback(
-    (next: { latitude: number; longitude: number }, fromGps = false) => {
+    (
+      next: { latitude: number; longitude: number },
+      fromGps = false,
+      accuracyM?: number,
+    ) => {
       setLocation(next);
       const detected = findNearestBarangay(next.latitude, next.longitude);
+      const level = fromGps ? gpsFillLevel(accuracyM) : "barangay";
+      if (level !== "barangay" && fromGps) {
+        // Too rough to name a barangay: fill at most the town and let the
+        // farmer pick the barangay (or drag the pin), instead of guessing wrong.
+        setAutoFilled(false);
+        if (detected && level === "town") {
+          setMunicipality(detected.municipality);
+          setBarangay("");
+        }
+        toast.info("Malabo ang nakuhang lokasyon.", {
+          description: `${accuracyM != null ? `Layo ng posibleng mali: ${formatAccuracy(accuracyM)}. ` : ""}${
+            detected && level === "town"
+              ? `Munisipyo: ${detected.municipality}. Pakipili ang Barangay o ilipat ang pin.`
+              : "Pakipili ang Munisipyo at Barangay o ilipat ang pin."
+          }`,
+        });
+        return;
+      }
       if (detected) {
         setMunicipality(detected.municipality);
         setBarangay(detected.barangay);
@@ -187,6 +213,7 @@ const AddFarmPage = () => {
       applyLocation(
         { latitude: pos.coords.latitude, longitude: pos.coords.longitude },
         true,
+        pos.coords.accuracy,
       );
     } catch {
       toast.error("Hindi makuha ang iyong lokasyon. Maaari mong pindutin ang mapa.");

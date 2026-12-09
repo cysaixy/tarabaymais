@@ -31,7 +31,11 @@ import {
   CAGAYAN_LOCATION_DATA,
   CAGAYAN_MUNICIPALITIES,
 } from "../../data/cagayanLocations";
-import { findNearestBarangay } from "../../lib/nearestBarangay";
+import {
+  findNearestBarangay,
+  formatAccuracy,
+  gpsFillLevel,
+} from "../../lib/nearestBarangay";
 
 // Approximate center of Cagayan Valley
 const CAGAYAN_CENTER: [number, number] = [17.6137, 121.7271];
@@ -287,7 +291,11 @@ export const FarmerOnboardingPage: React.FC = () => {
   // ── GPS / map pin → auto-fill Bayan & Barangay ────────────────────────────
   const lastAppliedLocationRef = useRef<string | null>(null);
   const applyFarmLocation = useCallback(
-    (next: { latitude: number; longitude: number }, fromGps = false) => {
+    (
+      next: { latitude: number; longitude: number },
+      fromGps = false,
+      accuracyM?: number,
+    ) => {
       setFarmLocation(next);
       // The map re-emits the current pin when it mounts; only auto-fill on a
       // real move so a barangay the farmer corrected by hand is kept.
@@ -296,6 +304,24 @@ export const FarmerOnboardingPage: React.FC = () => {
       lastAppliedLocationRef.current = key;
 
       const detected = findNearestBarangay(next.latitude, next.longitude);
+      const level = fromGps ? gpsFillLevel(accuracyM) : "barangay";
+      if (level !== "barangay" && fromGps) {
+        // Too rough to name a barangay: fill at most the town and let the
+        // farmer pick the barangay, instead of confidently guessing wrong.
+        setLocationAutoFilled(false);
+        if (detected && level === "town") {
+          setMunicipality(detected.municipality);
+          setBarangay("");
+        }
+        toast.info("Malabo ang nakuhang lokasyon.", {
+          description: `${accuracyM != null ? `Layo ng posibleng mali: ${formatAccuracy(accuracyM)}. ` : ""}${
+            detected && level === "town"
+              ? `Bayan: ${detected.municipality}. Pakipili ang iyong Barangay.`
+              : "Pakipili ang iyong Bayan at Barangay."
+          }`,
+        });
+        return;
+      }
       if (detected) {
         setMunicipality(detected.municipality);
         setBarangay(detected.barangay);
@@ -331,6 +357,7 @@ export const FarmerOnboardingPage: React.FC = () => {
       applyFarmLocation(
         { latitude: pos.coords.latitude, longitude: pos.coords.longitude },
         true,
+        pos.coords.accuracy,
       );
     } catch {
       toast.error("Hindi makuha ang iyong lokasyon. Piliin na lang ang bayan at barangay.");

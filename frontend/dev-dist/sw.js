@@ -67,7 +67,7 @@ if (!self.define) {
     });
   };
 }
-define(['./workbox-290dd570'], (function (workbox) { 'use strict';
+define(['./workbox-caf3a6a6'], (function (workbox) { 'use strict';
 
   importScripts("sw-notification-click.js");
   self.skipWaiting();
@@ -82,12 +82,21 @@ define(['./workbox-290dd570'], (function (workbox) { 'use strict';
     "revision": "3ca0b8505b4bec776b69afdba2768812"
   }, {
     "url": "index.html",
-    "revision": "0.89r2s3to37k"
+    "revision": "0.3ksrvn5qf5k"
   }], {});
   workbox.cleanupOutdatedCaches();
   workbox.registerRoute(new workbox.NavigationRoute(workbox.createHandlerBoundToURL("index.html"), {
     allowlist: [/^\/$/]
   }));
+  workbox.registerRoute(({
+    url
+  }) => url.pathname.startsWith("/assets/maisy/") || url.pathname === "/assets/mascot-maisy.png", new workbox.CacheFirst({
+    "cacheName": "maisy-images",
+    plugins: [new workbox.ExpirationPlugin({
+      maxEntries: 30,
+      maxAgeSeconds: 31536000
+    })]
+  }), 'GET');
   workbox.registerRoute(({
     url
   }) => url.pathname.startsWith("/api/v1/") && !url.pathname.startsWith("/api/v1/auth/") && !url.pathname.startsWith("/api/v1/admin/"), new workbox.NetworkFirst({
