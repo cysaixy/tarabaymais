@@ -141,13 +141,26 @@ This covers the server side of A11–A15 and B4, not the screens.
 
 | Check | Result | Notes |
 | --- | --- | --- |
-| Fresh database built from the migrations | ❌ | Every signed-in request failed: `users.password_hash` does not exist. The migrations are missing 5 changes that the code expects (**B3** in `REFACTOR_PLAN.md`). They were added to the throwaway database to continue. |
+| Fresh database built from the migrations | ❌ | Every signed-in request failed: `users.password_hash` does not exist. The migrations are missing 5 changes that the code expects (**B3** in `REFACTOR_PLAN.md`). They were added to the throwaway database to continue. Fixed by B3 (Run 2). |
 | A11–A14 offline observation (HIGH), activity and damage report synced | ✅ | All 3 `SUCCESS`. Cost saved as 350.00, date taken from the phone's time. |
 | A15 same batch sent again (dropped connection) | ✅ / ❌ | Observation saved **once**, 1 case (B1 fixed). Activity and damage report saved **twice** (B2); the damage report also made a 2nd damage case and a 2nd technician alert. |
 | Photo observation path sent twice | ✅ | Saved once, 1 case; the repeat got the same 201 answer. |
 | B4 technician sees the cases | ✅ | 2 expert cases, 2 damage cases (1 is the B2 duplicate). Alerts: 2 for cases, 2 for damage reports. |
 | Roles | ✅ | Technician creating a farm: 403. Farmer changing a case: 403. |
 | A1–A10, A12, A16–A17, B1–B3, B5–B10, C1–C7 | ⏭️ | Need a person on the real app: signing in with a code, a phone and airplane mode. |
+
+### Run 2: fresh install after the B3 fix (Claude, 2026-12-20)
+
+Same setup as Run 1, but on a brand-new database built only from the
+migrations (now 19), with nothing added by hand.
+
+| Check | Result | Notes |
+| --- | --- | --- |
+| Startup (`db:baseline` + `migrate deploy`) on an empty database | ✅ | 19/19, and `prisma migrate diff` against `schema.prisma` is empty |
+| Farmer sign-up (failed in Run 1) | ✅ | Role FARMER; farm and crop cycle created |
+| Offline observation (HIGH, empty description) and damage report | ✅ | Both `SUCCESS`; the damage report has an empty photo list by default |
+| Technician moves a case SUBMITTED > UNDER_REVIEW > ACTION > RESOLVED | ✅ | All 200; recorded in the case history. Skipping straight to ACTION is refused (409), as designed. |
+| Backend errors in the log | ✅ | None |
 
 ### Your runs
 

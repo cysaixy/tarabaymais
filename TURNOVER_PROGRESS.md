@@ -18,15 +18,19 @@ in `REFACTOR_PLAN.md`.
   tag and branch were made once.
 - Phase 1 pushed on 2026-12-19 (`dedaf32`), after the same conflict and
   secret check.
-- Phase: **2 (High-priority fixes) done, committed locally (8 commits after
-  `dedaf32`, not pushed). Waiting for approval before Phase 3.**
+- Phase 2 pushed on 2026-12-20 (`dedaf32..e0dd2c1`, 8 commits). It went
+  out through a `git push` you ran by mistake in your own terminal. The
+  `git add` and `git commit` before it (mascot files from another project)
+  failed, so nothing extra was included and nothing needs removing.
+- B3 fixed on 2026-12-20 (`f8f2f6a`), committed locally and not pushed.
+- Phase: **2 done, plus B3. Waiting for approval before Phase 3.**
 
 ## Safety rule setup
 
 | Rule | Status |
 | --- | --- |
 | 1. Work committed, tag `v1.0-championship`, branch `turnover/main` | Done. The only uncommitted files were two untracked pitch PDFs (`PGC-Pitch-Best-Answers.pdf`, `PGC-Pitch-Questions.pdf`). They were never committed, and the team has since deleted them. |
-| 2. One phase at a time, stop for approval, no push without it | Phases 0 and 1 approved and pushed. Phase 2 committed locally; push waits for approval. |
+| 2. One phase at a time, stop for approval, no push without it | Phases 0 and 1 approved and pushed. Phase 2 was pushed by your own terminal `git push` (2026-12-20); left in place rather than force-pushed. The B3 fix is local; its push waits for approval. |
 | 3. Test before and after major changes | Phase 2: every fix was checked before and after, and the B1 tests were shown to fail without the fix. The H1 migration change was tested on throwaway databases in three states. |
 | 4. Local or disposable databases only | Backend tests ran with `.env` replaced by an empty file and `DATABASE_URL` pointed at a dead local port. The new HTTP tests (`backend/src/test/`) isolate themselves even with a real `.env`: fake DB, fake sign-in, fake Gemini, all outside network blocked (checked 2026-12-19). `backend/.env` on this machine points at the team's shared hosted DB, so never run `npm start` (its `prestart` touches the DB), the seed or `initDb` with it. The seed and `initDb` now refuse a non-local DB themselves (H5). Phase 2's migration tests used a throwaway PostgreSQL 18 started from the installed programs in a scratch folder on port 55432. It was deleted afterwards, the installed service was untouched, and `.env` was moved aside during the runs. |
 | 5. No secrets printed or committed | Secret scan printed file names and commits only. |
@@ -89,11 +93,11 @@ in `REFACTOR_PLAN.md`.
   | H5 | `a147d7f` | The demo seed (and its `--cleanup`) and `initDb` refuse a non-local DB unless `ALLOW_REMOTE_DB=true`. |
   | H1 | `9848ad2` | `prestart` baselines only a database that has tables but no migration history. Fresh installs now get through the migration step, but the app can't run on them until B3 is fixed. Plain Node, no bash. |
 
-  - Found, recorded and **not fixed** (rule 6):
-    - **B2**, a retried sync can still duplicate crop activities and disaster
+  - Found and recorded (rule 6):
+    - **B2** (not fixed), a retried sync can still duplicate crop activities and disaster
       reports. A duplicate damage report also means a 2nd damage case and a
       2nd technician alert. Fixing it needs a new migration.
-    - **B3**, a fresh install can't run: the migrations miss 5 changes the
+    - **B3** (fixed 2026-12-20 in `f8f2f6a`, see below), a fresh install couldn't run: the migrations miss 5 changes the
       code expects, including `users.password_hash`, so every signed-in
       request fails. Production evidently has them.
 
@@ -117,7 +121,12 @@ in `REFACTOR_PLAN.md`.
 - `prestart` now runs `node scripts/baseline-migrations.cjs` instead of bash.
   On Render's database, which is already fully tracked, it does nothing. This
   was tested on a copy in the same state.
-- No database schema change in Phase 2.
+- **One new migration (B3, `20261220000000_align_schema_with_prisma`).**
+  `prestart` applies it at the next deploy. On a database that already has
+  the 5 changes, which production evidently does, it changes nothing; on a
+  production-like copy the schema was byte-identical before and after. To be
+  sure before deploying, run a read-only `prisma migrate diff` against
+  production; that needs the team's OK.
 
 ## Secrets to rotate
 
@@ -147,10 +156,9 @@ in `REFACTOR_PLAN.md`.
 - **You:** sign in to Render in the browser pane, if you want me to add
   `DEMO_FARMER_PHONES` there with "Save only".
 - **You:** send John Alex the note about the `opencode.json` password.
-- **You:** approve Phase 2. Then I push it, and start Phase 3.
-- **You:** say whether to fix B3 (fresh install can't run) and B2 (duplicate
-  activities and damage reports). Both need a new migration. I'd do B3
-  first, since it blocks Docker and PA-ISD's install.
+- **You:** approve pushing the B3 fix, and starting Phase 3.
+- **You:** say whether to fix B2 (duplicate activities and damage reports;
+  needs a new migration). I'd do it in Phase 3.
 - Before Phase 4: install Docker Desktop. It isn't installed on this machine,
   and neither is WSL.
 
@@ -209,6 +217,16 @@ After Phase 2, 2026-12-19. Backend tests ran with `.env` moved aside.
 | `prestart` on a **legacy** database (11 migrations' tables, no history) | Exit 0, 18/18 | Exit 0, 18/18. The schema is identical to the old script's result and to a fresh install. |
 | Seed and `initDb` against a remote URL (fake host) | Would run | Refused, exit 1. A local URL is let through. `initDb` still runs when `NODE_ENV=production`. |
 
+B3 fix, 2026-12-20. Throwaway PostgreSQL 18; `.env` moved aside; full `prestart` each time.
+
+| Database | Before (18 migrations) | After (19) |
+| --- | --- | --- |
+| Fresh, empty | Starts, but 5 differences from `schema.prisma`; every signed-in request fails | 19/19, no differences; sign-up, sync, damage report and ACTION status work |
+| Built from the old migrations, with data | Same 5 differences | 19/19, no differences; rows kept, `raw_result` converted to jsonb intact |
+| Legacy (11 migrations, no history) | Same 5 differences | 19/19, no differences |
+| Production-like (has the 5 changes) | No differences | 19/19, schema **byte-identical** before and after: the migration changes nothing there |
+| Backend tests, type check, build | 180 / 180, pass | 180 / 180, pass (no code change) |
+
 ## Open questions
 
 - `TODO` (team): which accounts and credentials PA-ISD will actually receive
@@ -222,7 +240,7 @@ After Phase 2, 2026-12-19. Backend tests ran with `.env` moved aside.
 - **B1** fixed in Phase 2, approved by "Approve, push, Phase 2".
 - **B2** (activities and disaster reports can still duplicate on a retried
   sync): fix in Phase 3? Rule 6 says ask first.
-- **B3** (fresh install can't run): fix with one new, `IF NOT EXISTS`-style
-  migration? Before it reaches Render, may I run a read-only
-  `prisma migrate diff` against the shared DB, to confirm production already
-  has these 5 changes? That connects to the shared DB, so I'm asking first.
+- **B3** fixed (approved by "Fix B3 here"). Before it reaches Render, may I
+  run a read-only `prisma migrate diff` against the shared DB, to confirm
+  production already has the 5 changes? It changes nothing, but it connects
+  to the shared DB, so I'm asking first.

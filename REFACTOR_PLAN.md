@@ -137,8 +137,7 @@ Only file names and commits were printed, never the values.
 ### High
 
 **Status after Phase 2 (2026-12-19):** H1, H2, H3, H5, H6 and B1 are fixed.
-H1 gets a fresh install through the migration step, but the app still can't
-run on it until **B3** is fixed.
+B3 was fixed on 2026-12-20 (`f8f2f6a`), so a fresh install now runs.
 See `TURNOVER_PROGRESS.md` for the commits and tests. H4 is Phases 4 and 5.
 
 | # | Item | Where | Effort | Risk |
@@ -150,7 +149,7 @@ See `TURNOVER_PROGRESS.md` for the commits and tests. H4 is Phases 4 and 5.
 | H5 | The dev seed (`backend/prisma/seed-demo-dashboard.ts`) and `src/scripts/initDb.ts` use whatever `DATABASE_URL` is set. On this machine that is the team's shared hosted DB. Add a guard that refuses non-local databases unless a flag is set. | `backend/prisma/`, `backend/src/scripts/` | S | L |
 | B1 | **Bug, ask before fixing (found in Phase 1).** A retried offline sync can save a duplicate observation, and for HIGH/CRITICAL a duplicate expert case. The app sends `idempotencyKey` on the batch action and as a form field for photo uploads. The server reads it only from `payload.idempotencyKey` in `/sync`, and `POST /observations/:cropCycleId` ignores it entirely. Proven by the two `todo` tests in `backend/src/test/syncFlow.test.ts` and `scanToEscalation.test.ts`. Fix: read the key where the app sends it, then turn those tests into normal tests. | `backend/src/services/sync.service.ts`, `backend/src/controllers/activityController.ts` | S | M (offline sync) |
 | H6 | **Part of a secret goes to the logs (found in Phase 1).** `backend/src/config/supabase.ts` prints the first 12 characters of `SUPABASE_SERVICE_ROLE_KEY` on every start, which ends up in the Render logs. Remove that log line. | `backend/src/config/supabase.ts` | S | L |
-| B3 | **Bug, ask before fixing (found in Phase 2). A fresh install can't run.** A database built from the 18 migrations differs from `schema.prisma` (`prisma migrate diff`):
+| B3 | **Fixed 2026-12-20 (`f8f2f6a`), new migration `20261220000000_align_schema_with_prisma`.** Found in Phase 2: a fresh install couldn't run. A database built from the 18 migrations differs from `schema.prisma` (`prisma migrate diff`):
 
 ### Medium
 
@@ -183,6 +182,7 @@ See `TURNOVER_PROGRESS.md` for the commits and tests. H4 is Phases 4 and 5.
 | L7 | No pinned Node version. TypeScript 7 (backend) vs 5.9 (frontend). | `package.json` files | S | L |
 | L8 | The backend has no linter. Adding ESLint is a new dependency, so ask first. | `backend/` | S | L |
 | L9 | The frontend API URL falls back to `http://localhost:3000/api/v1`, and the CORS default allows `https://tarabaymais.vercel.app`. Document both rather than hardcode them. | `frontend/src/lib/api.ts`, `backend/src/config/env.ts` | S | L |
+| L11 | Offline sync and the online endpoint handle an observation with no `description` differently. Online saves it as empty; `/sync` fails it (Prisma: "Argument `description` is missing"). The app always sends `description` (possibly empty), so users aren't affected. Default it to `""` in `sync.service.ts` too, for older clients. Found 2026-12-20. | `backend/src/services/sync.service.ts` | S | L |
 | L10 | Announcements exist only in the API (`POST /officer/announcements`, `GET /notifications/announcements`); no screen in the app uses them. Document this as a known limitation, or remove it after proof. Building a screen would be a new feature, which is out of scope. | `backend/src/routes/officerRoutes.ts`, `notificationRoutes.ts` | S | L |
 
 ### Checked and found fine
