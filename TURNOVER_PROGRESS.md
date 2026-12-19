@@ -22,7 +22,8 @@ in `REFACTOR_PLAN.md`.
   out through a `git push` you ran by mistake in your own terminal. The
   `git add` and `git commit` before it (mascot files from another project)
   failed, so nothing extra was included and nothing needs removing.
-- B3 fixed on 2026-12-20 (`f8f2f6a`), committed locally and not pushed.
+- B3 fixed on 2026-12-20 (`f8f2f6a`, corrected in `ac83112` after the
+  read-only check of the live DB), committed locally and not pushed.
 - Phase: **2 done, plus B3. Waiting for approval before Phase 3.**
 
 ## Safety rule setup
@@ -122,11 +123,15 @@ in `REFACTOR_PLAN.md`.
   On Render's database, which is already fully tracked, it does nothing. This
   was tested on a copy in the same state.
 - **One new migration (B3, `20261220000000_align_schema_with_prisma`).**
-  `prestart` applies it at the next deploy. On a database that already has
-  the 5 changes, which production evidently does, it changes nothing; on a
-  production-like copy the schema was byte-identical before and after. To be
-  sure before deploying, run a read-only `prisma migrate diff` against
-  production; that needs the team's OK.
+  `prestart` applies it at the next deploy. Checked on 2026-12-20 against a
+  copy of the live database's structure and migration history: it changes
+  **nothing** there (structure byte-identical before and after), and the new
+  baseline step does nothing either.
+- `schema.prisma` now marks `plant_scans.raw_result` as `@db.Json`, which is
+  what production has. The database client is unchanged.
+- Never run `prisma migrate dev` or `prisma db push` against production: it
+  differs from `schema.prisma` in harmless ways that those commands would
+  try to "fix" destructively (M7).
 
 ## Secrets to rotate
 
@@ -222,10 +227,23 @@ B3 fix, 2026-12-20. Throwaway PostgreSQL 18; `.env` moved aside; full `prestart`
 | Database | Before (18 migrations) | After (19) |
 | --- | --- | --- |
 | Fresh, empty | Starts, but 5 differences from `schema.prisma`; every signed-in request fails | 19/19, no differences; sign-up, sync, damage report and ACTION status work |
-| Built from the old migrations, with data | Same 5 differences | 19/19, no differences; rows kept, `raw_result` converted to jsonb intact |
+| Built from the old migrations, with data | Same 5 differences | 19/19, no differences; rows kept |
 | Legacy (11 migrations, no history) | Same 5 differences | 19/19, no differences |
-| Production-like (has the 5 changes) | No differences | 19/19, schema **byte-identical** before and after: the migration changes nothing there |
-| Backend tests, type check, build | 180 / 180, pass | 180 / 180, pass (no code change) |
+| **Copy of the live database's structure and history** (read-only dump, no data) | Has all 5; history 18/18 | Baseline step does nothing; 19/19; structure **byte-identical** before and after. The first B3 version (`f8f2f6a`) changed one line there (`raw_result` json → jsonb), which is why it was corrected. |
+| Backend tests, type check, build | 180 / 180, pass | 180 / 180, pass; `prisma validate` OK |
+
+Read-only check of the live database, 2026-12-20, approved by "check that
+first". It used one `READ ONLY` transaction that was rolled back, `prisma migrate diff`
+(which only inspects), and a structure-only `pg_dump` (no data) that was
+deleted after the test. Nothing was written.
+
+| Check | Result |
+| --- | --- |
+| Migration history | 18/18 applied, none failed. The H1 baseline step does nothing there. |
+| The 5 B3 items | All present (`password_hash` is `text`, `action` is last in `case_status`), except `raw_result`, which is `json` |
+| Live DB vs `schema.prisma` | Many harmless differences (M7): `text` instead of `VARCHAR(n)`, `json` instead of `jsonb`, other constraint names, one foreign key missing, 4 columns optional instead of required |
+| Empty values in those 4 columns | 0 (crop activities 5 rows, expert requests 14, scans 35) |
+| Observations pointing at a missing scan | 0 |
 
 ## Open questions
 
@@ -240,7 +258,8 @@ B3 fix, 2026-12-20. Throwaway PostgreSQL 18; `.env` moved aside; full `prestart`
 - **B1** fixed in Phase 2, approved by "Approve, push, Phase 2".
 - **B2** (activities and disaster reports can still duplicate on a retried
   sync): fix in Phase 3? Rule 6 says ask first.
-- **B3** fixed (approved by "Fix B3 here"). Before it reaches Render, may I
-  run a read-only `prisma migrate diff` against the shared DB, to confirm
-  production already has the 5 changes? It changes nothing, but it connects
-  to the shared DB, so I'm asking first.
+- **B3** fixed (approved by "Fix B3 here") and checked read-only against the
+  live DB (approved by "check that first"): it changes nothing there.
+- **M7** (production's structure differs harmlessly from `schema.prisma`):
+  align them later, or just document it? Recommendation: document it for
+  PA-ISD (Phase 5), and don't change production during the turnover.
