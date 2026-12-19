@@ -137,6 +137,8 @@ Only file names and commits were printed, never the values.
 ### High
 
 **Status after Phase 2 (2026-12-19):** H1, H2, H3, H5, H6 and B1 are fixed.
+H1 gets a fresh install through the migration step, but the app still can't
+run on it until **B3** is fixed.
 See `TURNOVER_PROGRESS.md` for the commits and tests. H4 is Phases 4 and 5.
 
 | # | Item | Where | Effort | Risk |
@@ -148,12 +150,19 @@ See `TURNOVER_PROGRESS.md` for the commits and tests. H4 is Phases 4 and 5.
 | H5 | The dev seed (`backend/prisma/seed-demo-dashboard.ts`) and `src/scripts/initDb.ts` use whatever `DATABASE_URL` is set. On this machine that is the team's shared hosted DB. Add a guard that refuses non-local databases unless a flag is set. | `backend/prisma/`, `backend/src/scripts/` | S | L |
 | B1 | **Bug, ask before fixing (found in Phase 1).** A retried offline sync can save a duplicate observation, and for HIGH/CRITICAL a duplicate expert case. The app sends `idempotencyKey` on the batch action and as a form field for photo uploads. The server reads it only from `payload.idempotencyKey` in `/sync`, and `POST /observations/:cropCycleId` ignores it entirely. Proven by the two `todo` tests in `backend/src/test/syncFlow.test.ts` and `scanToEscalation.test.ts`. Fix: read the key where the app sends it, then turn those tests into normal tests. | `backend/src/services/sync.service.ts`, `backend/src/controllers/activityController.ts` | S | M (offline sync) |
 | H6 | **Part of a secret goes to the logs (found in Phase 1).** `backend/src/config/supabase.ts` prints the first 12 characters of `SUPABASE_SERVICE_ROLE_KEY` on every start, which ends up in the Render logs. Remove that log line. | `backend/src/config/supabase.ts` | S | L |
+| B3 | **Bug, ask before fixing (found in Phase 2). A fresh install can't run.** A database built from the 18 migrations differs from `schema.prisma` (`prisma migrate diff`):
 
 ### Medium
 
 | # | Item | Where | Effort | Risk |
 | --- | --- | --- | --- | --- |
-| B2 | **Bug, ask before fixing (found in Phase 2).** Same cause as B1 for the other offline records. A retried sync can still save a crop activity or disaster report twice, because those tables have no idempotency key. This is lower harm than B1, since they open no case and send no alert. Fix: a **new** migration adding a nullable unique `idempotency_key` to both tables, the same as observations, then the same check in `/sync`. It needs a migration, so test it on a throwaway database. | `backend/prisma/`, `backend/src/services/sync.service.ts` | S | M (schema change) |
+<br>- `users.password_hash` is missing (migration 2 dropped it), so **every signed-in request fails**;
+<br>- `disaster_reports.photo_urls` is missing, so damage reports can't be saved;
+<br>- the case status value `action` is missing;
+<br>- `plant_scans.raw_result` is `json`, not `jsonb`;
+<br>- the index on `observations.scan_id` is missing.
+<br>Production works, so it must have gotten these changes outside the migrations. Fix: one **new** migration with `IF NOT EXISTS`-style statements, so it changes nothing on a database that already has them. Before deploying, check production read-only with `prisma migrate diff` (needs the team's OK, since it connects to the shared DB). Blocks Phase 4 (Docker) and PA-ISD's install. | `backend/prisma/migrations/` (new folder only) | S | M (runs on production at next deploy) |
+| B2 | **Bug, ask before fixing (found in Phase 2).** Same cause as B1 for the other offline records. A retried sync can still save a crop activity or disaster report twice, because those tables have no idempotency key. Confirmed on a real Postgres. A duplicate damage report also shows up as a 2nd damage case for the technician and sends a 2nd alert; a duplicate activity only doubles a cost line. Fix: a **new** migration adding a nullable unique `idempotency_key` to both tables, the same as observations, then the same check in `/sync`. It needs a migration, so test it on a throwaway database. | `backend/prisma/`, `backend/src/services/sync.service.ts` | S | M (schema change) |
 | M1 | Split oversized files into components and hooks with no UI change. `FarmerDashboardPage.tsx` 2126 lines, `TechnicianDashboardPage.tsx` 1318, `officerAnalyticsController.ts` 987, `FarmerOnboardingPage.tsx` 985, `FarmDetailsPage.tsx` 871, `FarmerScannerPage.tsx` 798, `weather.service.ts` 708. | frontend pages, backend controller | L | M |
 | M2 | The same GPS-to-barangay autofill block (accuracy levels and toast text) is copied in two pages. Extract a shared hook. | `FarmerOnboardingPage.tsx`, `AddFarmPage.tsx` | S | L |
 | M3 | Merge duplicated helpers: `friendlyAuthError` (3 copies), `toNumber` (2 backend, 2 frontend), `formatDate`/`dateLabel`, `inputClass`/`labelClass`, `KpiCard`, `StatusPill`, `ReviewDialog`, `LocationMapController` (2 each). | frontend `src/`, backend `src/` | M | L |

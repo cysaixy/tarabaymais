@@ -132,6 +132,23 @@ Nothing was signed in to and nothing was saved.
 | The app really opens offline | ⏭️ | The embedded test browser refuses to register service workers, so this could not be checked here. It must be checked on a phone (A12). |
 | A1–A17, B1–B10, C1–C7 | ⏭️ | Need a person: signing in with a code on the live app, a real phone, and airplane mode |
 
+### Run 1: offline sync on a local copy, no phone (Claude, 2026-12-19)
+
+The real backend (Phase 2 code) ran on this machine against a throwaway
+PostgreSQL. It used the development "pretend" sign-in, read no `.env`, and
+touched no hosted service. Requests were sent the way the app sends them.
+This covers the server side of A11–A15 and B4, not the screens.
+
+| Check | Result | Notes |
+| --- | --- | --- |
+| Fresh database built from the migrations | ❌ | Every signed-in request failed: `users.password_hash` does not exist. The migrations are missing 5 changes that the code expects (**B3** in `REFACTOR_PLAN.md`). They were added to the throwaway database to continue. |
+| A11–A14 offline observation (HIGH), activity and damage report synced | ✅ | All 3 `SUCCESS`. Cost saved as 350.00, date taken from the phone's time. |
+| A15 same batch sent again (dropped connection) | ✅ / ❌ | Observation saved **once**, 1 case (B1 fixed). Activity and damage report saved **twice** (B2); the damage report also made a 2nd damage case and a 2nd technician alert. |
+| Photo observation path sent twice | ✅ | Saved once, 1 case; the repeat got the same 201 answer. |
+| B4 technician sees the cases | ✅ | 2 expert cases, 2 damage cases (1 is the B2 duplicate). Alerts: 2 for cases, 2 for damage reports. |
+| Roles | ✅ | Technician creating a farm: 403. Farmer changing a case: 403. |
+| A1–A10, A12, A16–A17, B1–B3, B5–B10, C1–C7 | ⏭️ | Need a person on the real app: signing in with a code, a phone and airplane mode. |
+
 ### Your runs
 
 Copy this table for each run. Mark each step ✅ pass, ❌ fail (say what

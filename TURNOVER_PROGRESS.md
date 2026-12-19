@@ -18,7 +18,7 @@ in `REFACTOR_PLAN.md`.
   tag and branch were made once.
 - Phase 1 pushed on 2026-12-19 (`dedaf32`), after the same conflict and
   secret check.
-- Phase: **2 (High-priority fixes) done, committed locally (7 commits after
+- Phase: **2 (High-priority fixes) done, committed locally (8 commits after
   `dedaf32`, not pushed). Waiting for approval before Phase 3.**
 
 ## Safety rule setup
@@ -87,11 +87,21 @@ in `REFACTOR_PLAN.md`.
   | B1 | `fd4f0b1` | Retried offline observations are saved once: `/sync` reads the key where the app puts it, and the photo upload accepts it. No app change, no schema change. |
   | H3 | `4cbaf58` | The two demo farmer numbers moved from the code to `DEMO_FARMER_PHONES` (empty by default). |
   | H5 | `a147d7f` | The demo seed (and its `--cleanup`) and `initDb` refuse a non-local DB unless `ALLOW_REMOTE_DB=true`. |
-  | H1 | `9848ad2` | `prestart` baselines only a database that has tables but no migration history. Fresh installs now work. Plain Node, no bash. |
+  | H1 | `9848ad2` | `prestart` baselines only a database that has tables but no migration history. Fresh installs now get through the migration step, but the app can't run on them until B3 is fixed. Plain Node, no bash. |
 
-  - Found, recorded and **not fixed** (rule 6): **B2**, a retried sync can
-    still duplicate crop activities and disaster reports. Fixing it needs a
-    new migration.
+  - Found, recorded and **not fixed** (rule 6):
+    - **B2**, a retried sync can still duplicate crop activities and disaster
+      reports. A duplicate damage report also means a 2nd damage case and a
+      2nd technician alert. Fixing it needs a new migration.
+    - **B3**, a fresh install can't run: the migrations miss 5 changes the
+      code expects, including `users.password_hash`, so every signed-in
+      request fails. Production evidently has them.
+
+- Smoke test Run 1 (2026-12-19, no phone): the real backend ran on a throwaway
+  Postgres with the pretend sign-in. B1 is confirmed fixed on a real
+  database, B2 is confirmed, and B3 was found. Results are in
+  `SMOKE_TEST.md`. The local backend and the throwaway database were removed
+  afterwards.
   - Local only: `DEMO_FARMER_PHONES` was added to this machine's
     `backend/.env` (git-ignored) with the two numbers, so local behavior is
     unchanged.
@@ -100,7 +110,10 @@ in `REFACTOR_PLAN.md`.
 
 - Optional: set `DEMO_FARMER_PHONES` on Render to the two farmer test
   numbers, to keep their special farmer handling. Without it they sign in
-  like any other number.
+  like any other number. Use Render's **"Save only"**, so it is picked up at
+  the next deploy and doesn't restart the live app now; today's code ignores
+  it. Status 2026-12-19: not set yet, because the browser pane was not signed
+  in to Render.
 - `prestart` now runs `node scripts/baseline-migrations.cjs` instead of bash.
   On Render's database, which is already fully tracked, it does nothing. This
   was tested on a copy in the same state.
@@ -108,9 +121,11 @@ in `REFACTOR_PLAN.md`.
 
 ## Secrets to rotate
 
-- `opencode.json` (H2) held a password for a **local** Postgres. It is still
-  in git history (commit `5ad263c`). The file's owner should change that
-  password if it is used anywhere else.
+- `opencode.json` (H2) held a password for a **local** Postgres
+  (`localhost:5432`, user `postgres`). It is still in git history (commit
+  `5ad263c`, added by John Alex on 2026-10-24). Only he can change it, on his
+  own computer, and only he knows whether he uses it anywhere else. Status
+  2026-12-19: to be passed on to him.
 - Supabase service-role key (H6): the key on this machine is the JWT kind, and
   its first 12 characters (the ones that were logged) are the standard public
   JWT header, so nothing secret was exposed. `TODO` (team): confirm Render
@@ -128,9 +143,14 @@ in `REFACTOR_PLAN.md`.
     be tested on a real phone.
   - Run it again after Phase 2 is deployed, especially A10–A15 (offline sync,
     B1).
+  - Run 1 already covered the server side of A11–A15 and B4 without a phone.
+- **You:** sign in to Render in the browser pane, if you want me to add
+  `DEMO_FARMER_PHONES` there with "Save only".
+- **You:** send John Alex the note about the `opencode.json` password.
 - **You:** approve Phase 2. Then I push it, and start Phase 3.
-- **You:** say whether to fix B2 (needs a new migration). I'd do it in
-  Phase 3.
+- **You:** say whether to fix B3 (fresh install can't run) and B2 (duplicate
+  activities and damage reports). Both need a new migration. I'd do B3
+  first, since it blocks Docker and PA-ISD's install.
 - Before Phase 4: install Docker Desktop. It isn't installed on this machine,
   and neither is WSL.
 
@@ -202,3 +222,7 @@ After Phase 2, 2026-12-19. Backend tests ran with `.env` moved aside.
 - **B1** fixed in Phase 2, approved by "Approve, push, Phase 2".
 - **B2** (activities and disaster reports can still duplicate on a retried
   sync): fix in Phase 3? Rule 6 says ask first.
+- **B3** (fresh install can't run): fix with one new, `IF NOT EXISTS`-style
+  migration? Before it reaches Render, may I run a read-only
+  `prisma migrate diff` against the shared DB, to confirm production already
+  has these 5 changes? That connects to the shared DB, so I'm asking first.
