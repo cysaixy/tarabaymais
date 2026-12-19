@@ -277,7 +277,7 @@ model PlantScan {
   id            String        @id @default(uuid()) @db.VarChar(64)
   cropCycleId   String?       @map("crop_cycle_id") @db.VarChar(64)
   farmerId      String        @map("farmer_id") @db.VarChar(128)
-  rawResult     Json          @map("raw_result")
+  rawResult     Json          @map("raw_result") @db.Json // json, not jsonb: as in production and the migrations
   diagnosis     String?       @map("diagnosis") @db.VarChar(255)
   confidence    Decimal?      @map("confidence") @db.Decimal(5, 4)
   severity      SeverityLevel? @map("severity")
