@@ -138,6 +138,8 @@ Only file names and commits were printed, never the values.
 | H3 | Test accounts are hardcoded in auth. `isDesignatedFarmerPhone` (2 numbers) changes role handling in `authenticate`. Move them behind an env variable that is off by default, so demo accounts can't reach production (Phase 4 rule). | `backend/src/utils/phone.ts`, `backend/src/middlewares/authMiddleware.ts` | S | M (auth) |
 | H4 | There's no way for PA-ISD to install the system: no README, no `frontend/.env.example`, no Docker. This is covered by Phases 4 and 5 and listed here so it isn't missed. | repo root | L | L |
 | H5 | The dev seed (`backend/prisma/seed-demo-dashboard.ts`) and `src/scripts/initDb.ts` use whatever `DATABASE_URL` is set. On this machine that is the team's shared hosted DB. Add a guard that refuses non-local databases unless a flag is set. | `backend/prisma/`, `backend/src/scripts/` | S | L |
+| B1 | **Bug, ask before fixing (found in Phase 1).** A retried offline sync can save a duplicate observation, and for HIGH/CRITICAL a duplicate expert case. The app sends `idempotencyKey` on the batch action and as a form field for photo uploads. The server reads it only from `payload.idempotencyKey` in `/sync`, and `POST /observations/:cropCycleId` ignores it entirely. Proven by the two `todo` tests in `backend/src/test/syncFlow.test.ts` and `scanToEscalation.test.ts`. Fix: read the key where the app sends it, then turn those tests into normal tests. | `backend/src/services/sync.service.ts`, `backend/src/controllers/activityController.ts` | S | M (offline sync) |
+| H6 | **Part of a secret goes to the logs (found in Phase 1).** `backend/src/config/supabase.ts` prints the first 12 characters of `SUPABASE_SERVICE_ROLE_KEY` on every start, which ends up in the Render logs. Remove that log line. | `backend/src/config/supabase.ts` | S | L |
 
 ### Medium
 
@@ -163,6 +165,7 @@ Only file names and commits were printed, never the values.
 | L7 | No pinned Node version. TypeScript 7 (backend) vs 5.9 (frontend). | `package.json` files | S | L |
 | L8 | The backend has no linter. Adding ESLint is a new dependency, so ask first. | `backend/` | S | L |
 | L9 | The frontend API URL falls back to `http://localhost:3000/api/v1`, and the CORS default allows `https://tarabaymais.vercel.app`. Document both rather than hardcode them. | `frontend/src/lib/api.ts`, `backend/src/config/env.ts` | S | L |
+| L10 | Announcements exist only in the API (`POST /officer/announcements`, `GET /notifications/announcements`); no screen in the app uses them. Document this as a known limitation, or remove it after proof. Building a screen would be a new feature, which is out of scope. | `backend/src/routes/officerRoutes.ts`, `notificationRoutes.ts` | S | L |
 
 ### Checked and found fine
 
