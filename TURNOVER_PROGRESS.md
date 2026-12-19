@@ -6,9 +6,14 @@ in `REFACTOR_PLAN.md`.
 
 ## Current state
 
-- Branch: `turnover/main` (local only, not pushed)
-- Tag: `v1.0-championship` on `a5b0bb3` (local only, not pushed). This is the
+- Branch: `turnover/main`, pushed to `cysaixy/tarabaymais` on 2026-12-19.
+- Tag: `v1.0-championship` on `a5b0bb3`, pushed on 2026-12-19. This is the
   team repo's `main` (`6883919`) plus John Alex's two turnover plan commits.
+- Pre-push check (2026-12-19):
+  - The team repo's `main` had no new commits, so this was a fast-forward
+    with no conflicts.
+  - No branch or tag with these names existed on the remote.
+  - No secrets were found in the pushed files.
 - Repo layout: one git repo holding both `frontend/` and `backend/`, so the
   tag and branch were made once.
 - Phase: **0 (Scan) done. Waiting for approval before Phase 1.**
@@ -38,8 +43,7 @@ in `REFACTOR_PLAN.md`.
 
 ## Pending
 
-- Approval of Phase 0. On approval: push `turnover/main` and the tag, then
-  start Phase 1 (safety net).
+- Go-ahead to start Phase 1 (safety net). Phase 0 is pushed.
 - Before Phase 2: a login for the local PostgreSQL 18 (it has pgvector), to
   create a throwaway test database.
 - Before Phase 4: install Docker Desktop. It isn't installed on this machine,
