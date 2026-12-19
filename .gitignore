@@ -48,3 +48,6 @@ backend/firebase-service-account.json
 graphify-out/
 .vercel
 .env*
+
+# Personal AI-tool configs (may hold local passwords and paths)
+opencode.json
