@@ -6,7 +6,7 @@ dotenv.config();
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-console.log("Supabase key prefix:", supabaseServiceKey?.slice(0, 12));
+// Never log any part of the service-role key: it bypasses row-level security.
 
 if (!supabaseUrl || !supabaseServiceKey) {
   throw new Error(
