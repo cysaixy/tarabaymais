@@ -1,5 +1,5 @@
 // Harness first: it isolates the environment before any app code loads.
-import { db, makeUser, MOUNTS, startTestApp, type TestApp } from "./harness";
+import { claimCalls, db, makeUser, MOUNTS, startTestApp, users, type TestApp } from "./harness";
 import { after, before, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -104,3 +104,19 @@ for (const [method, path, allowed] of ACCESS) {
     }
   });
 }
+
+// H3: demo farmer numbers come only from DEMO_FARMER_PHONES (empty by default).
+test("a demo farmer number gets the farmer role claim only when DEMO_FARMER_PHONES lists it", async () => {
+  const phone = users.get("farmer-1")!.phone;
+  claimCalls.length = 0;
+  await app.call("GET", "/api/v1/farm", { as: "farmer-1" });
+  assert.deepEqual(claimCalls, [], "unset: no special handling");
+
+  process.env.DEMO_FARMER_PHONES = phone.replace(/^\+63/, "0"); // local format still matches
+  try {
+    await app.call("GET", "/api/v1/farm", { as: "farmer-1" });
+    assert.deepEqual(claimCalls, [["farmer-1", { role: "farmer" }]]);
+  } finally {
+    process.env.DEMO_FARMER_PHONES = "";
+  }
+});

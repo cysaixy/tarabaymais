@@ -45,6 +45,12 @@ const schema = z.object({
   AI_DAILY_SCAN_LIMIT: z.coerce.number().int().positive().default(30),
   AI_DAILY_CHAT_LIMIT: z.coerce.number().int().positive().default(60),
 
+  /**
+   * Comma-separated Firebase test numbers that always sign in as farmers
+   * (demo accounts). Leave empty in production unless demo accounts are wanted.
+   */
+  DEMO_FARMER_PHONES: z.string().optional(),
+
   /** Optional SMS through Semaphore. SMS is off when the key is missing. */
   SEMAPHORE_API_KEY: z.string().optional(),
   SEMAPHORE_SENDER_NAME: z.string().optional(),

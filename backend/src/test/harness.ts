@@ -36,6 +36,7 @@ const SAFE_ENV: Record<string, string> = {
   GEMINI_API_KEY_FALLBACK: "",
   KB_LLM_API_KEY: "",
   SEMAPHORE_API_KEY: "",
+  DEMO_FARMER_PHONES: "",
 };
 for (const [key, value] of Object.entries(SAFE_ENV)) process.env[key] = value;
 
@@ -276,6 +277,9 @@ export interface TestApp {
   close(): Promise<void>;
 }
 
+/** Every role claim the app tried to set, in order: [uid, claims]. */
+export const claimCalls: [string, Record<string, unknown>][] = [];
+
 export async function startTestApp(): Promise<TestApp> {
   const express = (await import("express")).default;
   const { errorMiddleware } = await import("../middlewares/error.middleware");
@@ -284,7 +288,7 @@ export async function startTestApp(): Promise<TestApp> {
   // Fake Firebase: only tokens made by tokenFor() are valid.
   const fakeAuth = auth as unknown as {
     verifyIdToken: (token: string) => Promise<unknown>;
-    setCustomUserClaims: () => Promise<void>;
+    setCustomUserClaims: (uid: string, claims: Record<string, unknown>) => Promise<void>;
   };
   fakeAuth.verifyIdToken = async (token: string) => {
     const match = /^test-token:(.+)$/.exec(token);
@@ -292,7 +296,9 @@ export async function startTestApp(): Promise<TestApp> {
     const uid = match[1]!;
     return { uid, phone_number: users.get(uid)?.phone };
   };
-  fakeAuth.setCustomUserClaims = async () => {};
+  fakeAuth.setCustomUserClaims = async (uid, claims) => {
+    claimCalls.push([uid, claims]);
+  };
 
   const app = express();
   app.use(express.json({ limit: "1mb" }));
