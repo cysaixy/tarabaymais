@@ -150,18 +150,28 @@ test("resending a batch with the same idempotency key in the payload saves it on
   assert.equal(again.body.data.results[0].serverId, first.body.data.results[0].serverId);
 });
 
-test(
-  "resending a batch the way the app queues it (key on the action) saves it once",
-  {
-    todo:
-      "Known bug B1 (REFACTOR_PLAN.md): the app puts idempotencyKey on the action, " +
-      "but the server only reads payload.idempotencyKey, so a retried sync saves a duplicate.",
-  },
-  async () => {
-    rememberObservations();
-    const batch = [{ ...observation("o1", { severity: "HIGH" }), idempotencyKey: "idem-2" }];
-    await sync("ana", batch);
-    await sync("ana", batch);
-    assert.equal(db.created("observation").length, 1);
-  },
-);
+// Bug B1: the app puts idempotencyKey on the action, not in the payload.
+test("resending a batch the way the app queues it (key on the action) saves it once", async () => {
+  rememberObservations();
+  const batch = [{ ...observation("o1", { severity: "HIGH" }), idempotencyKey: "idem-2" }];
+  const first = await sync("ana", batch);
+  const again = await sync("ana", batch);
+
+  assert.equal(db.created("observation").length, 1);
+  assert.equal(db.created("observation")[0]!.idempotencyKey, "idem-2");
+  assert.equal(db.created("expertRequest").length, 1);
+  assert.equal(again.body.data.results[0].status, "SUCCESS");
+  assert.equal(again.body.data.results[0].serverId, first.body.data.results[0].serverId);
+});
+
+test("the same key from another farmer does not return the first farmer's record", async () => {
+  rememberObservations();
+  await sync("ana", [{ ...observation("o1", {}), idempotencyKey: "idem-3" }]);
+  const other = await sync("ben", [{ ...observation("o1", { cropCycleId: "cycle-ben" }), idempotencyKey: "idem-3" }]);
+
+  // ben's lookup is scoped to ben, so it is treated as new (the DB's unique
+  // index would then refuse it, and the app keeps it queued; keys are UUIDs).
+  const lookup = db.callsTo("observation.findFirst").at(-1)!.args as { where: { farmerId: string } };
+  assert.equal(lookup.where.farmerId, "ben");
+  assert.notEqual(other.body.data.results[0].serverId, "obs-1");
+});

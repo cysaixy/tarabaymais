@@ -158,23 +158,50 @@ test("an observation with a missing title or unknown severity is refused with 40
   assert.equal(db.created("observation").length, 0);
 });
 
-test(
-  "an offline photo observation sent twice with the same idempotency key is saved once",
-  {
-    todo:
-      "Known bug B1 (REFACTOR_PLAN.md): the app sends idempotencyKey as a form field, " +
-      "but POST /observations ignores it, so a retried photo upload saves a duplicate.",
-  },
-  async () => {
-    const send = () => {
-      const form = new FormData();
-      form.append("title", "Harabas");
-      form.append("severity", "HIGH");
-      form.append("idempotencyKey", "idem-photo-1");
-      return app.call("POST", "/api/v1/observations/cycle-ana", { as: "ana", form });
-    };
-    await send();
-    await send();
-    assert.equal(db.created("observation").length, 1);
-  },
-);
+// Bug B1: the offline queue sends idempotencyKey as a form field.
+test("an offline photo observation sent twice with the same idempotency key is saved once", async () => {
+  const saved: Record<string, unknown>[] = [];
+  db.on("observation.create", ({ data }: { data: Record<string, unknown> }) => {
+    const row = { id: `obs-${saved.length + 1}`, ...data };
+    saved.push(row);
+    return row;
+  });
+  db.on("expertRequest.create", ({ data }: { data: Record<string, unknown> }) => {
+    const row = { id: "case-1", ...data };
+    const obs = saved.find((o) => o.id === data.observationId);
+    if (obs) obs.expertRequest = row;
+    return row;
+  });
+  db.on("observation.findFirst", ({ where }: { where: { idempotencyKey: string; farmerId: string } }) => {
+    const row = saved.find((o) => o.idempotencyKey === where.idempotencyKey && o.farmerId === where.farmerId);
+    return row ? { expertRequest: null, ...row } : null;
+  });
+
+  const send = () => {
+    const form = new FormData();
+    form.append("title", "Harabas");
+    form.append("severity", "HIGH");
+    form.append("idempotencyKey", "idem-photo-1");
+    return app.call("POST", "/api/v1/observations/cycle-ana", { as: "ana", form });
+  };
+  const first = await send();
+  const again = await send();
+
+  assert.equal(first.status, 201);
+  assert.equal(again.status, 201);
+  assert.equal(db.created("observation").length, 1);
+  assert.equal(db.created("expertRequest").length, 1);
+  assert.equal(db.created("notification").length, 1);
+  assert.equal(again.body.data.observation.id, first.body.data.observation.id);
+  assert.equal(again.body.data.autoEscalatedCase.id, first.body.data.autoEscalatedCase.id);
+  assert.equal(again.body.data.observation.expertRequest, undefined);
+});
+
+test("an idempotency key longer than the database column is refused with 400", async () => {
+  const res = await app.call("POST", "/api/v1/observations/cycle-ana", {
+    as: "ana",
+    json: { title: "x", severity: "LOW", idempotencyKey: "k".repeat(129) },
+  });
+  assert.equal(res.status, 400);
+  assert.equal(db.created("observation").length, 0);
+});

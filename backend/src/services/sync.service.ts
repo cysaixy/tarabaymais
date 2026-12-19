@@ -19,6 +19,8 @@ export interface SyncAction {
     | "CREATE_FARM";
   payload: any;
   clientTimestamp?: string;
+  /** The app's retry key; older clients put it in `payload` instead. */
+  idempotencyKey?: string;
 }
 
 export interface SyncResult {
@@ -26,6 +28,12 @@ export interface SyncResult {
   serverId?: string;
   status: "SUCCESS" | "FAILED" | "ORPHANED";
   error?: string;
+}
+
+/** The action's retry key: from its payload (older clients) or the action. */
+function idempotencyKeyOf(action: SyncAction): string | undefined {
+  const key: unknown = action.payload?.idempotencyKey ?? action.idempotencyKey;
+  return typeof key === "string" && key.length > 0 ? key : undefined;
 }
 
 export class SyncService {
@@ -47,8 +55,10 @@ export class SyncService {
               imageUrl,
               aiDiagnosis,
               severity,
-              idempotencyKey,
             } = action.payload;
+            // The app queues the key on the action itself; without reading it
+            // there, a retried sync saves the record (and its case) twice.
+            const idempotencyKey = idempotencyKeyOf(action);
 
             // Idempotency: if this key was already processed, return success
             // without inserting a duplicate. Handles network drop mid-request.
