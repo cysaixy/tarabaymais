@@ -17,7 +17,7 @@ in `REFACTOR_PLAN.md`.
 
 | Rule | Status |
 | --- | --- |
-| 1. Work committed, tag `v1.0-championship`, branch `turnover/main` | Done. The only uncommitted files were two untracked pitch PDFs (`PGC-Pitch-Best-Answers.pdf`, `PGC-Pitch-Questions.pdf`); left untracked and untouched. |
+| 1. Work committed, tag `v1.0-championship`, branch `turnover/main` | Done. The only uncommitted files were two untracked pitch PDFs (`PGC-Pitch-Best-Answers.pdf`, `PGC-Pitch-Questions.pdf`). They were never committed, and the team has since deleted them. |
 | 2. One phase at a time, stop for approval, no push | Phase 0 done; nothing pushed. |
 | 4. Local or disposable databases only | Backend tests ran with `.env` replaced by an empty file and `DATABASE_URL` pointed at a dead local port. `backend/.env` on this machine points at the team's shared hosted DB, so never run `npm start` (its `prestart` touches the DB), the seed or `initDb` with it. |
 | 5. No secrets printed or committed | Secret scan printed file names and commits only. |
@@ -33,10 +33,29 @@ in `REFACTOR_PLAN.md`.
     hardcoded URLs.
   - Wrote `REFACTOR_PLAN.md`: 5 High, 6 Medium, 9 Low items.
 
+- Phase 0 questions decided (2026-12-19). The team asked Claude to pick the
+  best option for each; see `REFACTOR_PLAN.md` section 5.
+
 ## Pending
 
-- Your answers to the open questions below.
-- Phase 1 (safety net) after approval.
+- Approval of Phase 0. On approval: push `turnover/main` and the tag, then
+  start Phase 1 (safety net).
+- Before Phase 2: a login for the local PostgreSQL 18 (it has pgvector), to
+  create a throwaway test database.
+- Before Phase 4: install Docker Desktop. It isn't installed on this machine,
+  and neither is WSL.
+
+## Where each decision lands
+
+| Decision | Phase |
+| --- | --- |
+| H1: baseline only when tables exist without Prisma history (Node script) | 2 |
+| H2: delete `opencode.json`, ignore it, no history rewrite | 2 |
+| H3: test farmer phones move to `DEMO_FARMER_PHONES` (empty by default) | 2 |
+| Credential handover: plan for source-only; checklist in the turnover form | 4, 5 |
+| Pin Node 24 (`.nvmrc`, `engines`, `node:24` image) | 3, 4 |
+| Stop tracking `frontend/dev-dist` fresh; don't merge the old branch | 3 |
+| Push branch and tag after each approved phase | every phase |
 
 ## Test results
 
@@ -55,14 +74,6 @@ Baseline at `v1.0-championship`, 2026-12-19, Node v24.20.0:
 
 ## Open questions
 
-The full list with context is in `REFACTOR_PLAN.md` section 5.
-
-1. What to do with the two pitch PDFs.
-2. Whether `prestart` may stop running `db:baseline` (bug H1).
-3. Whether the `opencode.json` DB password is used anywhere else; deleting
-   the file; whether to rewrite history.
-4. Whether the two hardcoded farmer phones are Firebase test numbers.
-5. What accounts and credentials PA-ISD will receive. `TODO`
-6. Which Node version to pin.
-7. Whether to merge `chore/ignore-dev-dist`.
-8. When to push `turnover/main` and the tag.
+- `TODO` (team): which accounts and credentials PA-ISD will actually receive
+  (Firebase, Supabase, Gemini, Vercel, Render). Work goes ahead assuming
+  source code only, so this blocks nothing.

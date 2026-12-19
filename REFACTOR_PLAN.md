@@ -177,22 +177,68 @@ Only file names and commits were printed, never the values.
 
 ---
 
-## 5. Questions
+## 5. Decisions (2026-12-19)
 
-1. **Pitch PDFs:** leave `PGC-Pitch-*.pdf` untracked, add them to
-   `.gitignore`, or commit them?
-2. **H1:** was the production DB on Render baselined already? May `prestart`
-   stop running `db:baseline`?
-3. **H2:** is the password in `opencode.json` used for anything other than a
-   local dev database? May I delete the file in Phase 2? History rewrite: yes
-   or no?
-4. **H3:** are the two designated phone numbers Firebase console test numbers?
-   Keep them as demo farmers behind an env flag?
-5. **Credential handover:** will PA-ISD receive the Firebase project,
-   Supabase project, Gemini keys and the Vercel and Render accounts, or only
-   the source? This affects Phase 7 item 6. `TODO`
-6. **Node version:** pin Node 24 (what this machine runs), or another version?
-7. **M5:** merge the existing `chore/ignore-dev-dist` branch into
-   `turnover/main`?
-8. **Push:** should `turnover/main` and the tag be pushed to
-   `cysaixy/tarabaymais`, and when?
+The team asked Claude to pick the best option for each Phase 0 question.
+
+1. **Pitch PDFs.** `PGC-Pitch-Questions.pdf` and `PGC-Pitch-Best-Answers.pdf`
+   were deleted by the team and were never committed. **Resolved.**
+
+2. **H1, migration baseline.** Don't just delete the step, because whether
+   the Render database is already tracked is unknown. Instead, replace the
+   bash script with a small Node script that checks the database first:
+   - **Empty database:** skip baselining. `migrate deploy` then creates
+     everything.
+   - **App tables present but no Prisma history:** mark the old migrations as
+     applied, which is today's behavior.
+   - **History already present:** do nothing.
+
+   This is safe for Render whatever its state, works on Windows and Docker,
+   and fixes fresh installs. Phase 2, tested on a throwaway database in the
+   local PostgreSQL 18 with pgvector, never the shared DB.
+
+3. **H2, `opencode.json`.** Delete it from the repo and ignore it in Phase 2.
+   **No history rewrite**:
+   - the repo is shared by 4 contributors, and rewriting would break their
+     copies;
+   - the password is for a `localhost` database only;
+   - the PA-ISD package leaves out `.git` (Phase 6).
+
+   The file's author should change that local password if it is used
+   anywhere else. It will be listed under "secrets to rotate".
+
+4. **H3, test farmer phones.** The code comment says they are Firebase test
+   accounts. Move the list to a new optional env var, `DEMO_FARMER_PHONES`
+   (comma-separated, empty by default). Production keeps today's behavior only
+   if the variable is set there. Phase 4 reuses it for the demo farmer.
+   Phase 2.
+
+5. **Credential handover.** Still unknown (`TODO`, team to confirm). Plan for
+   the worst case, source code only:
+   - docs explain how PA-ISD sets up its own Firebase, Supabase and Gemini;
+   - the Docker demo runs without real keys (Firebase Auth emulator, and a
+     clear message for features that need a key);
+   - the turnover form lists each account so the team can mark it
+     "transferred" or "recreate".
+
+   No phase is blocked by this.
+
+6. **Node version.** Pin **Node 24**. It is an LTS release, supported until
+   April 2028, and every baseline check ran on it. Add `.nvmrc` and `engines`
+   (L7, Phase 3), and use the `node:24` image in Docker (Phase 4).
+
+7. **M5, `frontend/dev-dist`.** **Don't merge** `chore/ignore-dev-dist`. It
+   branches from a Dec 1 commit and misses the Workbox file added on Dec 9, so
+   one generated file would stay tracked. Redo the change fresh on
+   `turnover/main` in Phase 3 and leave the old branch as it is.
+
+8. **Push.** Each time the team approves a phase, push `turnover/main` and the
+   `v1.0-championship` tag to `cysaixy/tarabaymais`. Never push to `main`,
+   never force-push.
+
+### Needed later
+
+- **Docker is not installed on this machine** (and neither is WSL). Phase 4
+  needs Docker Desktop.
+- Phase 2 testing needs a login for the local PostgreSQL 18, to create a
+  throwaway database.
