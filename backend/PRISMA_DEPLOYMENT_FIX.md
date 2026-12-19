@@ -24,25 +24,21 @@ for migration in 20260909152333_init 20260909154739_use_firebase_uid_as_primary_
 
 ### ✅ **Option 2: Use the Baseline Script**
 
-We've created a helper script for you.
+`npm start` already runs it before every start (`prestart`), so this is
+normally automatic. The script (`scripts/baseline-migrations.cjs`) checks the
+database first:
 
-#### On Render (Linux):
+- **Empty database:** does nothing; `prisma migrate deploy` creates everything.
+- **Tables present but migration history missing:** marks the first 11
+  migrations as applied without running them.
+- **History already present:** does nothing.
 
-1. Open your Render service shell
-2. Navigate to the backend directory:
-   ```bash
-   cd /opt/render/project/src/backend
-   ```
-3. Run the baseline script:
-   ```bash
-   bash scripts/baseline-migrations.sh
-   ```
+To run it by hand (Render shell, Linux, macOS or Windows), then apply the rest:
 
-#### On Windows (Local Testing):
-
-```powershell
-cd backend
-.\scripts\baseline-migrations.ps1
+```bash
+cd backend   # on Render: cd /opt/render/project/src/backend
+npm run db:baseline
+npm run db:migrate:deploy
 ```
 
 ---
