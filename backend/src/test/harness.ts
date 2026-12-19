@@ -216,7 +216,7 @@ export function makeUser(
   const user: TestUser = {
     id,
     role,
-    phone: `+6391700000${String(users.size).padStart(2, "0")}`,
+    phone: `+6390000000${String(users.size).padStart(2, "0")}`, // clearly fake test number
     municipality: role === Role.OFFICER ? null : "Alcala",
     isSuspended: false,
     isActive: true,

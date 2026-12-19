@@ -40,7 +40,7 @@ const profile = (role: UserRole): DbUserProfile => ({
   id: "uid-ana",
   firstName: "Ana",
   lastName: "Santos",
-  phone: "+639170000001",
+  phone: "+639000000001", // obviously fake
   role,
 });
 

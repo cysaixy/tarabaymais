@@ -12,8 +12,14 @@ phone going offline, and the screens.
 ## Before you start
 
 **Where to run it**
-- Use the deployed app: `TODO: app URL`. Or use a local copy (`npm run dev`
-  in `backend/` and `frontend/`).
+- Use the deployed app: **https://tarabaymais.vercel.app**. Its backend is
+  `https://tarabaymais-backend.onrender.com/api/v1` (both checked on
+  2026-12-19). Or use a local copy (`npm run dev` in `backend/` and
+  `frontend/`).
+- ⏱️ **Wake the backend first.** It sleeps when nobody uses it; on
+  2026-12-19 the first request took **2 min 20 s**. Before signing in, open
+  https://tarabaymais-backend.onrender.com/api/health and wait until it shows
+  `"status":"ok"`. Otherwise the first sign-in looks broken.
 - ⚠️ On the team's machines, `backend/.env` points at the **shared hosted
   database**. Everything you create in this test is a real record there.
   Start every name you type with **`[TEST]`**, so the team can find and remove
@@ -26,11 +32,16 @@ phone going offline, and the screens.
 
 **Accounts** (use Firebase test numbers only, never a real farmer's phone)
 
+Test numbers sign in with a fixed code instead of a real SMS. Find the
+numbers and their codes in the Firebase console → Authentication →
+Sign-in method → Phone → **Phone numbers for testing**. ⚠️ Never write the
+codes in this file; number plus code is enough to sign in to the live app.
+
 | Role | Phone number | Notes |
 | --- | --- | --- |
-| Farmer | `TODO` | Has, or will create, a farm in the technician's town |
-| Technician | `TODO` | Assigned to the same town as the farmer's farm |
-| Officer | `TODO` | |
+| Farmer | Either number in `FARMER_PHONE_NUMBERS`, `backend/src/utils/phone.ts` | The team's farmer test accounts. Has, or will create, a farm in the technician's town. |
+| Technician | `TODO` (not in the repo) | A test number whose account an officer has made a technician ("Mga Account") and assigned to the farmer's town |
+| Officer | `TODO` (not in the repo) | The team's officer test account. Staff roles are given only in "Mga Account" or with `backend/src/scripts/provisionAdminUser.ts`. |
 
 **Going offline**
 - **Phone:** turn on airplane mode.
@@ -104,6 +115,24 @@ screen in the app uses them yet (see `REFACTOR_PLAN.md`, L10).
 ---
 
 ## Results
+
+### Run 0: pre-check without signing in (Claude, 2026-12-19)
+
+Checked from a laptop browser and the command line against the deployed app.
+Nothing was signed in to and nothing was saved.
+
+| Check | Result | Notes |
+| --- | --- | --- |
+| App loads at https://tarabaymais.vercel.app | ✅ | HTML and PWA manifest served (200) |
+| Backend health `/api/health` | ✅ | `{"status":"ok"}`, but only after a 2 min 20 s cold start; the first try timed out at 90 s |
+| The live app calls the expected backend | ✅ | The deployed bundle uses `https://tarabaymais-backend.onrender.com/api/v1` |
+| Login page | ✅ | "Hakbang 1 sa 2 · Pumasok sa iyong account", "Ipadala ang code" and "Bagong magsasaka? Magparehistro" are shown |
+| Signed out, `/farmer`, `/technician`, `/officer/dashboard` and `/farmer/history/sync-queue` | ✅ | All go to `/login` |
+| Offline support files | ✅ | `sw.js` and its Workbox file are served, with 22 precached files |
+| The app really opens offline | ⏭️ | The embedded test browser refuses to register service workers, so this could not be checked here. It must be checked on a phone (A12). |
+| A1–A17, B1–B10, C1–C7 | ⏭️ | Need a person: signing in with a code on the live app, a real phone, and airplane mode |
+
+### Your runs
 
 Copy this table for each run. Mark each step ✅ pass, ❌ fail (say what
 happened), or ⏭️ skipped (say why).

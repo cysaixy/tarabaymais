@@ -75,8 +75,13 @@ in `REFACTOR_PLAN.md`.
 
 ## Pending
 
-- **You:** run `SMOKE_TEST.md` and fill in its results table. First fill in
-  the app URL and the test phone numbers (marked `TODO` there).
+- **You:** run `SMOKE_TEST.md` A1–C7 and fill in its results table.
+  - The app URL and the farmer test numbers are already filled in.
+  - Fill in the technician and officer test numbers, which are not in the
+    repo.
+  - Wake the backend first (`/api/health`); a cold start took 2 min 20 s.
+  - The most important check is A12, reopening the app offline: it can only
+    be tested on a real phone.
 - **You:** approve Phase 1. Then I push it, and start Phase 2 with B1, H6 and
   the High items.
 - Before Phase 2: a login for the local PostgreSQL 18 (it has pgvector), to
@@ -121,14 +126,17 @@ After Phase 1, 2026-12-19 (tests added; no app code changed):
 | Frontend lint | 0 problems | 0 problems |
 | Frontend tests | 151 / 151 (21 files) | 171 / 171 (23 files) |
 | Builds | Pass | Not rerun. App code is unchanged and the backend type check covers the new test files. |
-| Manual smoke test | — | Waiting for the team |
+| Manual smoke test | — | Run 0 pre-check (no sign-in) passed: the app, the backend health check, the login page and the signed-out redirects. A1–C7 are waiting for the team. |
 
 ## Open questions
 
 - `TODO` (team): which accounts and credentials PA-ISD will actually receive
   (Firebase, Supabase, Gemini, Vercel, Render). Work goes ahead assuming
   source code only, so this blocks nothing.
-- `TODO` (team): the app URL and the Firebase test phone numbers to use in
-  `SMOKE_TEST.md`.
+- `TODO` (team): the technician and officer Firebase test numbers for
+  `SMOKE_TEST.md`. The app URL and the farmer numbers are filled in.
+- Render cold start: the backend took 2 min 20 s to answer after being idle.
+  This is worth documenting as a known limitation in Phase 5 (free hosting
+  tier).
 - Fixing **B1** (duplicate offline records) changes sync behavior, so rule 6
   says ask first. Planned for the start of Phase 2 once you approve.
