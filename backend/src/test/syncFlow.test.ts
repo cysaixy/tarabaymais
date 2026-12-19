@@ -1,0 +1,167 @@
+// Harness first: it isolates the environment before any app code loads.
+import { db, makeUser, startTestApp, type TestApp } from "./harness";
+import { after, before, beforeEach, test } from "node:test";
+import assert from "node:assert/strict";
+import { Role } from "@prisma/client";
+
+/**
+ * POST /api/v1/sync: the offline queue a farmer's phone sends when it is back
+ * online. Ana owns cycle-ana on a farm in Alcala; Ben owns cycle-ben.
+ */
+const CYCLE_OWNER: Record<string, string> = { "cycle-ana": "ana", "cycle-ben": "ben" };
+
+let app: TestApp;
+
+before(async () => {
+  makeUser("ana", Role.FARMER);
+  makeUser("ben", Role.FARMER);
+  makeUser("tech-alcala", Role.TECHNICIAN, { municipality: "Alcala" });
+  app = await startTestApp();
+});
+after(() => app.close());
+
+beforeEach(() => {
+  db.reset();
+  db.on("cropCycle.findFirst", ({ where }: { where: { id: string; farm: { farmerId: string } } }) =>
+    CYCLE_OWNER[where.id] === where.farm.farmerId ? { id: where.id } : null,
+  );
+  db.on("cropCycle.findUnique", () => ({ farm: { municipality: "Alcala" } }));
+  db.on("user.findMany", () => [
+    { id: "tech-alcala", role: Role.TECHNICIAN, municipality: "Alcala" },
+  ]);
+});
+
+const sync = (as: string, actions: unknown[]) =>
+  app.call("POST", "/api/v1/sync", { as, json: { actions } });
+
+const observation = (clientRefId: string, payload: Record<string, unknown>) => ({
+  clientRefId,
+  actionType: "CREATE_OBSERVATION",
+  payload: { cropCycleId: "cycle-ana", title: "Butas ang dahon", ...payload },
+});
+
+test("a malformed batch is refused with 400 and nothing is saved", async () => {
+  assert.equal((await sync("ana", [])).status, 400);
+  assert.equal((await sync("ana", [{ clientRefId: "1", actionType: "DELETE_FARM", payload: {} }])).status, 400);
+  assert.equal(db.callsTo("observation.create").length, 0);
+});
+
+test("an offline observation and activity are saved to the farmer's own crop cycle", async () => {
+  const res = await sync("ana", [
+    observation("o1", { severity: "LOW" }),
+    {
+      clientRefId: "a1",
+      actionType: "CREATE_CROP_ACTIVITY",
+      payload: { cropCycleId: "cycle-ana", activityType: "FERTILIZER", costAmount: "350" },
+      clientTimestamp: "2026-12-01T08:00:00.000Z",
+    },
+  ]);
+  assert.equal(res.status, 200);
+  assert.deepEqual(
+    res.body.data.results.map((r: { status: string }) => r.status),
+    ["SUCCESS", "SUCCESS"],
+  );
+
+  const [obs] = db.created("observation");
+  assert.equal(obs?.farmerId, "ana");
+  assert.equal(obs?.cropCycleId, "cycle-ana");
+  assert.equal(obs?.severity, "LOW");
+
+  const [activity] = db.created("cropActivity");
+  assert.equal(activity?.cropCycleId, "cycle-ana");
+  assert.equal(activity?.costAmount, 350);
+  // With no performedAt, the time the farmer logged it offline is kept.
+  assert.equal((activity?.performedAt as Date).toISOString(), "2026-12-01T08:00:00.000Z");
+});
+
+test("records aimed at another farmer's crop cycle are not saved", async () => {
+  const res = await sync("ana", [
+    observation("o1", { cropCycleId: "cycle-ben" }),
+    { clientRefId: "a1", actionType: "CREATE_CROP_ACTIVITY", payload: { cropCycleId: "cycle-ben", activityType: "OTHER" } },
+  ]);
+  assert.deepEqual(
+    res.body.data.results.map((r: { status: string }) => r.status),
+    ["ORPHANED", "ORPHANED"],
+  );
+  assert.equal(db.created("observation").length, 0);
+  assert.equal(db.created("cropActivity").length, 0);
+});
+
+test("a HIGH or CRITICAL offline observation opens an expert case and alerts the technician", async () => {
+  await sync("ana", [observation("o1", { severity: "HIGH" }), observation("o2", { severity: "CRITICAL" })]);
+
+  const cases = db.created("expertRequest");
+  assert.equal(cases.length, 2);
+  assert.ok(cases.every((c) => c.status === "SUBMITTED" && typeof c.observationId === "string"));
+
+  const events = db.created("caseEvent");
+  assert.equal(events.length, 2);
+  assert.ok(events.every((e) => e.caseType === "EXPERT_REQUEST" && e.action === "CREATED" && e.actorId === "ana"));
+
+  const alerts = db.created("notification");
+  assert.equal(alerts.length, 2);
+  assert.ok(alerts.every((n) => n.userId === "tech-alcala" && n.type === "EXPERT_DISPATCH"));
+});
+
+test("a LOW or MEDIUM offline observation does not open a case", async () => {
+  await sync("ana", [observation("o1", { severity: "LOW" }), observation("o2", { severity: "MEDIUM" })]);
+  assert.equal(db.created("observation").length, 2);
+  assert.equal(db.created("expertRequest").length, 0);
+});
+
+test("one action that fails does not stop the rest of the batch", async () => {
+  let first = true;
+  db.on("observation.create", ({ data }: { data: Record<string, unknown> }) => {
+    if (first) {
+      first = false;
+      throw new Error("database hiccup");
+    }
+    return { id: "obs-ok", ...data };
+  });
+  const res = await sync("ana", [observation("o1", {}), observation("o2", {})]);
+  assert.deepEqual(
+    res.body.data.results.map((r: { status: string }) => r.status),
+    ["FAILED", "SUCCESS"],
+  );
+  assert.equal(res.body.data.failed, 1);
+});
+
+/** Saves observations in memory so a repeated sync can find the first copy. */
+function rememberObservations(): void {
+  const saved: Record<string, unknown>[] = [];
+  db.on("observation.create", ({ data }: { data: Record<string, unknown> }) => {
+    const row = { id: `obs-${saved.length + 1}`, ...data };
+    saved.push(row);
+    return row;
+  });
+  db.on("observation.findFirst", ({ where }: { where: { idempotencyKey?: string; farmerId: string } }) =>
+    saved.find((o) => o.idempotencyKey === where.idempotencyKey && o.farmerId === where.farmerId) ?? null,
+  );
+}
+
+test("resending a batch with the same idempotency key in the payload saves it once", async () => {
+  rememberObservations();
+  const batch = [observation("o1", { severity: "HIGH", idempotencyKey: "idem-1" })];
+  const first = await sync("ana", batch);
+  const again = await sync("ana", batch);
+
+  assert.equal(db.created("observation").length, 1);
+  assert.equal(db.created("expertRequest").length, 1);
+  assert.equal(again.body.data.results[0].serverId, first.body.data.results[0].serverId);
+});
+
+test(
+  "resending a batch the way the app queues it (key on the action) saves it once",
+  {
+    todo:
+      "Known bug B1 (REFACTOR_PLAN.md): the app puts idempotencyKey on the action, " +
+      "but the server only reads payload.idempotencyKey, so a retried sync saves a duplicate.",
+  },
+  async () => {
+    rememberObservations();
+    const batch = [{ ...observation("o1", { severity: "HIGH" }), idempotencyKey: "idem-2" }];
+    await sync("ana", batch);
+    await sync("ana", batch);
+    assert.equal(db.created("observation").length, 1);
+  },
+);
