@@ -16,16 +16,19 @@ in `REFACTOR_PLAN.md`.
   - No secrets were found in the pushed files.
 - Repo layout: one git repo holding both `frontend/` and `backend/`, so the
   tag and branch were made once.
-- Phase: **1 (Safety net) done, committed locally. Waiting for the manual
-  smoke test results and approval before Phase 2.**
+- Phase 1 pushed on 2026-12-19 (`dedaf32`), after the same conflict and
+  secret check.
+- Phase: **2 (High-priority fixes) done, committed locally (7 commits after
+  `dedaf32`, not pushed). Waiting for approval before Phase 3.**
 
 ## Safety rule setup
 
 | Rule | Status |
 | --- | --- |
 | 1. Work committed, tag `v1.0-championship`, branch `turnover/main` | Done. The only uncommitted files were two untracked pitch PDFs (`PGC-Pitch-Best-Answers.pdf`, `PGC-Pitch-Questions.pdf`). They were never committed, and the team has since deleted them. |
-| 2. One phase at a time, stop for approval, no push without it | Phase 0 approved and pushed. Phase 1 committed locally; push waits for approval. |
-| 4. Local or disposable databases only | Backend tests ran with `.env` replaced by an empty file and `DATABASE_URL` pointed at a dead local port. The new HTTP tests (`backend/src/test/`) isolate themselves even with a real `.env`: fake DB, fake sign-in, fake Gemini, all outside network blocked (checked 2026-12-19). `backend/.env` on this machine points at the team's shared hosted DB, so never run `npm start` (its `prestart` touches the DB), the seed or `initDb` with it. |
+| 2. One phase at a time, stop for approval, no push without it | Phases 0 and 1 approved and pushed. Phase 2 committed locally; push waits for approval. |
+| 3. Test before and after major changes | Phase 2: every fix was checked before and after, and the B1 tests were shown to fail without the fix. The H1 migration change was tested on throwaway databases in three states. |
+| 4. Local or disposable databases only | Backend tests ran with `.env` replaced by an empty file and `DATABASE_URL` pointed at a dead local port. The new HTTP tests (`backend/src/test/`) isolate themselves even with a real `.env`: fake DB, fake sign-in, fake Gemini, all outside network blocked (checked 2026-12-19). `backend/.env` on this machine points at the team's shared hosted DB, so never run `npm start` (its `prestart` touches the DB), the seed or `initDb` with it. The seed and `initDb` now refuse a non-local DB themselves (H5). Phase 2's migration tests used a throwaway PostgreSQL 18 started from the installed programs in a scratch folder on port 55432. It was deleted afterwards, the installed service was untouched, and `.env` was moved aside during the runs. |
 | 5. No secrets printed or committed | Secret scan printed file names and commits only. |
 | 9. Keep this file updated | Yes |
 
@@ -73,6 +76,47 @@ in `REFACTOR_PLAN.md`.
 
     See `REFACTOR_PLAN.md`.
 
+- Phase 1 approved and pushed, 2026-12-19.
+
+- Phase 2 (2026-12-19). One commit per fix, all on `turnover/main`:
+
+  | Item | Commit | What changed |
+  | --- | --- | --- |
+  | H6 | `4df02ba` | The backend no longer logs the start of the Supabase service-role key. |
+  | H2 | `d5be14b` | `opencode.json` untracked and ignored. The file stays on disk, and history is not rewritten. |
+  | B1 | `fd4f0b1` | Retried offline observations are saved once: `/sync` reads the key where the app puts it, and the photo upload accepts it. No app change, no schema change. |
+  | H3 | `4cbaf58` | The two demo farmer numbers moved from the code to `DEMO_FARMER_PHONES` (empty by default). |
+  | H5 | `a147d7f` | The demo seed (and its `--cleanup`) and `initDb` refuse a non-local DB unless `ALLOW_REMOTE_DB=true`. |
+  | H1 | `9848ad2` | `prestart` baselines only a database that has tables but no migration history. Fresh installs now work. Plain Node, no bash. |
+
+  - Found, recorded and **not fixed** (rule 6): **B2**, a retried sync can
+    still duplicate crop activities and disaster reports. Fixing it needs a
+    new migration.
+  - Local only: `DEMO_FARMER_PHONES` was added to this machine's
+    `backend/.env` (git-ignored) with the two numbers, so local behavior is
+    unchanged.
+
+## Deploy notes for the team (when `turnover/main` reaches Render)
+
+- Optional: set `DEMO_FARMER_PHONES` on Render to the two farmer test
+  numbers, to keep their special farmer handling. Without it they sign in
+  like any other number.
+- `prestart` now runs `node scripts/baseline-migrations.cjs` instead of bash.
+  On Render's database, which is already fully tracked, it does nothing. This
+  was tested on a copy in the same state.
+- No database schema change in Phase 2.
+
+## Secrets to rotate
+
+- `opencode.json` (H2) held a password for a **local** Postgres. It is still
+  in git history (commit `5ad263c`). The file's owner should change that
+  password if it is used anywhere else.
+- Supabase service-role key (H6): the key on this machine is the JWT kind, and
+  its first 12 characters (the ones that were logged) are the standard public
+  JWT header, so nothing secret was exposed. `TODO` (team): confirm Render
+  uses the same kind of key. If it uses a newer `sb_secret_…` key, 2 secret
+  characters reached the Render logs; rotating is optional.
+
 ## Pending
 
 - **You:** run `SMOKE_TEST.md` A1–C7 and fill in its results table.
@@ -82,10 +126,11 @@ in `REFACTOR_PLAN.md`.
   - Wake the backend first (`/api/health`); a cold start took 2 min 20 s.
   - The most important check is A12, reopening the app offline: it can only
     be tested on a real phone.
-- **You:** approve Phase 1. Then I push it, and start Phase 2 with B1, H6 and
-  the High items.
-- Before Phase 2: a login for the local PostgreSQL 18 (it has pgvector), to
-  create a throwaway test database.
+  - Run it again after Phase 2 is deployed, especially A10–A15 (offline sync,
+    B1).
+- **You:** approve Phase 2. Then I push it, and start Phase 3.
+- **You:** say whether to fix B2 (needs a new migration). I'd do it in
+  Phase 3.
 - Before Phase 4: install Docker Desktop. It isn't installed on this machine,
   and neither is WSL.
 
@@ -128,6 +173,22 @@ After Phase 1, 2026-12-19 (tests added; no app code changed):
 | Builds | Pass | Not rerun. App code is unchanged and the backend type check covers the new test files. |
 | Manual smoke test | — | Run 0 pre-check (no sign-in) passed: the app, the backend health check, the login page and the signed-out redirects. A1–C7 are waiting for the team. |
 
+After Phase 2, 2026-12-19. Backend tests ran with `.env` moved aside.
+
+| Check | Before | After |
+| --- | --- | --- |
+| Backend type check | Pass | Pass |
+| Backend tests | 169 pass + 2 `todo` of 171 | **180 / 180**. The 2 B1 `todo` tests now pass, plus 9 new tests. |
+| Backend build | Pass | Pass |
+| Frontend type check, lint | Pass, 0 problems | Pass, 0 problems. No frontend change. |
+| Frontend tests | 171 / 171 | 171 / 171 |
+| Frontend build | Pass (1.29 MB chunk warning) | Pass (same warning, M4) |
+| B1 tests without the fix | — | 4 fail, so the tests do catch the bug |
+| `prestart` on an **empty** database (throwaway) | Exit 1: P3018, `relation "users" does not exist` | Exit 0, 18/18 migrations applied |
+| `prestart` on a **fully tracked** database (Render today) | — | Does nothing; "No pending migrations" |
+| `prestart` on a **legacy** database (11 migrations' tables, no history) | Exit 0, 18/18 | Exit 0, 18/18. The schema is identical to the old script's result and to a fresh install. |
+| Seed and `initDb` against a remote URL (fake host) | Would run | Refused, exit 1. A local URL is let through. `initDb` still runs when `NODE_ENV=production`. |
+
 ## Open questions
 
 - `TODO` (team): which accounts and credentials PA-ISD will actually receive
@@ -138,5 +199,6 @@ After Phase 1, 2026-12-19 (tests added; no app code changed):
 - Render cold start: the backend took 2 min 20 s to answer after being idle.
   This is worth documenting as a known limitation in Phase 5 (free hosting
   tier).
-- Fixing **B1** (duplicate offline records) changes sync behavior, so rule 6
-  says ask first. Planned for the start of Phase 2 once you approve.
+- **B1** fixed in Phase 2, approved by "Approve, push, Phase 2".
+- **B2** (activities and disaster reports can still duplicate on a retried
+  sync): fix in Phase 3? Rule 6 says ask first.

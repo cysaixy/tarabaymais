@@ -39,7 +39,7 @@ codes in this file; number plus code is enough to sign in to the live app.
 
 | Role | Phone number | Notes |
 | --- | --- | --- |
-| Farmer | Either number in `FARMER_PHONE_NUMBERS`, `backend/src/utils/phone.ts` | The team's farmer test accounts. Has, or will create, a farm in the technician's town. |
+| Farmer | Either of the team's two farmer test numbers. They are listed in `DEMO_FARMER_PHONES` in the backend `.env` (Phase 2 moved them out of the code) and in the Firebase list above. | The team's farmer test accounts. Has, or will create, a farm in the technician's town. |
 | Technician | `TODO` (not in the repo) | A test number whose account an officer has made a technician ("Mga Account") and assigned to the farmer's town |
 | Officer | `TODO` (not in the repo) | The team's officer test account. Staff roles are given only in "Mga Account" or with `backend/src/scripts/provisionAdminUser.ts`. |
 
@@ -73,7 +73,7 @@ codes in this file; number plus code is enough to sign in to the live app.
 | A12 | **Reopen the app offline while signed in.** Still in airplane mode, close the app fully (swipe it away), then open it from the home screen. | Goes straight to the farmer home screen, **not** the login page. The 3 records are still under "Hindi pa naipapadala". |
 | A13 | Turn airplane mode **off**. | The banner changes to "May signal na!". |
 | A14 | Tap "Ipadala ngayon" (or wait for the automatic send). | "Lahat ng nakabinbing record ay naipadala na sa server." The queue shows "Walang pending na tala sa offline queue." |
-| A15 | Check Talaan → "Mga napansin", "Mga gawain" and "Mga ulat ng pinsala". | Each offline record appears **exactly once**, with its photo. The HIGH observation opened a case. ⚠️ Known bug B1: if the connection dropped mid-send, a record may appear twice. Note any duplicates in the results. |
+| A15 | Check Talaan → "Mga napansin", "Mga gawain" and "Mga ulat ng pinsala". | Each offline record appears **exactly once**, with its photo. The HIGH observation opened a case. ⚠️ Bug B1 (duplicate observations after a dropped connection) is fixed in Phase 2, but only once that code is deployed; until then a duplicate can still happen on the live app. Activities and damage reports can still duplicate (B2). Note any duplicates in the results. |
 | A16 | In the address bar, open `/technician`, then `/officer/dashboard`. | Bounced back to the farmer home both times. |
 | A17 | Sign out from "Aking account". Reopen the app. | Shows the login page. |
 

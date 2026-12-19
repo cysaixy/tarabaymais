@@ -83,7 +83,12 @@ All are validated in `backend/src/config/env.ts`.
 
 - **Required:** `DATABASE_URL`, `FIREBASE_PROJECT_ID`, `SUPABASE_URL`,
   `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`.
-- **Optional:** everything else.
+- **Optional:** everything else. Added in Phase 2:
+  - `DEMO_FARMER_PHONES`: comma-separated demo farmer numbers, empty by
+    default (H3);
+  - `ALLOW_REMOTE_DB`: lets the demo seed and `initDb` run against a
+    non-local database on purpose (H5). Not in `env.ts`, since only those
+    scripts read it.
 - **Not validated:** `DIRECT_URL` is read by `prisma.config.ts` but is missing
   from `env.ts` (see L6).
 
@@ -131,6 +136,9 @@ Only file names and commits were printed, never the values.
 
 ### High
 
+**Status after Phase 2 (2026-12-19):** H1, H2, H3, H5, H6 and B1 are fixed.
+See `TURNOVER_PROGRESS.md` for the commits and tests. H4 is Phases 4 and 5.
+
 | # | Item | Where | Effort | Risk |
 | --- | --- | --- | --- | --- |
 | H1 | **Bug, ask before fixing.** `npm start` runs `prestart`, which first runs `db:baseline`. That marks the first 11 migrations as applied *without running them*, then runs `migrate deploy`. On an empty database (PA-ISD's install, Docker) the base tables would never be created, so later migrations would likely fail. It also needs `bash`. Fix: take baselining out of `prestart` and keep it as a one-off manual command. | `backend/package.json`, `backend/scripts/baseline-migrations.*` | S | M (changes the Render deploy) |
@@ -145,6 +153,7 @@ Only file names and commits were printed, never the values.
 
 | # | Item | Where | Effort | Risk |
 | --- | --- | --- | --- | --- |
+| B2 | **Bug, ask before fixing (found in Phase 2).** Same cause as B1 for the other offline records. A retried sync can still save a crop activity or disaster report twice, because those tables have no idempotency key. This is lower harm than B1, since they open no case and send no alert. Fix: a **new** migration adding a nullable unique `idempotency_key` to both tables, the same as observations, then the same check in `/sync`. It needs a migration, so test it on a throwaway database. | `backend/prisma/`, `backend/src/services/sync.service.ts` | S | M (schema change) |
 | M1 | Split oversized files into components and hooks with no UI change. `FarmerDashboardPage.tsx` 2126 lines, `TechnicianDashboardPage.tsx` 1318, `officerAnalyticsController.ts` 987, `FarmerOnboardingPage.tsx` 985, `FarmDetailsPage.tsx` 871, `FarmerScannerPage.tsx` 798, `weather.service.ts` 708. | frontend pages, backend controller | L | M |
 | M2 | The same GPS-to-barangay autofill block (accuracy levels and toast text) is copied in two pages. Extract a shared hook. | `FarmerOnboardingPage.tsx`, `AddFarmPage.tsx` | S | L |
 | M3 | Merge duplicated helpers: `friendlyAuthError` (3 copies), `toNumber` (2 backend, 2 frontend), `formatDate`/`dateLabel`, `inputClass`/`labelClass`, `KpiCard`, `StatusPill`, `ReviewDialog`, `LocationMapController` (2 each). | frontend `src/`, backend `src/` | M | L |
@@ -243,5 +252,7 @@ The team asked Claude to pick the best option for each Phase 0 question.
 
 - **Docker is not installed on this machine** (and neither is WSL). Phase 4
   needs Docker Desktop.
-- Phase 2 testing needs a login for the local PostgreSQL 18, to create a
-  throwaway database.
+- ~~Phase 2 testing needs a login for the local PostgreSQL 18.~~ Not needed:
+  Phase 2 started a separate throwaway server from the installed PostgreSQL 18
+  programs (its own folder and port 55432, no password), then deleted it. The
+  installed service was not touched.
