@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef } from "react";
+import "../../lib/leafletFix";
 import { MapContainer, TileLayer, useMap, CircleMarker, Popup, Tooltip } from "react-leaflet";
 import type { CircleMarker as LeafletCircleMarker, LatLngBoundsExpression } from "leaflet";
 import { MapPin, AlertTriangle, CheckCircle2 } from "lucide-react";

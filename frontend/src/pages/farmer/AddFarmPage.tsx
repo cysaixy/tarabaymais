@@ -14,6 +14,7 @@ import {
   useLocationAutofill,
   type LocationAutofillMessages,
 } from "../../hooks/useLocationAutofill";
+import "../../lib/leafletFix";
 import { MapContainer, TileLayer, useMap } from "react-leaflet";
 import L from "leaflet";
 import { FarmerPageHeader } from "../../components/farmer/FarmerPageHeader";
