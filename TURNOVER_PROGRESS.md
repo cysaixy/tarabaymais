@@ -61,14 +61,19 @@ in `REFACTOR_PLAN.md`.
 - 2026-12-21, on your "did you check it all?": the checks that don't need
   Docker were redone exactly as written (below). Two more fixes:
   `f0bbd90`, `052f578`.
-- Nothing since `000b144` is pushed; every commit after it waits for your go-ahead (`git log 000b144..`).
+- Pushed on 2026-12-21 on your "Push it" (`000b144..ce4b81e`, 16 commits).
+  It was a fast-forward, the branch still merges into `main` without
+  conflicts, and no secrets or real-looking phone numbers were in the added
+  lines. `main` (`6883919`) and the tag (`a5b0bb3`) were not touched. Both
+  Vercel preview builds of `ce4b81e` succeeded (16:43 and 16:45 UTC on
+  2026-12-20). This record was pushed right after.
 
 ## Safety rule setup
 
 | Rule | Status |
 | --- | --- |
 | 1. Work committed, tag `v1.0-championship`, branch `turnover/main` | Done. The only uncommitted files were two untracked pitch PDFs (`PGC-Pitch-Best-Answers.pdf`, `PGC-Pitch-Questions.pdf`). They were never committed, and the team has since deleted them. |
-| 2. One phase at a time, stop for approval, no push without it | Phases 0 and 1 approved and pushed. Phase 2 was pushed by your own terminal `git push` (2026-12-19); left in place rather than force-pushed. B3, the startup-script fix and Phase 3 Medium pushed on 2026-12-20 on your "push it", and Phase 3 Low on your "Push it". You said to go on through Phases 4–7 without stopping between them. |
+| 2. One phase at a time, stop for approval, no push without it | Phases 0 and 1 approved and pushed. Phase 2 was pushed by your own terminal `git push` (2026-12-19); left in place rather than force-pushed. B3, the startup-script fix and Phase 3 Medium pushed on 2026-12-20 on your "push it", and Phase 3 Low on your "Push it". You said to go on through Phases 4–7 without stopping between them. Phases 4–7 so far (`000b144..ce4b81e`) pushed on 2026-12-21 on your "Push it". |
 | 3. Test before and after major changes | Phase 2: every fix was checked before and after, and the B1 tests were shown to fail without the fix. The H1 migration change was tested on throwaway databases in three states. Phase 3: type check, lint, tests and build before and after every commit; B2's tests failed before the fix; moved screen parts were rendered old and new and gave identical HTML. |
 | 4. Local or disposable databases only | Phases 6 and 7: the demo dump, its restore, `schema.sql` and the packaged API all used new databases on the same throwaway PostgreSQL 18, with `backend/.env` moved aside whenever a command could read it; the package itself has no `.env`. Phase 4: the demo seed and the Docker start script ran only on a throwaway PostgreSQL 18 (port 55432) with `backend/.env` moved aside, because the script's steps read `.env` and the real one points at the shared database. The demo seed itself refuses any database that isn't this machine or a Docker service, even with `ALLOW_REMOTE_DB=true`. Earlier: backend tests ran with `.env` replaced by an empty file and `DATABASE_URL` pointed at a dead local port. The new HTTP tests (`backend/src/test/`) isolate themselves even with a real `.env`: fake DB, fake sign-in, fake Gemini, all outside network blocked (checked 2026-12-19). `backend/.env` on this machine points at the team's shared hosted DB, so never run `npm start` (its `prestart` touches the DB), the seed or `initDb` with it. The seed and `initDb` now refuse a non-local DB themselves (H5). Phase 2's migration tests used a throwaway PostgreSQL 18 started from the installed programs in a scratch folder on port 55432. It was deleted afterwards, the installed service was untouched, and `.env` was moved aside during the runs. |
 | 5. No secrets printed or committed | Secret scan printed file names and commits only. |
