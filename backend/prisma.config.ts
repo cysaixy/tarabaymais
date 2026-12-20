@@ -7,6 +7,7 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    url: process.env.DIRECT_URL ?? env("DATABASE_URL"),
+    // An empty DIRECT_URL= line counts as unset, so it falls back too.
+    url: process.env.DIRECT_URL || env("DATABASE_URL"),
   },
 });

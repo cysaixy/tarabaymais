@@ -43,7 +43,8 @@ const BASELINE = [
 const CHECK_ONLY = process.argv.includes("--check");
 
 async function main() {
-  const url = process.env.DIRECT_URL ?? process.env.DATABASE_URL;
+  // An empty DIRECT_URL= line counts as unset, like in prisma.config.ts.
+  const url = process.env.DIRECT_URL || process.env.DATABASE_URL;
   if (!url) {
     console.error("❌ DATABASE_URL is not set.");
     process.exit(1);
