@@ -67,6 +67,14 @@ in `REFACTOR_PLAN.md`.
   lines. `main` (`6883919`) and the tag (`a5b0bb3`) were not touched. Both
   Vercel preview builds of `ce4b81e` succeeded (16:43 and 16:45 UTC on
   2026-12-20). This record was pushed right after.
+- 2026-12-21, on your "Open a PR for the team": pull request
+  [cysaixy/tarabaymais#1](https://github.com/cysaixy/tarabaymais/pull/1),
+  `turnover/main` into `main` at `2e90df2` (74 commits). GitHub reports it
+  mergeable with no conflicts, and the 3 Vercel checks passed. Nothing was
+  pushed to `main`, so the "never push to `main`" rule still holds. The team
+  merges it, with "Create a merge commit" so every commit keeps its author.
+  Merging most likely deploys the web app to production on Vercel; see
+  "Deploy notes for the team" below.
 
 ## Safety rule setup
 
