@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="780" viewBox="0 0 1280 780" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#4d6680"/></marker>
+  </defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="34" font-size="20" font-weight="700" fill="#1f2a1f">TarabayMais architecture</text>
+  <text x="30" y="54" font-size="12" fill="#4a554a">Production: web app on Vercel, API on Render, database and storage on Supabase. Docker demo: nginx, API, PostgreSQL + pgvector, Redis and the Firebase Auth emulator as containers.</text>
+
+  <!-- Clients -->
+  <rect x="30" y="80" width="260" height="70" rx="8" fill="#eef3ee" stroke="#9aa89a"/>
+  <text x="44" y="105" font-size="14" font-weight="700" fill="#1f2a1f">Web hosting</text>
+  <text x="44" y="124" font-size="12" fill="#333">Vercel (production)</text>
+  <text x="44" y="141" font-size="12" fill="#333">nginx container (Docker demo)</text>
+
+  <rect x="30" y="200" width="260" height="140" rx="8" fill="#f4f8ef" stroke="#2f5d3a" stroke-width="1.5"/>
+  <text x="44" y="225" font-size="14" font-weight="700" fill="#1f2a1f">Farmer's phone</text>
+  <text x="44" y="246" font-size="12" fill="#333">TarabayMais web app (React PWA),</text>
+  <text x="44" y="263" font-size="12" fill="#333">Filipino screens</text>
+  <text x="44" y="284" font-size="12" fill="#333">Service worker: app works offline</text>
+  <text x="44" y="301" font-size="12" fill="#333">IndexedDB queue: actions saved</text>
+  <text x="44" y="318" font-size="12" fill="#333">offline, sent later to /sync</text>
+
+  <rect x="30" y="370" width="260" height="100" rx="8" fill="#f4f8ef" stroke="#2f5d3a" stroke-width="1.5"/>
+  <text x="44" y="395" font-size="14" font-weight="700" fill="#1f2a1f">Technician / officer browser</text>
+  <text x="44" y="416" font-size="12" fill="#333">Same web app: dashboard with</text>
+  <text x="44" y="433" font-size="12" fill="#333">cases, map, analytics, exports,</text>
+  <text x="44" y="450" font-size="12" fill="#333">accounts, knowledge base</text>
+
+  <!-- API -->
+  <rect x="390" y="200" width="300" height="290" rx="8" fill="#eef2f7" stroke="#4d6680" stroke-width="1.5"/>
+  <text x="404" y="225" font-size="14" font-weight="700" fill="#1f2a1f">API (Node 24, Express 5)</text>
+  <text x="404" y="243" font-size="12" fill="#333">Render (production) · container (demo)</text>
+  <rect x="404" y="256" width="272" height="34" rx="5" fill="#ffffff" stroke="#b5c2d0"/>
+  <text x="414" y="277" font-size="12" fill="#333">helmet · CORS allow-list · rate limits</text>
+  <rect x="404" y="296" width="272" height="34" rx="5" fill="#ffffff" stroke="#b5c2d0"/>
+  <text x="414" y="317" font-size="12" fill="#333">authenticate (Firebase ID token) → role check</text>
+  <rect x="404" y="336" width="272" height="34" rx="5" fill="#ffffff" stroke="#b5c2d0"/>
+  <text x="414" y="357" font-size="12" fill="#333">routes → controllers → services (/api/v1)</text>
+  <rect x="404" y="376" width="272" height="34" rx="5" fill="#ffffff" stroke="#b5c2d0"/>
+  <text x="414" y="397" font-size="12" fill="#333">Prisma 7 (adapter-pg) · zod checks</text>
+  <rect x="404" y="416" width="272" height="60" rx="5" fill="#ffffff" stroke="#b5c2d0"/>
+  <text x="414" y="436" font-size="12" fill="#333">AI: scan, RAG chat, knowledge processing</text>
+  <text x="414" y="453" font-size="12" fill="#333">Cases, analytics, exports (Excel, CSV, PDF)</text>
+  <text x="414" y="470" font-size="12" fill="#333">Notifications, offline sync</text>
+
+  <!-- Data stores -->
+  <rect x="330" y="560" width="200" height="86" rx="8" fill="#fbf6ea" stroke="#a88a3d"/>
+  <text x="344" y="584" font-size="14" font-weight="700" fill="#1f2a1f">PostgreSQL + pgvector</text>
+  <text x="344" y="603" font-size="12" fill="#333">16 tables; knowledge chunks</text>
+  <text x="344" y="620" font-size="12" fill="#333">with 768-dim embeddings</text>
+  <text x="344" y="637" font-size="11" fill="#666">Supabase (prod) · container (demo)</text>
+
+  <rect x="550" y="560" width="150" height="86" rx="8" fill="#fbf6ea" stroke="#a88a3d"/>
+  <text x="564" y="584" font-size="14" font-weight="700" fill="#1f2a1f">Redis</text>
+  <text x="564" y="603" font-size="12" fill="#333">Cache only,</text>
+  <text x="564" y="620" font-size="12" fill="#333">optional</text>
+
+  <rect x="720" y="560" width="160" height="86" rx="8" fill="#fbf6ea" stroke="#a88a3d"/>
+  <text x="734" y="584" font-size="14" font-weight="700" fill="#1f2a1f">Supabase Storage</text>
+  <text x="734" y="603" font-size="12" fill="#333">Photos (public bucket)</text>
+  <text x="734" y="620" font-size="12" fill="#333">Knowledge files</text>
+  <text x="734" y="637" font-size="12" fill="#333">(private bucket)</text>
+
+  <!-- External services -->
+  <rect x="930" y="80" width="320" height="70" rx="8" fill="#f7eef0" stroke="#9a5b6a"/>
+  <text x="944" y="105" font-size="14" font-weight="700" fill="#1f2a1f">Firebase Authentication</text>
+  <text x="944" y="124" font-size="12" fill="#333">Phone number + one-time code (SMS)</text>
+  <text x="944" y="141" font-size="12" fill="#333">Demo: Auth emulator container, no SMS</text>
+
+  <rect x="930" y="170" width="320" height="52" rx="8" fill="#f7eef0" stroke="#9a5b6a"/>
+  <text x="944" y="193" font-size="14" font-weight="700" fill="#1f2a1f">Firebase Cloud Messaging</text>
+  <text x="944" y="211" font-size="12" fill="#333">Push notifications to phones</text>
+
+  <rect x="930" y="242" width="320" height="70" rx="8" fill="#f7eef0" stroke="#9a5b6a"/>
+  <text x="944" y="266" font-size="14" font-weight="700" fill="#1f2a1f">Google Gemini API</text>
+  <text x="944" y="285" font-size="12" fill="#333">Leaf-photo diagnosis, Maisy's answers,</text>
+  <text x="944" y="302" font-size="12" fill="#333">embeddings, document processing</text>
+
+  <rect x="930" y="332" width="320" height="52" rx="8" fill="#f7eef0" stroke="#9a5b6a"/>
+  <text x="944" y="355" font-size="14" font-weight="700" fill="#1f2a1f">Semaphore SMS (optional)</text>
+  <text x="944" y="373" font-size="12" fill="#333">Case results and announcements by SMS</text>
+
+  <rect x="930" y="430" width="320" height="130" rx="8" fill="#ffffff" stroke="#9a5b6a" stroke-dasharray="5 4"/>
+  <text x="944" y="452" font-size="12" font-weight="700" fill="#6b4a52">Called by the browser directly (no key)</text>
+  <rect x="944" y="462" width="292" height="40" rx="6" fill="#f7eef0" stroke="#9a5b6a"/>
+  <text x="956" y="487" font-size="13" fill="#1f2a1f">Open-Meteo: weather and place search</text>
+  <rect x="944" y="510" width="292" height="40" rx="6" fill="#f7eef0" stroke="#9a5b6a"/>
+  <text x="956" y="535" font-size="13" fill="#1f2a1f">OpenStreetMap: map tiles</text>
+
+  <!-- Arrows: clients -->
+  <path d="M160,200 V150" stroke="#4d6680" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+  <text x="168" y="181" font-size="11" fill="#4d6680">loads the app</text>
+  <path d="M290,215 H330 V170 H900 V115 H928" stroke="#4d6680" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+  <text x="560" y="163" font-size="11" fill="#4d6680">sign in: phone + code → ID token</text>
+  <path d="M290,270 H388" stroke="#4d6680" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+  <text x="300" y="262" font-size="11" fill="#4d6680">HTTPS + token</text>
+  <path d="M290,420 H388" stroke="#4d6680" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+  <text x="300" y="412" font-size="11" fill="#4d6680">HTTPS + token</text>
+  <path d="M160,470 V720 H1090 V562" stroke="#4d6680" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+  <text x="600" y="712" font-size="11" fill="#4d6680">weather, place names, map tiles (internet)</text>
+
+  <!-- Arrows: API to data -->
+  <path d="M470,490 V558" stroke="#4d6680" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+  <path d="M625,490 V558" stroke="#4d6680" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+  <path d="M690,470 H800 V558" stroke="#4d6680" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+
+  <!-- Arrows: API to external services -->
+  <path d="M690,215 H860 V130 H928" stroke="#4d6680" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+  <text x="700" y="209" font-size="11" fill="#4d6680">verify token, roles</text>
+  <path d="M690,240 H880 V196 H928" stroke="#4d6680" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+  <text x="700" y="234" font-size="11" fill="#4d6680">push</text>
+  <path d="M690,277 H928" stroke="#4d6680" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+  <text x="700" y="271" font-size="11" fill="#4d6680">AI requests</text>
+  <path d="M690,358 H928" stroke="#4d6680" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+  <text x="700" y="352" font-size="11" fill="#4d6680">SMS</text>
+</svg>
