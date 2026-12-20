@@ -75,6 +75,15 @@ in `REFACTOR_PLAN.md`.
   merges it, with "Create a merge commit" so every commit keeps its author.
   Merging most likely deploys the web app to production on Vercel; see
   "Deploy notes for the team" below.
+- 2026-12-21, on your "merge it to main": PR #1 merged with a merge commit
+  (`ab1f739`, 75 commits, head `3ecb4cd`). Before merging it was still
+  mergeable, `main` had no new commits, and the 3 Vercel checks on
+  `3ecb4cd` passed. `main` was `6883919` and now holds all of
+  `turnover/main`. This replaces the "never push to `main`" rule for this
+  merge only; nothing was pushed to `main` directly. The `turnover/main`
+  branch stays. Vercel started production builds of `ab1f739` for both
+  projects right after. Render: still unknown whether it deploys `main` (see
+  Pending); if it does, the B3 and B2 migrations apply at its next start.
 
 ## Safety rule setup
 
