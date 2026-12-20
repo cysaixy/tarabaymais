@@ -11,6 +11,7 @@ import { GROWTH_STAGE_SQL_CASE } from "../lib/growthStage";
 import { computeScanVerdict } from "../lib/scanVerdict";
 import { staffMunicipality } from "../lib/jurisdiction";
 import { barangayWhere } from "../lib/farmSqlScope";
+import { toNumber } from "../lib/toNumber";
 
 // ── Cache ────────────────────────────────────────────────────────────────
 const CACHE_PREFIX = "officer:analytics";
@@ -38,20 +39,6 @@ const SEVERITY_ORDER: Record<string, number> = {
   medium: 2,
   low: 3,
 };
-
-function toNumber(v: unknown): number {
-  if (v === null || v === undefined) return 0;
-  if (typeof v === "bigint") return Number(v);
-  if (typeof v === "number") return v;
-  if (
-    typeof v === "object" &&
-    v !== null &&
-    typeof (v as { toNumber?: () => number }).toNumber === "function"
-  ) {
-    return (v as { toNumber: () => number }).toNumber();
-  }
-  return Number(v);
-}
 
 function parseDateRange(from?: string, to?: string): { from: Date; to: Date } {
   const toDate = to
