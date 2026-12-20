@@ -61,7 +61,7 @@ in `REFACTOR_PLAN.md`.
 - 2026-12-21, on your "did you check it all?": the checks that don't need
   Docker were redone exactly as written (below). Two more fixes:
   `f0bbd90`, `052f578`.
-- Nothing since `000b144` is pushed: 14 commits wait for your go-ahead.
+- Nothing since `000b144` is pushed; every commit after it waits for your go-ahead (`git log 000b144..`).
 
 ## Safety rule setup
 
