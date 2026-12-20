@@ -645,14 +645,25 @@ the throwaway PostgreSQL 18; `backend/.env` was moved aside.
   - npm 11 skips install scripts for 3 frontend packages until they are
     allowed (`npm install-scripts approve`). Everything still passes, so I
     left it: allowing them is a decision about running their code.
-- Found in Phase 4, reported and not changed (rule 6):
-  - **The AI result never shows in the observation history.**
-    `FarmerObservationsHistoryPage.tsx` (and Maisy's mood text in
-    `lib/maisyMood.ts`) read `aiDiagnosis.condition`, but the scanner saves
-    the scan result as `aiDiagnosis`, which has `diseaseNameFil` and
-    `diseaseDetected` and no `condition`. No code anywhere sets `condition`.
-    So an observation saved from a scan shows no AI label in the history,
-    and Maisy's message falls back to the title. The fix would read
-    `condition ?? diseaseNameFil ?? diseaseDetected`. It changes what farmers
-    see, so it waits for your yes. The demo data saves the same shape as the
-    scanner, so the demo shows the same behavior.
+- Found in Phase 4:
+  - **The AI result never shows in the observation history.** Fixed on
+    2026-12-21 in `baf77b9`, on your "Fix it". The history, its "Nasuri"
+    count, the Excel export and Maisy's message read `aiDiagnosis.condition`,
+    which nothing sets; the scanner saves `diseaseNameFil` and
+    `diseaseDetected`. New `lib/aiResult.ts` reads the result in the
+    scanner's words (the Filipino name, "Malusog ang mais", "Hindi dahon ng
+    mais"). Records without a scan still say "Hindi nasuri". 13 new tests,
+    4 of which fail on the old code. Frontend: tsc, lint 0, 225 / 225
+    tests, build pass. Local only, not pushed; not checked in a browser,
+    because the history needs a signed-in farmer and a backend (the page
+    test renders the real screen instead).
+- Found while fixing it, not changed (rule 6):
+  - **A healthy scan is saved with the title "None".** The scanner titles a
+    saved scan `diseaseNameFil || diseaseDetected`, which is "None" when the
+    scan found nothing, so the history card's title reads "None" (with a
+    help request: "[Hinihinging Tulong sa LGU Technician] None"). The AI
+    label next to it now says "Malusog ang mais". The fix would title new
+    healthy scans "Malusog ang mais", as the scanner's own result screen
+    does; records already saved keep "None". Nothing reads the title to
+    detect a healthy scan (the backend uses `diseaseDetected`). It changes
+    what farmers and technicians see, so it waits for your yes.
