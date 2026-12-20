@@ -38,15 +38,21 @@ in `REFACTOR_PLAN.md`.
     `a5b0bb3`.
   - This record of the push was pushed right after it.
 - Phase: **3 Low done (2026-12-20)**, on your "Start Phase 3 Low" and
-  "Continue from L5". 11 commits (`9f5f412..aff51ca`) plus this record, **local
-  only, not pushed.** Stopped for your review; Phase 4 waits for it.
+  "Continue from L5". 11 commits (`9f5f412..aff51ca`) plus the docs.
+- Pushed on 2026-12-20 on your "Push it" (`b0c6df7..11fd346`, 12 commits).
+  It was a fast-forward, and no secrets or phone numbers were in the 255 added
+  lines. `main` (`6883919`) and the tag (`a5b0bb3`) were not touched. Both
+  Vercel preview builds of `11fd346` succeeded (11:02 and 11:04 UTC), the first
+  builds since the Node 24 pin. Their logs need a Vercel sign-in, so the Node
+  version they used was not read; per Vercel's docs, `engines` sets it. This record was pushed right after.
+- Next: Phases 4–7, on your "proceed to next phase 4-7".
 
 ## Safety rule setup
 
 | Rule | Status |
 | --- | --- |
 | 1. Work committed, tag `v1.0-championship`, branch `turnover/main` | Done. The only uncommitted files were two untracked pitch PDFs (`PGC-Pitch-Best-Answers.pdf`, `PGC-Pitch-Questions.pdf`). They were never committed, and the team has since deleted them. |
-| 2. One phase at a time, stop for approval, no push without it | Phases 0 and 1 approved and pushed. Phase 2 was pushed by your own terminal `git push` (2026-12-19); left in place rather than force-pushed. B3, the startup-script fix and Phase 3 Medium pushed on 2026-12-20 on your "push it". Phase 3 Low is committed locally and not pushed. |
+| 2. One phase at a time, stop for approval, no push without it | Phases 0 and 1 approved and pushed. Phase 2 was pushed by your own terminal `git push` (2026-12-19); left in place rather than force-pushed. B3, the startup-script fix and Phase 3 Medium pushed on 2026-12-20 on your "push it", and Phase 3 Low on your "Push it". You said to go on through Phases 4–7 without stopping between them. |
 | 3. Test before and after major changes | Phase 2: every fix was checked before and after, and the B1 tests were shown to fail without the fix. The H1 migration change was tested on throwaway databases in three states. Phase 3: type check, lint, tests and build before and after every commit; B2's tests failed before the fix; moved screen parts were rendered old and new and gave identical HTML. |
 | 4. Local or disposable databases only | Backend tests ran with `.env` replaced by an empty file and `DATABASE_URL` pointed at a dead local port. The new HTTP tests (`backend/src/test/`) isolate themselves even with a real `.env`: fake DB, fake sign-in, fake Gemini, all outside network blocked (checked 2026-12-19). `backend/.env` on this machine points at the team's shared hosted DB, so never run `npm start` (its `prestart` touches the DB), the seed or `initDb` with it. The seed and `initDb` now refuse a non-local DB themselves (H5). Phase 2's migration tests used a throwaway PostgreSQL 18 started from the installed programs in a scratch folder on port 55432. It was deleted afterwards, the installed service was untouched, and `.env` was moved aside during the runs. |
 | 5. No secrets printed or committed | Secret scan printed file names and commits only. |
@@ -198,7 +204,7 @@ in `REFACTOR_PLAN.md`.
   - **Vercel** supports 24.x, and `engines.node` overrides the Node version in
     the project settings. New Vercel projects default to 26.x, so if this
     project is on 26.x, the pin moves it to 24. The Vercel preview build after
-    the next push will confirm it there.
+    the push of `11fd346` succeeded for both Vercel projects.
   - **Render** supports Node 24, and its default for new services is already
     24.24.0. Its order: a `NODE_VERSION` variable in the Render dashboard wins
     over everything, then `.node-version` or `.nvmrc` in the repo root (ours
@@ -252,7 +258,6 @@ Firebase web keys are public by design.
 - **You:** sign in to Render in the browser pane, if you want me to add
   `DEMO_FARMER_PHONES` there with "Save only".
 - **You:** send John Alex the note about the `opencode.json` password.
-- **You:** review Phase 3 Low and say whether to push it.
 - **You:** answer the Phase 3 Low questions below (L8 linter, TypeScript
   versions).
 - **`TODO` (team):** which branch Render deploys, and its env vars. Not
