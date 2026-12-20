@@ -1,0 +1,8 @@
+# Never copy secrets or local builds into the image.
+.env
+.env.*
+node_modules
+dist
+src/generated
+*.log
+tsc_out*.txt

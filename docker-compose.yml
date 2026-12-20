@@ -1,0 +1,100 @@
+# TarabayMais local demo: the web app, the API, PostgreSQL with pgvector,
+# Redis and the Firebase Auth emulator, filled with fictional demo data.
+#
+#   cp .env.example .env      (optional: every setting has a default)
+#   docker compose up --build
+#   open http://localhost:8080 and sign in with a demo number (README.md)
+#
+# For a local demo only: the API runs with NODE_ENV=development, which is what
+# allows the Auth emulator and the demo data. Never deploy this file as is.
+name: tarabaymais
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tarabaymais}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tarabaymais-demo}
+      POSTGRES_DB: ${POSTGRES_DB:-tarabaymais}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  redis:
+    image: redis:8.6-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  firebase:
+    build: ./docker/auth-emulator
+    ports:
+      - "127.0.0.1:${AUTH_EMULATOR_PORT:-9099}:9099"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9099/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+
+  backend:
+    build: ./backend
+    environment:
+      NODE_ENV: development
+      PORT: "3000"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-tarabaymais}:${POSTGRES_PASSWORD:-tarabaymais-demo}@db:5432/${POSTGRES_DB:-tarabaymais}
+      DIRECT_URL: ""
+      DEMO_SEED: "true"
+      FIREBASE_PROJECT_ID: demo-tarabaymais
+      FIREBASE_AUTH_EMULATOR_HOST: firebase:9099
+      FIREBASE_CLIENT_EMAIL: ""
+      FIREBASE_PRIVATE_KEY: ""
+      CACHE_ENABLED: "true"
+      REDIS_URL: redis://redis:6379
+      CLIENT_ORIGINS: http://localhost:${FRONTEND_PORT:-8080},http://127.0.0.1:${FRONTEND_PORT:-8080}
+      # The demo never sends real SMS, and has no demo-farmer numbers on real Firebase.
+      SEMAPHORE_API_KEY: ""
+      DEMO_FARMER_PHONES: ""
+      # Optional real keys (see .env.example). Without them those features say they are unavailable.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      SUPABASE_STORAGE_BUCKET: ${SUPABASE_STORAGE_BUCKET:-}
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      firebase:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        BUILD_MODE: demo
+        VITE_API_BASE_URL: http://localhost:${BACKEND_PORT:-3000}/api/v1
+        VITE_FIREBASE_API_KEY: demo-api-key
+        VITE_FIREBASE_AUTH_DOMAIN: demo-tarabaymais.firebaseapp.com
+        VITE_FIREBASE_PROJECT_ID: demo-tarabaymais
+        VITE_FIREBASE_AUTH_EMULATOR_URL: http://localhost:${AUTH_EMULATOR_PORT:-9099}
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  db-data:
