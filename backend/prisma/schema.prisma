@@ -198,6 +198,8 @@ model CropActivity {
   costAmount   Decimal?     @map("cost_amount") @db.Decimal(10, 2)
   performedAt  DateTime     @map("performed_at") @db.Date
   createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  /** The app's retry key, so a resent offline sync isn't saved twice. */
+  idempotencyKey String?    @unique @map("idempotency_key") @db.VarChar(128)
 
   cropCycle CropCycle @relation(fields: [cropCycleId], references: [id], onDelete: Cascade)
 
@@ -262,6 +264,8 @@ model DisasterReport {
   notes            String?    @db.Text
   rejectionReason  String?    @map("rejection_reason") @db.Text
   photoUrls        String[]   @default([]) @map("photo_urls")
+  /** The app's retry key, so a resent offline sync isn't saved twice. */
+  idempotencyKey   String?    @unique @map("idempotency_key") @db.VarChar(128)
   createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz
   updatedAt        DateTime   @updatedAt @map("updated_at") @db.Timestamptz
 

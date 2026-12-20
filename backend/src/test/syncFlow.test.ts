@@ -175,3 +175,106 @@ test("the same key from another farmer does not return the first farmer's record
   assert.equal(lookup.where.farmerId, "ben");
   assert.notEqual(other.body.data.results[0].serverId, "obs-1");
 });
+
+// Bug B2: crop activities and damage reports had no retry key, so a resent
+// batch saved them (and, for a damage report, its case and alert) twice.
+const FARM_OWNER: Record<string, string> = { "farm-ana": "ana", "farm-ben": "ben" };
+
+/** Saves activities and damage reports in memory so a resend can find them. */
+function rememberActivitiesAndReports(): void {
+  const activities: Record<string, unknown>[] = [];
+  const reports: Record<string, unknown>[] = [];
+  db.on("cropActivity.create", ({ data }: { data: Record<string, unknown> }) => {
+    const row = { id: `act-${activities.length + 1}`, ...data };
+    activities.push(row);
+    return row;
+  });
+  db.on(
+    "cropActivity.findFirst",
+    ({ where }: { where: { idempotencyKey: string; cropCycle: { farm: { farmerId: string } } } }) =>
+      activities.find(
+        (a) =>
+          a.idempotencyKey === where.idempotencyKey &&
+          CYCLE_OWNER[a.cropCycleId as string] === where.cropCycle.farm.farmerId,
+      ) ?? null,
+  );
+  db.on("farm.findFirst", ({ where }: { where: { id: string; farmerId: string } }) =>
+    FARM_OWNER[where.id] === where.farmerId
+      ? { id: where.id, farmerId: where.farmerId, name: "Bukid ni Ana", municipality: "Alcala" }
+      : null,
+  );
+  db.on("disasterReport.create", ({ data }: { data: Record<string, unknown> }) => {
+    const row = { id: `rep-${reports.length + 1}`, createdAt: new Date(), ...data };
+    reports.push(row);
+    return row;
+  });
+  db.on(
+    "disasterReport.findFirst",
+    ({ where }: { where: { idempotencyKey: string; farm: { farmerId: string } } }) =>
+      reports.find(
+        (r) => r.idempotencyKey === where.idempotencyKey && FARM_OWNER[r.farmId as string] === where.farm.farmerId,
+      ) ?? null,
+  );
+}
+
+const activity = (idempotencyKey: string, cropCycleId = "cycle-ana") => ({
+  clientRefId: "a1",
+  actionType: "CREATE_CROP_ACTIVITY",
+  idempotencyKey,
+  payload: { cropCycleId, activityType: "FERTILIZER", description: "Abono", costAmount: "350" },
+});
+
+const damageReport = (idempotencyKey: string, farmId = "farm-ana") => ({
+  clientRefId: "d1",
+  actionType: "CREATE_DISASTER_REPORT",
+  idempotencyKey,
+  payload: { farmId, disasterType: "TYPHOON", damagePercentage: 40 },
+});
+
+test("resending an offline activity with the same key saves it once (B2)", async () => {
+  rememberActivitiesAndReports();
+  const first = await sync("ana", [activity("idem-act-1")]);
+  const again = await sync("ana", [activity("idem-act-1")]);
+
+  assert.equal(db.created("cropActivity").length, 1);
+  assert.equal(db.created("cropActivity")[0]!.idempotencyKey, "idem-act-1");
+  assert.equal(again.body.data.results[0].status, "SUCCESS");
+  assert.equal(again.body.data.results[0].serverId, first.body.data.results[0].serverId);
+});
+
+test("resending an offline damage report with the same key saves it and alerts once (B2)", async () => {
+  rememberActivitiesAndReports();
+  const first = await sync("ana", [damageReport("idem-rep-1")]);
+  const again = await sync("ana", [damageReport("idem-rep-1")]);
+
+  assert.equal(db.created("disasterReport").length, 1);
+  assert.equal(db.created("disasterReport")[0]!.idempotencyKey, "idem-rep-1");
+  assert.equal(db.created("notification").filter((n) => n.type === "DISASTER_REPORT").length, 1);
+  assert.equal(again.body.data.results[0].status, "SUCCESS");
+  assert.equal(again.body.data.results[0].serverId, first.body.data.results[0].serverId);
+});
+
+test("an activity or report without a key is still saved each time, as before", async () => {
+  rememberActivitiesAndReports();
+  const noKey = <T extends { idempotencyKey?: string }>(a: T) => ({ ...a, idempotencyKey: undefined });
+  await sync("ana", [noKey(activity("x")), noKey(damageReport("x"))]);
+  await sync("ana", [noKey(activity("x")), noKey(damageReport("x"))]);
+  assert.equal(db.created("cropActivity").length, 2);
+  assert.equal(db.created("disasterReport").length, 2);
+  assert.equal(db.callsTo("cropActivity.findFirst").length, 0);
+});
+
+test("another farmer's key is never matched to the first farmer's activity or report (B2)", async () => {
+  rememberActivitiesAndReports();
+  await sync("ana", [activity("idem-shared"), damageReport("idem-shared-r")]);
+  await sync("ben", [activity("idem-shared", "cycle-ben"), damageReport("idem-shared-r", "farm-ben")]);
+
+  const actLookup = db.callsTo("cropActivity.findFirst").at(-1)!.args as {
+    where: { cropCycle: { farm: { farmerId: string } } };
+  };
+  const repLookup = db.callsTo("disasterReport.findFirst").at(-1)!.args as {
+    where: { farm: { farmerId: string } };
+  };
+  assert.equal(actLookup.where.cropCycle.farm.farmerId, "ben");
+  assert.equal(repLookup.where.farm.farmerId, "ben");
+});

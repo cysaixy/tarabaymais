@@ -149,6 +149,22 @@ export class SyncService {
               costAmount,
               performedAt,
             } = action.payload;
+            const idempotencyKey = idempotencyKeyOf(action);
+
+            // Already saved by an earlier try of this sync: return that one.
+            if (idempotencyKey) {
+              const existing = await prisma.cropActivity.findFirst({
+                where: { idempotencyKey, cropCycle: { farm: { farmerId: userId } } },
+              });
+              if (existing) {
+                results.push({
+                  clientRefId: action.clientRefId,
+                  serverId: existing.id,
+                  status: "SUCCESS",
+                });
+                break;
+              }
+            }
 
             const cropCycle = await prisma.cropCycle.findFirst({
               where: { id: String(cropCycleId), farm: { farmerId: userId } },
@@ -171,6 +187,7 @@ export class SyncService {
                 performedAt: new Date(
                   performedAt || action.clientTimestamp || Date.now(),
                 ),
+                ...(idempotencyKey ? { idempotencyKey } : {}),
               },
             });
             results.push({
@@ -189,6 +206,23 @@ export class SyncService {
               estimatedLoss,
               notes,
             } = action.payload;
+            const idempotencyKey = idempotencyKeyOf(action);
+
+            // Already saved by an earlier try: return it, without a second
+            // case or technician alert.
+            if (idempotencyKey) {
+              const existing = await prisma.disasterReport.findFirst({
+                where: { idempotencyKey, farm: { farmerId: userId } },
+              });
+              if (existing) {
+                results.push({
+                  clientRefId: action.clientRefId,
+                  serverId: existing.id,
+                  status: "SUCCESS",
+                });
+                break;
+              }
+            }
 
             const farm = await prisma.farm.findFirst({
               where: { id: String(farmId), farmerId: userId },
@@ -210,6 +244,7 @@ export class SyncService {
                 estimatedLoss: estimatedLoss ? Number(estimatedLoss) : null,
                 notes: notes || null,
                 status: CaseStatus.SUBMITTED,
+                ...(idempotencyKey ? { idempotencyKey } : {}),
               },
             });
             await NotificationService.notifyDamageReport(report, farm);
