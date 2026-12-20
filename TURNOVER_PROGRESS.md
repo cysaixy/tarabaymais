@@ -23,23 +23,27 @@ in `REFACTOR_PLAN.md`.
   `git add` and `git commit` before it (mascot files from another project)
   failed, so nothing extra was included and nothing needs removing.
 - B3 fixed on 2026-12-20 (`f8f2f6a`, corrected in `ac83112` after the
-  read-only check of the live DB), committed locally and not pushed.
-- Startup-script fix (`a4bbf8c`, H1 follow-up), committed locally.
+  read-only check of the live DB).
+- Startup-script fix (`a4bbf8c`, H1 follow-up).
 - Everything a deploy would do was checked on 2026-12-20 (see "Check before
   Phase 3" under Test results).
-- Phase: **3 Medium done (2026-12-20), stopped for your review.** Started on
-  your go-ahead ("proceed to phase 3"). The Low items come after your review.
-- Nothing pushed since Phase 2. Waiting for your approval to push:
-  `turnover/main` is 26 commits ahead of the pushed branch (B3, the
-  startup-script fix, docs, Phase 3 Medium, and the hand checks recorded as
-  `SMOKE_TEST.md` Run 4).
+- Phase: **3 Medium done (2026-12-20).** Started on your go-ahead ("proceed
+  to phase 3"). The Low items start on your go-ahead.
+- Pushed on 2026-12-20 on your "push it" (`e0dd2c1..58c17ca`, 26 commits):
+  B3, the startup-script fix, docs, Phase 3 Medium and the hand checks
+  (`SMOKE_TEST.md` Run 4).
+  - It was a fast-forward with no conflicts. No secrets or phone numbers were
+    in the changes.
+  - `main` was not touched (`6883919`), and the tag still points to
+    `a5b0bb3`.
+  - This record of the push was pushed right after it.
 
 ## Safety rule setup
 
 | Rule | Status |
 | --- | --- |
 | 1. Work committed, tag `v1.0-championship`, branch `turnover/main` | Done. The only uncommitted files were two untracked pitch PDFs (`PGC-Pitch-Best-Answers.pdf`, `PGC-Pitch-Questions.pdf`). They were never committed, and the team has since deleted them. |
-| 2. One phase at a time, stop for approval, no push without it | Phases 0 and 1 approved and pushed. Phase 2 was pushed by your own terminal `git push` (2026-12-19); left in place rather than force-pushed. B3, the startup-script fix and Phase 3 are local; their push waits for approval. |
+| 2. One phase at a time, stop for approval, no push without it | Phases 0 and 1 approved and pushed. Phase 2 was pushed by your own terminal `git push` (2026-12-19); left in place rather than force-pushed. B3, the startup-script fix and Phase 3 Medium pushed on 2026-12-20 on your "push it". |
 | 3. Test before and after major changes | Phase 2: every fix was checked before and after, and the B1 tests were shown to fail without the fix. The H1 migration change was tested on throwaway databases in three states. Phase 3: type check, lint, tests and build before and after every commit; B2's tests failed before the fix; moved screen parts were rendered old and new and gave identical HTML. |
 | 4. Local or disposable databases only | Backend tests ran with `.env` replaced by an empty file and `DATABASE_URL` pointed at a dead local port. The new HTTP tests (`backend/src/test/`) isolate themselves even with a real `.env`: fake DB, fake sign-in, fake Gemini, all outside network blocked (checked 2026-12-19). `backend/.env` on this machine points at the team's shared hosted DB, so never run `npm start` (its `prestart` touches the DB), the seed or `initDb` with it. The seed and `initDb` now refuse a non-local DB themselves (H5). Phase 2's migration tests used a throwaway PostgreSQL 18 started from the installed programs in a scratch folder on port 55432. It was deleted afterwards, the installed service was untouched, and `.env` was moved aside during the runs. |
 | 5. No secrets printed or committed | Secret scan printed file names and commits only. |
@@ -211,9 +215,7 @@ Firebase web keys are public by design.
 - **You:** sign in to Render in the browser pane, if you want me to add
   `DEMO_FARMER_PHONES` there with "Save only".
 - **You:** send John Alex the note about the `opencode.json` password.
-- **You:** review Phase 3 Medium, then approve pushing `turnover/main` (B3,
-  the startup-script fix and Phase 3 Medium). The Low items (L1–L11) start
-  after that.
+- **You:** say when to start Phase 3 Low (L1–L11).
 - **`TODO` (team):** which branch Render deploys, and its env vars. Not
   checked: it needs a Render sign-in.
 - Before Phase 4: install Docker Desktop. It isn't installed on this machine,
@@ -305,6 +307,7 @@ would do, plus your "did you check what needed?".
 | Startup step on the live DB, check-only (`--check`), with `DIRECT_URL` and with `DATABASE_URL` alone | "Migration history is in place: no baseline needed." Read-only. |
 | Startup step when the DB can't be reached | Before `a4bbf8c`: exit 1, so the backend wouldn't start. Now: warns and continues; `migrate deploy` then fails with P1001, as before H1. |
 | Startup, then the current backend, on a copy of production's structure and history (no data) | 12/12, see `SMOKE_TEST.md` Run 3 |
+| What the 2026-12-20 push (`58c17ca`) triggered | Vercel preview builds of `turnover/main` for both Vercel projects, both successful (07:13 and 07:15 UTC). No production deploy on Vercel: `main` is still `6883919`. Render posts nothing to GitHub (on `main` or this branch), so whether it deploys this branch is still the `TODO` below. If it does, B3 and B2 apply at startup; both were checked safe on production's structure the same day (`SMOKE_TEST.md` Run 4). |
 | What the 2026-12-19 push triggered | Vercel preview builds of `turnover/main` for both Vercel projects, both successful. No production deploy: `main` is still `6883919`. |
 | Render: which branch it deploys, env vars | Not checked: needs a Render sign-in (`TODO`) |
 | Secrets in all git history | None of the current secrets; see "Secrets to rotate" |
