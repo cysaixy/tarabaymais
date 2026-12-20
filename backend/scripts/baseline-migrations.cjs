@@ -10,6 +10,12 @@
  *   - app tables present: mark any of the 11 not yet recorded as applied
  *     (the old bash script's behavior); already-recorded ones are left alone.
  *
+ * If the database can't be reached, it warns and lets startup continue, like
+ * the old script; migrate deploy then reports the real problem.
+ *
+ * `--check` (npm run db:baseline:check) only reports what it would do and
+ * changes nothing, so it is safe to run against production.
+ *
  * Plain Node with direct dependencies only, so it runs on Render, Windows and
  * Docker. Uses the same database URL as prisma.config.ts.
  */
@@ -32,6 +38,9 @@ const BASELINE = [
   "20261025000000_add_plant_scan_and_response_tracking",
   "20261028000500_formalize_farm_names",
 ];
+
+// --check: report what would be marked, change nothing (safe on any database).
+const CHECK_ONLY = process.argv.includes("--check");
 
 async function main() {
   const url = process.env.DIRECT_URL ?? process.env.DATABASE_URL;
@@ -64,8 +73,14 @@ async function main() {
         )
       : [];
     recorded = new Set(rows.map((row) => row.migration_name));
+  } catch (error) {
+    // The old script never stopped startup here, so this doesn't either:
+    // migrate deploy runs next and reports any real database problem.
+    if (CHECK_ONLY) throw error;
+    console.warn("⚠️ Could not check the migration history; skipping the baseline step:", error?.message ?? error);
+    return;
   } finally {
-    await prisma.$disconnect();
+    await prisma.$disconnect().catch(() => {});
   }
 
   const missing = BASELINE.filter((name) => !recorded.has(name));
@@ -74,6 +89,10 @@ async function main() {
     return;
   }
 
+  if (CHECK_ONLY) {
+    console.log(`Check only: ${missing.length} old migration(s) would be marked as applied: ${missing.join(", ")}`);
+    return;
+  }
   console.log(`Existing database without full history: marking ${missing.length} old migration(s) as applied.`);
   for (const name of missing) {
     const result = spawnSync("npx", ["prisma", "migrate", "resolve", "--applied", name], {
