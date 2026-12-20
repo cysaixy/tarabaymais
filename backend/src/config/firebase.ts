@@ -43,7 +43,30 @@ let app: App | undefined;
 let authInstance: Auth;
 let storageInstance: Storage | undefined;
 
-if (hasValidConfig) {
+/**
+ * Demo only: FIREBASE_AUTH_EMULATOR_HOST (e.g. "firebase:9099") sends sign-in to
+ * the local Firebase Auth emulator used by the Docker demo. The emulator signs
+ * nothing, so, like the simulated sign-in, it is refused unless NODE_ENV says
+ * development or test: on a real server this variable can only stop the start.
+ */
+const emulatorHost = process.env.FIREBASE_AUTH_EMULATOR_HOST?.trim();
+
+if (emulatorHost) {
+  if (!devAuthAllowed) {
+    throw new Error(
+      `[Firebase Admin] FIREBASE_AUTH_EMULATOR_HOST is set (${emulatorHost}), but the Firebase Auth ` +
+        "emulator is for the local demo only: it accepts unsigned sign-ins. Remove the variable, " +
+        "or set NODE_ENV=development for a demo.",
+    );
+  }
+  // Its own app: fcm.service.ts may already have set up the default one.
+  const name = "auth-emulator";
+  app =
+    getApps().find((existing) => existing.name === name) ??
+    initializeApp({ projectId: process.env.FIREBASE_PROJECT_ID || "demo-tarabaymais" }, name);
+  authInstance = getAuth(app);
+  console.warn(`⚠️ [Firebase Admin] Demo mode: sign-in uses the Firebase Auth emulator at ${emulatorHost}.`);
+} else if (hasValidConfig) {
   try {
     if (getApps().length === 0) {
       app = initializeApp({
