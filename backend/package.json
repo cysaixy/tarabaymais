@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "test": "tsx --test \"src/**/*.test.ts\"",
     "dev": "nodemon --watch src --ext ts --exec tsx src/server.ts",
