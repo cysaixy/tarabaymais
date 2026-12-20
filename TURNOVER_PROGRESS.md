@@ -30,8 +30,9 @@ in `REFACTOR_PLAN.md`.
 - Phase: **3 Medium done (2026-12-20), stopped for your review.** Started on
   your go-ahead ("proceed to phase 3"). The Low items come after your review.
 - Nothing pushed since Phase 2. Waiting for your approval to push:
-  `turnover/main` is 25 commits ahead of the pushed branch (B3, the
-  startup-script fix, docs, and Phase 3 Medium with this update).
+  `turnover/main` is 26 commits ahead of the pushed branch (B3, the
+  startup-script fix, docs, Phase 3 Medium, and the hand checks recorded as
+  `SMOKE_TEST.md` Run 4).
 
 ## Safety rule setup
 
@@ -326,6 +327,15 @@ the next one; these are the totals. Backend runs had `.env` moved aside.
 | B2 migration on throwaway DBs (fresh, legacy) | — | 20/20, no differences from `schema.prisma` |
 | B2 migration on a copy of production's structure | — | Adds exactly 2 columns and 2 unique indexes; smoke Run 3 passes 12/12 with the whole offline batch resent |
 | Screens before and after M1 | — | Identical HTML: 21 farm-dialog states, 58 technician-page states, 6 scanner states |
+
+Hand checks after Phase 3 Medium, 2026-12-20 (your "check this"). Details are
+in `SMOKE_TEST.md` Run 4 and `REFACTOR_PLAN.md` (M4 results).
+
+| Item | Result |
+| --- | --- |
+| B2's migration at the next deploy | ✅ Read-only look at the live DB: B3 and B2 are the only pending migrations, nothing clashes, and the two tables are tiny (5 and 12 rows). On a fresh structure copy, startup applies both and the only change is 2 columns and 2 unique indexes. The backend then passes 12/12, and a resent batch alerts the technician once. |
+| Offline steps A10–A15 | ✅ for what a laptop can check: the server side of sync and resend, the app opening with its server stopped, all 16 farmer screens loading from the cache, and 20/20 session and queue tests. ⏭️ The real phone run is still yours, since only a phone can show Firebase keeping the sign-in offline. |
+| 512 KB warning | ✅ Measured: React 43%, Firebase sign-in 21%, axios 10%, app code 8%, router 8%, toasts 7%. Everything there is needed for the first screen. |
 
 ## Open questions
 

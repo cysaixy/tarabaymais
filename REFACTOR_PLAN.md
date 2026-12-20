@@ -219,6 +219,19 @@ M4 results:
   - a full reload of `/login` still rendered.
 - After a new deploy, an open app that asks for a chunk that no longer exists reloads itself once (`lib/staleChunkReload.ts`, at most once in 10 s).
 - The build still warns about the 512 KB main chunk. React, Firebase sign-in, the router and axios are all needed for the first screen. The warning was left visible, not silenced.
+- What fills it, measured on 2026-12-20 from a copy built with source maps. Vite's 512 kB is 500 KiB; gzip is 159 KiB.
+
+  | Part | Size | Share |
+  | --- | --- | --- |
+  | React (`react-dom`, `react`, `scheduler`) | 217 KiB | 43% |
+  | Firebase sign-in (`@firebase/auth`, `app`, `util` and parts) | 107 KiB | 21% |
+  | `axios` | 51 KiB | 10% |
+  | App code: routes, sign-in, offline banner, sync queue, header | 42 KiB | 8% |
+  | `react-router` | 38 KiB | 8% |
+  | `sonner` (toasts, required by `AGENTS.md`) | 34 KiB | 7% |
+  | `lucide-react` icons, `idb` | 8 KiB | 2% |
+
+  No screen code and no heavy library that the first screen doesn't need. Only the first visit downloads it; after that the phone opens it from the cache. The one real saving left would be replacing axios with `fetch` (about 50 KiB). That rewrites the whole API layer, so it isn't worth the risk during the turnover.
 
 ### Low
 

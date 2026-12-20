@@ -186,6 +186,27 @@ The first tries failed because of mistakes in the test script (a wrong
 route, a technician with no municipality, a retry key reused from an earlier
 try). Those were fixed in the script; the app was not changed.
 
+### Run 4: production's structure, after Phase 3 Medium (Claude, 2026-12-20)
+
+A fresh copy of the live database's structure and migration history
+(read-only dump, no data), the full startup (`prestart`) and all of
+`turnover/main` at `269c1cc`. Pretend sign-in; placeholder keys for Firebase,
+Supabase and Gemini. Then the built app in the browser pane with its server
+stopped. The dump and the throwaway database were deleted afterwards.
+
+| Check | Result | Notes |
+| --- | --- | --- |
+| Live DB, read-only | ✅ | 18/18 migrations applied; B3 and B2 are the only ones pending. The new columns and index names don't exist yet. `crop_activities` 5 rows, `disaster_reports` 12 rows, so the migration takes moments. |
+| The app's retry keys fit B2's column | ✅ | The app sends `idem-` plus a UUID, 41 characters; the column holds 128 |
+| Startup on the copy | ✅ | Baseline step does nothing; B3 and B2 apply; 20/20 |
+| Structure before and after startup | ✅ | The only change is B2's 2 columns and 2 unique indexes; B3 changes nothing. Rows without a key stay valid (the indexes allow many empty keys). |
+| Run 3's script | ✅ | 12/12, including the whole offline batch sent twice: same records returned, each saved once |
+| A resent batch alerts the technician once (B2) | ✅ | Technician created first: 1 damage-report alert and 1 expert-case alert; 1 case, 1 report |
+| Backend errors in the log | ✅ | None |
+| The app opens with its server stopped (the app's part of A12) | ✅ | After one online visit: a full reload of `/login` renders; `/farmer` loads and sends a signed-out visitor to `/login`; all 70 JS modules (all 16 farmer screens) and both CSS files load from the phone's cache |
+| Tests for reopening signed in, and for the offline queue | ✅ | 20/20 (`authSession`, `offlineSync`) |
+| A10–A15 on a phone | ⏭️ | Needs a real sign-in, airplane mode and the app opened from the home screen. Whether Firebase restores the sign-in offline can only be seen there. |
+
 ### Your runs
 
 Copy this table for each run. Mark each step ✅ pass, ❌ fail (say what
