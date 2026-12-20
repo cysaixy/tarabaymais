@@ -84,6 +84,13 @@ in `REFACTOR_PLAN.md`.
   branch stays. Vercel started production builds of `ab1f739` for both
   projects right after. Render: still unknown whether it deploys `main` (see
   Pending); if it does, the B3 and B2 migrations apply at its next start.
+- 2026-12-21, on your "Push and open PR": the two AI-result fixes and their
+  notes (`9ae1351..0821ced`, 4 commits) pushed to `turnover/main`, after a
+  check: no conflicts with `main`, no secrets or phone numbers in the added
+  lines. PR [cysaixy/tarabaymais#2](https://github.com/cysaixy/tarabaymais/pull/2)
+  opened. Then, on your "no pr merge it to main", PR #2 was merged into
+  `main` right away with a merge commit, without waiting for a review.
+  Frontend only, so Render is not affected; Vercel deploys the web app.
 
 ## Safety rule setup
 
@@ -654,7 +661,7 @@ the throwaway PostgreSQL 18; `backend/.env` was moved aside.
     scanner's words (the Filipino name, "Malusog ang mais", "Hindi dahon ng
     mais"). Records without a scan still say "Hindi nasuri". 13 new tests,
     4 of which fail on the old code. Frontend: tsc, lint 0, 225 / 225
-    tests, build pass. Local only, not pushed; not checked in a browser,
+    tests, build pass. Merged into `main` with PR #2. Not checked in a browser,
     because the history needs a signed-in farmer and a backend (the page
     test renders the real screen instead).
 - Found while fixing it:
@@ -666,7 +673,7 @@ the throwaway PostgreSQL 18; `backend/.env` was moved aside.
     Records already saved keep "None". Nothing reads the title to detect a
     healthy scan (the backend uses `diseaseDetected`). 2 new tests, both
     fail on the old code. Frontend: tsc, lint 0, 227 / 227 tests, build
-    pass. Local only, not pushed.
+    pass. Merged into `main` with PR #2.
   - Not changed (rule 6): when a farmer sends a **healthy** scan to the
     technician ("Ipasuri sa Technician"), it is saved as HIGH, so for 14
     days Maisy says "May problema sa mais mo: [Hinihinging Tulong sa LGU
