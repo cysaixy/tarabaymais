@@ -9,9 +9,7 @@ import {
   type ChatAnswerToReview,
 } from "../../services/chatReview.service";
 import { MaisyAnswer } from "../farmer/MaisyAnswer";
-
-const dateLabel = (iso: string) =>
-  new Date(iso).toLocaleDateString("fil-PH", { month: "long", day: "numeric" });
+import { monthDayLabel } from "../../lib/relativeTime";
 
 /** "Gaano Katama si Maisy?" — technicians check chat answers; the percentage comes only from those checks. */
 export const MaisyAccuracyCard: React.FC = () => {
@@ -183,7 +181,7 @@ const ReviewAnswersDialog: React.FC<{ onClose: () => void; onReviewed: () => voi
               {answers.map((a) => (
                 <li key={a.id} className="flex flex-col gap-3 rounded-2xl border border-guhit bg-white p-4">
                   <p className="m-0 font-body text-sm text-gabi">
-                    {a.farmer.firstName} {a.farmer.lastName} · {dateLabel(a.createdAt)}
+                    {a.farmer.firstName} {a.farmer.lastName} · {monthDayLabel(a.createdAt)}
                   </p>
                   <div>
                     <p className="m-0 font-display text-sm font-black text-gabi">Tanong ng magsasaka</p>

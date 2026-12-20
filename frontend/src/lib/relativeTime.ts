@@ -1,5 +1,5 @@
 /**
- * Tagalog relative-time helper.
+ * Tagalog date helpers.
  * No external library — converts an ISO date string to a human-readable
  * Tagalog phrase like "5 minuto ang nakalipas", "2 oras", or "Kahapon".
  */
@@ -32,3 +32,7 @@ export function tagalogRelativeTime(isoDate: string | undefined): string {
   if (diffMonth === 1) return "Isang buwan ang nakalipas";
   return `${diffMonth} buwan ang nakalipas`;
 }
+
+/** A timestamp as month and day in Filipino, like "Nobyembre 16". */
+export const monthDayLabel = (iso: string): string =>
+  new Date(iso).toLocaleDateString("fil-PH", { month: "long", day: "numeric" });
