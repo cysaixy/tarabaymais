@@ -1,5 +1,12 @@
 # TarabayMais — Frontend ↔ Backend INTEGRATION MAP (Phase 1)
 
+> **Snapshot, last updated 2026-10-29.** Some files it names are gone:
+> `FarmerLoginPage.tsx` (replaced by `UnifiedLoginPage.tsx`) and
+> `FarmerHistoryPage.tsx` (replaced by `FarmerHistoryHubPage.tsx`) were deleted
+> in the turnover cleanup (L2), and `components/{Header,Footer}.tsx` and
+> `backend/.agents/tasks/integration-discovery-report.md` are not in the repo.
+> The turnover's `System_Technical_Overview` (Phase 5) will replace this file.
+
 Read-only analysis. **No code changed.** Source-of-truth priority: backend **code** > `FRONTEND_INTEGRATION_GUIDE.md` > frontend code. Where code and docs disagree, code wins and the discrepancy is flagged.
 
 > Full evidence (every endpoint with file+line citations, Prisma enums, docs-vs-code diff) lives in `backend/.agents/tasks/integration-discovery-report.md`. This file is the decision-ready map.
