@@ -10,6 +10,14 @@ import prisma from "../config/prisma";
 import { invalidateAnalyticsCache } from "../controllers/analyticsController";
 import { invalidateOfficerAnalyticsCache } from "../controllers/officerAnalyticsController";
 
+/**
+ * What the phone gets when an action fails for an unexpected reason. The Sync
+ * Queue screen shows it to the farmer, so it never carries the raw error,
+ * which can include database details and server file paths. The real error
+ * goes to the server log.
+ */
+export const SYNC_SERVER_ERROR = "May problema sa server habang sine-save ito.";
+
 export interface SyncAction {
   clientRefId: string;
   actionType:
@@ -301,11 +309,15 @@ export class SyncService {
               error: "Unsupported sync action type",
             });
         }
-      } catch (error: any) {
+      } catch (error: unknown) {
+        console.error(
+          `[Sync] ${action.actionType} ${action.clientRefId} failed:`,
+          error,
+        );
         results.push({
           clientRefId: action.clientRefId,
           status: "FAILED",
-          error: error.message,
+          error: SYNC_SERVER_ERROR,
         });
       }
     }

@@ -3,6 +3,7 @@ import { db, makeUser, startTestApp, type TestApp } from "./harness";
 import { after, before, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { Role } from "@prisma/client";
+import { SYNC_SERVER_ERROR } from "../services/sync.service";
 
 /**
  * POST /api/v1/sync: the offline queue a farmer's phone sends when it is back
@@ -124,6 +125,19 @@ test("one action that fails does not stop the rest of the batch", async () => {
     ["FAILED", "SUCCESS"],
   );
   assert.equal(res.body.data.failed, 1);
+});
+
+// The Sync Queue screen shows this message to the farmer ("Dahilan: ..."), so an
+// unexpected error must not reach them as raw database text with server paths.
+test("an unexpected error reaches the phone as a short Filipino message", async () => {
+  db.on("observation.create", () => {
+    throw new Error("Invalid `prisma.observation.create()` invocation in C:\\server\\dist\\sync.service.js:59:80");
+  });
+  const res = await sync("ana", [observation("o1", {})]);
+  const [result] = res.body.data.results;
+  assert.equal(result.status, "FAILED");
+  assert.equal(result.error, SYNC_SERVER_ERROR);
+  assert.doesNotMatch(JSON.stringify(res.body), /prisma|sync\.service|\\server/i);
 });
 
 /** Saves observations in memory so a repeated sync can find the first copy. */
