@@ -657,13 +657,21 @@ the throwaway PostgreSQL 18; `backend/.env` was moved aside.
     tests, build pass. Local only, not pushed; not checked in a browser,
     because the history needs a signed-in farmer and a backend (the page
     test renders the real screen instead).
-- Found while fixing it, not changed (rule 6):
-  - **A healthy scan is saved with the title "None".** The scanner titles a
-    saved scan `diseaseNameFil || diseaseDetected`, which is "None" when the
-    scan found nothing, so the history card's title reads "None" (with a
-    help request: "[Hinihinging Tulong sa LGU Technician] None"). The AI
-    label next to it now says "Malusog ang mais". The fix would title new
-    healthy scans "Malusog ang mais", as the scanner's own result screen
-    does; records already saved keep "None". Nothing reads the title to
-    detect a healthy scan (the backend uses `diseaseDetected`). It changes
-    what farmers and technicians see, so it waits for your yes.
+- Found while fixing it:
+  - **A healthy scan was saved with the title "None".** Fixed on 2026-12-21
+    in `5292107`, on your "Fix it too". The scanner now titles a saved scan
+    with `aiResultLabel`, so a healthy one is "Malusog ang mais" (with a
+    help request: "[Hinihinging Tulong sa LGU Technician] Malusog ang
+    mais"). Scans that name a problem keep the same title as before.
+    Records already saved keep "None". Nothing reads the title to detect a
+    healthy scan (the backend uses `diseaseDetected`). 2 new tests, both
+    fail on the old code. Frontend: tsc, lint 0, 227 / 227 tests, build
+    pass. Local only, not pushed.
+  - Not changed (rule 6): when a farmer sends a **healthy** scan to the
+    technician ("Ipasuri sa Technician"), it is saved as HIGH, so for 14
+    days Maisy says "May problema sa mais mo: [Hinihinging Tulong sa LGU
+    Technician] Malusog ang mais." (before these fixes it ended in
+    "None"). Maisy counts any HIGH record as a corn problem. A fix would
+    skip records whose AI result is healthy, or drop the tag from the
+    title in her message. It changes what Maisy says, so it waits for your
+    yes.
