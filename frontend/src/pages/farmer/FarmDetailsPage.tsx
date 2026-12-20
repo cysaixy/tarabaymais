@@ -56,9 +56,6 @@ const STATUS_STYLE: Record<CropCycle["status"], string> = {
   CANCELLED: "bg-ulap text-gabi",
 };
 
-const labelClass = "mb-1.5 block font-display text-base font-black text-uling";
-const inputClass = B.input;
-
 const getLocalDateValue = (): string => {
   const date = new Date();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -370,9 +367,9 @@ const FarmDetailsPage = () => {
           ) : editing ? (
             <form onSubmit={handleSave} className="space-y-5">
               <div>
-                <label className={labelClass}>Pangalan ng Sakahan</label>
+                <label className={B.fieldLabel}>Pangalan ng Sakahan</label>
                 <input
-                  className={inputClass}
+                  className={B.input}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
@@ -384,9 +381,9 @@ const FarmDetailsPage = () => {
                 )}
               </div>
               <div>
-                <label className={labelClass}>Munisipyo</label>
+                <label className={B.fieldLabel}>Munisipyo</label>
                 <select
-                  className={inputClass}
+                  className={B.input}
                   value={municipality}
                   onChange={(e) => {
                     setMunicipality(e.target.value);
@@ -410,9 +407,9 @@ const FarmDetailsPage = () => {
                 )}
               </div>
               <div>
-                <label className={labelClass}>Barangay</label>
+                <label className={B.fieldLabel}>Barangay</label>
                 <select
-                  className={inputClass}
+                  className={B.input}
                   value={barangay}
                   onChange={(e) => setBarangay(e.target.value)}
                   required
@@ -436,13 +433,13 @@ const FarmDetailsPage = () => {
                 )}
               </div>
               <div>
-                <label className={labelClass}>Laki (ektarya)</label>
+                <label className={B.fieldLabel}>Laki (ektarya)</label>
                 <input
                   type="number"
                   step="0.01"
                   min="0"
                   inputMode="decimal"
-                  className={inputClass}
+                  className={B.input}
                   value={areaHectares}
                   onChange={(e) => setAreaHectares(e.target.value)}
                   required
@@ -552,7 +549,7 @@ const FarmDetailsPage = () => {
                         Uri ng binhi (halimbawa: Hybrid, IPB Var 6)
                       </label>
                       <input
-                        className={inputClass}
+                        className={B.input}
                         value={cycleVariety}
                         onChange={(e) => setCycleVariety(e.target.value)}
                         placeholder="Opsyonal — default: Mais"
@@ -565,7 +562,7 @@ const FarmDetailsPage = () => {
                       </label>
                       <input
                         type="date"
-                        className={inputClass}
+                        className={B.input}
                         value={cyclePlantingDate}
                         max={getLocalDateValue()}
                         onChange={(e) => setCyclePlantingDate(e.target.value)}
@@ -584,7 +581,7 @@ const FarmDetailsPage = () => {
                       </label>
                       <input
                         type="date"
-                        className={inputClass}
+                        className={B.input}
                         value={cycleHarvestDate}
                         onChange={(e) => setCycleHarvestDate(e.target.value)}
                       />
@@ -599,7 +596,7 @@ const FarmDetailsPage = () => {
                         step="0.01"
                         min="0.01"
                         inputMode="decimal"
-                        className={inputClass}
+                        className={B.input}
                         value={cycleArea}
                         onChange={(e) => setCycleArea(e.target.value)}
                         required

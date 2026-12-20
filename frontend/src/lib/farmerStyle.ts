@@ -27,6 +27,8 @@ export const B = {
   card: "flex flex-col gap-3.5 rounded-3xl border border-guhit bg-white p-[18px]",
   h2: "m-0 font-display text-[19px] font-black leading-tight text-uling",
   label: "font-display text-base font-black text-uling",
+  /** A form field's label, on its own line above the input. */
+  fieldLabel: "mb-1.5 block font-display text-base font-black text-uling",
   input:
     "min-h-14 w-full rounded-2xl border-2 border-guhit-strong bg-white px-4 font-body text-[17px] text-uling outline-none placeholder:text-[#5E6D63] focus:border-palay focus:ring-[3px] focus:ring-mais",
   textarea:

@@ -23,9 +23,6 @@ interface FieldErrors {
   [key: string]: string[] | undefined;
 }
 
-const labelClass = "mb-1.5 block font-display text-base font-black text-uling";
-const inputClass = B.input;
-
 /** Location toasts on this screen say "Munisipyo" and mention the pin. */
 const LOCATION_MESSAGES: LocationAutofillMessages = {
   roughWithTown: (municipality) =>
@@ -246,9 +243,9 @@ const AddFarmPage = () => {
           className="flex-1 px-5 sm:px-8 pt-6 space-y-5"
         >
           <div>
-            <label className={labelClass}>Pangalan ng Sakahan</label>
+            <label className={B.fieldLabel}>Pangalan ng Sakahan</label>
             <input
-              className={inputClass}
+              className={B.input}
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
@@ -263,7 +260,7 @@ const AddFarmPage = () => {
 
           {/* Location capture (optional) — placed first so GPS can fill Munisipyo/Barangay below */}
           <div>
-            <label className={labelClass}>Lokasyon (Opsyonal)</label>
+            <label className={B.fieldLabel}>Lokasyon (Opsyonal)</label>
             <div className="flex flex-col gap-2">
               <button
                 type="button"
@@ -311,9 +308,9 @@ const AddFarmPage = () => {
           </div>
 
           <div>
-            <label className={labelClass}>Munisipyo</label>
+            <label className={B.fieldLabel}>Munisipyo</label>
             <select
-              className={inputClass}
+              className={B.input}
               value={municipality}
               onChange={(e) => {
                 setMunicipality(e.target.value);
@@ -339,9 +336,9 @@ const AddFarmPage = () => {
           </div>
 
           <div>
-            <label className={labelClass}>Barangay</label>
+            <label className={B.fieldLabel}>Barangay</label>
             <select
-              className={inputClass}
+              className={B.input}
               value={barangay}
               onChange={(e) => {
                 setBarangay(e.target.value);
@@ -374,13 +371,13 @@ const AddFarmPage = () => {
           </div>
 
           <div>
-            <label className={labelClass}>Laki (ektarya)</label>
+            <label className={B.fieldLabel}>Laki (ektarya)</label>
             <input
               type="number"
               step="0.01"
               min="0"
               inputMode="decimal"
-              className={inputClass}
+              className={B.input}
               value={areaHectares}
               onChange={(e) => setAreaHectares(e.target.value)}
               required
