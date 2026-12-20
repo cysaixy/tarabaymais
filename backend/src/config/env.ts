@@ -9,6 +9,12 @@ const schema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   PORT: z.coerce.number().int().positive().default(3000),
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
+  /**
+   * Optional direct or session-mode URL, read only by Prisma migrations
+   * (prisma.config.ts, scripts/baseline-migrations.cjs) when DATABASE_URL is
+   * Supabase's transaction pooler. The server itself never reads it.
+   */
+  DIRECT_URL: z.string().optional(),
 
   FIREBASE_PROJECT_ID: z.string().min(1, "FIREBASE_PROJECT_ID is required"),
   FIREBASE_CLIENT_EMAIL: z.string().optional(),
