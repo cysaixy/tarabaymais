@@ -1,4 +1,4 @@
-import { supabase } from "../config/supabase";
+import { getSupabase } from "../config/supabase";
 import { v4 as uuidv4 } from "uuid";
 
 const BUCKET_NAME = process.env.SUPABASE_STORAGE_BUCKET || "observation-photos";
@@ -7,6 +7,7 @@ export const uploadToSupabase = async (
   file: Express.Multer.File,
   folder: string = "observations",
 ): Promise<string> => {
+  const supabase = getSupabase();
   const fileName = `${folder}/${uuidv4()}_${file.originalname}`;
 
   const { error: uploadError } = await supabase.storage

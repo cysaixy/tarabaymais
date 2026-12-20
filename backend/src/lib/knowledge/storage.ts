@@ -1,4 +1,4 @@
-import { supabase } from "../../config/supabase";
+import { getSupabase } from "../../config/supabase";
 import { DOCUMENT_MIME_TYPES, MAX_DOCUMENT_BYTES } from "./documentInput";
 
 /**
@@ -10,7 +10,7 @@ const BUCKET = process.env.SUPABASE_KNOWLEDGE_BUCKET || "knowledge-documents";
 const isBucketMissing = (error: { message: string }) => /bucket not found/i.test(error.message);
 
 async function createBucket(): Promise<void> {
-  const { error } = await supabase.storage.createBucket(BUCKET, {
+  const { error } = await getSupabase().storage.createBucket(BUCKET, {
     public: false,
     fileSizeLimit: MAX_DOCUMENT_BYTES,
     allowedMimeTypes: DOCUMENT_MIME_TYPES,
@@ -29,7 +29,7 @@ export async function saveDocumentFile(
 ): Promise<void> {
   // The path is the content hash, so overwriting always writes identical bytes.
   const upload = () =>
-    supabase.storage.from(BUCKET).upload(path, data, { contentType: mimeType, upsert: true });
+    getSupabase().storage.from(BUCKET).upload(path, data, { contentType: mimeType, upsert: true });
 
   let { error } = await upload();
   if (error && isBucketMissing(error)) {
@@ -40,14 +40,14 @@ export async function saveDocumentFile(
 }
 
 export async function readDocumentFile(path: string): Promise<Buffer> {
-  const { data, error } = await supabase.storage.from(BUCKET).download(path);
+  const { data, error } = await getSupabase().storage.from(BUCKET).download(path);
   if (error) throw new Error(`Knowledge file download failed: ${error.message}`);
   return Buffer.from(await data.arrayBuffer());
 }
 
 /** Succeeds when the file is already gone, so a failed delete can be retried. */
 export async function deleteDocumentFile(path: string): Promise<void> {
-  const { error } = await supabase.storage.from(BUCKET).remove([path]);
+  const { error } = await getSupabase().storage.from(BUCKET).remove([path]);
   if (error && !isBucketMissing(error)) {
     throw new Error(`Knowledge file delete failed: ${error.message}`);
   }

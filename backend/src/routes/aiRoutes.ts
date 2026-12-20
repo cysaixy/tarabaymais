@@ -3,6 +3,7 @@ import { Role } from "@prisma/client";
 import { authenticate } from "../middlewares/authMiddleware";
 import { authorize } from "../middlewares/rbacMiddleware";
 import { upload } from "../middlewares/uploadMiddleware";
+import { requireAi } from "../lib/features";
 import {
   scanCropHealth,
   listScansForReview,
@@ -30,10 +31,10 @@ const ALL_ROLES = [Role.FARMER, Role.TECHNICIAN, Role.OFFICER];
 const STAFF = [Role.TECHNICIAN, Role.OFFICER];
 
 // Leaf photo scan (daily per-user limit: AI_DAILY_SCAN_LIMIT)
-router.post("/scan", authorize(ALL_ROLES), upload.single("image"), scanCropHealth);
+router.post("/scan", authorize(ALL_ROLES), requireAi, upload.single("image"), scanCropHealth);
 
 // Grounded RAG chat (daily per-user limit: AI_DAILY_CHAT_LIMIT)
-router.post("/chat", authorize(ALL_ROLES), handleRagChat);
+router.post("/chat", authorize(ALL_ROLES), requireAi, handleRagChat);
 router.get("/chat/history", authorize(ALL_ROLES), getChatHistory);
 
 // Technician checks of Maisy's answers; everyone may see the resulting accuracy
