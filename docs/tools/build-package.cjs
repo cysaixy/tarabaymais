@@ -220,7 +220,7 @@ write(
   `# ${team}: TarabayMais turnover package
 
 TarabayMais, a corn-farming assistant for Cagayan, handed over to PA-ISD.
-Built on ${new Date().toISOString().slice(0, 10)} from branch \`${branch}\`,
+Built on ${new Date().toLocaleDateString("en-CA")} from branch \`${branch}\`,
 commit \`${commit}\`.
 
 | Folder | What |
