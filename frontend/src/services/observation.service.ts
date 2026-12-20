@@ -23,7 +23,12 @@ export interface ObservationRecord {
   description: string;
   imageUrl?: string | null;
   severity: SeverityLevel;
+  /** The scan result as the scanner saved it. Read it with lib/aiResult. */
   aiDiagnosis?: {
+    diseaseDetected?: string;
+    diseaseNameFil?: string;
+    isCornPlant?: boolean;
+    /** Nothing sets this; lib/aiResult still reads it first. */
     condition?: string;
     confidence?: number;
     recommendedAction?: string;

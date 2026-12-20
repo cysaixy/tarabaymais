@@ -96,3 +96,55 @@ describe("FarmerScannerPage (Version B)", () => {
     );
   });
 });
+
+describe("FarmerScannerPage: saving a healthy scan", () => {
+  // What the server sends when the scan finds no problem.
+  const healthy: ScanDiagnosisResult = {
+    scanId: "scan-2",
+    diseaseDetected: "None",
+    diseaseNameFil: "None",
+    severity: "LOW",
+    confidenceLevel: "HIGH",
+    isCornPlant: true,
+    description: "",
+    recommendedAction: "",
+  };
+
+  async function scanHealthyLeaf() {
+    createObservation.mockClear();
+    const { container } = render(
+      <MemoryRouter>
+        <FarmerScannerPage />
+      </MemoryRouter>,
+    );
+    const cameraInput = container.querySelector("input[capture]") as HTMLInputElement;
+    await act(async () => {
+      fireEvent.change(cameraInput, { target: { files: [new File(["leaf"], "leaf.jpg", { type: "image/jpeg" })] } });
+    });
+    await act(async () => resolveScan(healthy));
+    expect(await screen.findByRole("heading", { name: "Malusog ang mais" })).toBeInTheDocument();
+  }
+
+  it("titles it Malusog ang mais, not None", async () => {
+    await scanHealthyLeaf();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Itala" }));
+    });
+    expect(createObservation).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Malusog ang mais", severity: "LOW", scanId: "scan-2" }),
+    );
+  });
+
+  it("keeps the technician tag when the farmer asks for a check", async () => {
+    await scanHealthyLeaf();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Ipasuri sa Technician/ }));
+    });
+    expect(createObservation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "[Hinihinging Tulong sa LGU Technician] Malusog ang mais",
+        severity: "HIGH",
+      }),
+    );
+  });
+});

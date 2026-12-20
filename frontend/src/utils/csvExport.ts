@@ -3,6 +3,8 @@
  * For farmer cost tracking and record keeping
  */
 
+import { aiResultLabel } from "../lib/aiResult";
+
 export interface ActivityForExport {
   id: string;
   activityType: string;
@@ -111,7 +113,7 @@ export function exportObservationsToCSV(
     obs.description,
     obs.severity,
     obs.imageUrl ? "Oo" : "Hindi",
-    obs.aiDiagnosis?.condition || "Hindi na-scan",
+    aiResultLabel(obs.aiDiagnosis) ?? "Hindi na-scan",
     obs.farmName || "",
     obs.variety || "",
   ]);

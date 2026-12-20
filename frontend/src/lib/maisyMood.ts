@@ -1,5 +1,6 @@
 import type { WeatherData } from "../services/weather.service";
 import type { ObservationRecord } from "../services/observation.service";
+import { aiProblemName } from "./aiResult";
 
 export type MaisyMood = "default" | "happy" | "rain" | "storm" | "hot" | "sick" | "night";
 
@@ -46,8 +47,7 @@ export function findCornAlert(
 }
 
 function conditionName(o: ObservationRecord): string {
-  const c = o.aiDiagnosis?.condition;
-  return typeof c === "string" && c.trim() ? c.trim() : o.title;
+  return aiProblemName(o.aiDiagnosis) ?? o.title;
 }
 
 /**

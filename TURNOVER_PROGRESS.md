@@ -75,6 +75,22 @@ in `REFACTOR_PLAN.md`.
   merges it, with "Create a merge commit" so every commit keeps its author.
   Merging most likely deploys the web app to production on Vercel; see
   "Deploy notes for the team" below.
+- 2026-12-21, on your "merge it to main": PR #1 merged with a merge commit
+  (`ab1f739`, 75 commits, head `3ecb4cd`). Before merging it was still
+  mergeable, `main` had no new commits, and the 3 Vercel checks on
+  `3ecb4cd` passed. `main` was `6883919` and now holds all of
+  `turnover/main`. This replaces the "never push to `main`" rule for this
+  merge only; nothing was pushed to `main` directly. The `turnover/main`
+  branch stays. Vercel started production builds of `ab1f739` for both
+  projects right after. Render: still unknown whether it deploys `main` (see
+  Pending); if it does, the B3 and B2 migrations apply at its next start.
+- 2026-12-21, on your "Push and open PR": the two AI-result fixes and their
+  notes (`9ae1351..0821ced`, 4 commits) pushed to `turnover/main`, after a
+  check: no conflicts with `main`, no secrets or phone numbers in the added
+  lines. PR [cysaixy/tarabaymais#2](https://github.com/cysaixy/tarabaymais/pull/2)
+  opened. Then, on your "no pr merge it to main", PR #2 was merged into
+  `main` right away with a merge commit, without waiting for a review.
+  Frontend only, so Render is not affected; Vercel deploys the web app.
 
 ## Safety rule setup
 
@@ -636,14 +652,33 @@ the throwaway PostgreSQL 18; `backend/.env` was moved aside.
   - npm 11 skips install scripts for 3 frontend packages until they are
     allowed (`npm install-scripts approve`). Everything still passes, so I
     left it: allowing them is a decision about running their code.
-- Found in Phase 4, reported and not changed (rule 6):
-  - **The AI result never shows in the observation history.**
-    `FarmerObservationsHistoryPage.tsx` (and Maisy's mood text in
-    `lib/maisyMood.ts`) read `aiDiagnosis.condition`, but the scanner saves
-    the scan result as `aiDiagnosis`, which has `diseaseNameFil` and
-    `diseaseDetected` and no `condition`. No code anywhere sets `condition`.
-    So an observation saved from a scan shows no AI label in the history,
-    and Maisy's message falls back to the title. The fix would read
-    `condition ?? diseaseNameFil ?? diseaseDetected`. It changes what farmers
-    see, so it waits for your yes. The demo data saves the same shape as the
-    scanner, so the demo shows the same behavior.
+- Found in Phase 4:
+  - **The AI result never shows in the observation history.** Fixed on
+    2026-12-21 in `baf77b9`, on your "Fix it". The history, its "Nasuri"
+    count, the Excel export and Maisy's message read `aiDiagnosis.condition`,
+    which nothing sets; the scanner saves `diseaseNameFil` and
+    `diseaseDetected`. New `lib/aiResult.ts` reads the result in the
+    scanner's words (the Filipino name, "Malusog ang mais", "Hindi dahon ng
+    mais"). Records without a scan still say "Hindi nasuri". 13 new tests,
+    4 of which fail on the old code. Frontend: tsc, lint 0, 225 / 225
+    tests, build pass. Merged into `main` with PR #2. Not checked in a browser,
+    because the history needs a signed-in farmer and a backend (the page
+    test renders the real screen instead).
+- Found while fixing it:
+  - **A healthy scan was saved with the title "None".** Fixed on 2026-12-21
+    in `5292107`, on your "Fix it too". The scanner now titles a saved scan
+    with `aiResultLabel`, so a healthy one is "Malusog ang mais" (with a
+    help request: "[Hinihinging Tulong sa LGU Technician] Malusog ang
+    mais"). Scans that name a problem keep the same title as before.
+    Records already saved keep "None". Nothing reads the title to detect a
+    healthy scan (the backend uses `diseaseDetected`). 2 new tests, both
+    fail on the old code. Frontend: tsc, lint 0, 227 / 227 tests, build
+    pass. Merged into `main` with PR #2.
+  - Not changed (rule 6): when a farmer sends a **healthy** scan to the
+    technician ("Ipasuri sa Technician"), it is saved as HIGH, so for 14
+    days Maisy says "May problema sa mais mo: [Hinihinging Tulong sa LGU
+    Technician] Malusog ang mais." (before these fixes it ended in
+    "None"). Maisy counts any HIGH record as a corn problem. A fix would
+    skip records whose AI result is healthy, or drop the tag from the
+    title in her message. It changes what Maisy says, so it waits for your
+    yes.

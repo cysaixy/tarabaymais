@@ -51,6 +51,22 @@ describe("resolveMaisyState", () => {
     expect(s.action).toBe("observations");
   });
 
+  it("names the problem from a saved scan, not the title with its help tag", () => {
+    const scan: ObservationRecord = {
+      ...obs("HIGH", 1),
+      title: "[Hinihinging Tulong sa LGU Technician] Harabas",
+      aiDiagnosis: { diseaseDetected: "Fall Armyworm", diseaseNameFil: "Harabas", confidence: 0.87 },
+    };
+    expect(resolveMaisyState(null, [scan], NOW).message).toBe(
+      "May problema sa mais mo: Harabas. Sundin ang payo at hintayin ang technician.",
+    );
+  });
+
+  it("uses the title when the record has no AI problem", () => {
+    const noted: ObservationRecord = { ...obs("MEDIUM", 1), title: "Naninilaw na dahon", aiDiagnosis: null };
+    expect(resolveMaisyState(null, [noted], NOW).message).toContain("Naninilaw na dahon");
+  });
+
   it("dangerous weather beats a mild corn problem", () => {
     expect(resolveMaisyState(weather({}, [p("heavyRain", "danger")]), [obs("MEDIUM", 1)], NOW).mood).toBe("storm");
   });

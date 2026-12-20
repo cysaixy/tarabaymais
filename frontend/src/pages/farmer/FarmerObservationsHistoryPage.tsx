@@ -34,6 +34,7 @@ import {
 } from "../../components/DateRangeFilter";
 import { exportObservationsToCSV } from "../../utils/csvExport";
 import { FarmerPageHeader } from "../../components/farmer/FarmerPageHeader";
+import { aiResultLabel } from "../../lib/aiResult";
 
 export const FarmerObservationsHistoryPage: React.FC = () => {
   const { selectedFarm, selectedCycle } = useFarmSelection();
@@ -49,6 +50,7 @@ export const FarmerObservationsHistoryPage: React.FC = () => {
   } | null>(null);
   const [selectedObservation, setSelectedObservation] =
     useState<ObservationRecord | null>(null);
+  const selectedAiLabel = aiResultLabel(selectedObservation?.aiDiagnosis);
   const [modalOpen, setModalOpen] = useState(false);
   const [imageViewerOpen, setImageViewerOpen] = useState(false);
   const [imageViewerIndex, setImageViewerIndex] = useState(0);
@@ -106,7 +108,7 @@ export const FarmerObservationsHistoryPage: React.FC = () => {
     );
     const withPhotos = filteredObservations.filter((o) => o.imageUrl).length;
     const withAI = filteredObservations.filter(
-      (o) => o.aiDiagnosis?.condition,
+      (o) => aiResultLabel(o.aiDiagnosis),
     ).length;
     return { total, bySeverity, withPhotos, withAI };
   }, [filteredObservations]);
@@ -381,7 +383,8 @@ export const FarmerObservationsHistoryPage: React.FC = () => {
               {filteredObservations.map((observation) => {
                 const severityConfig = getSeverityConfig(observation.severity);
                 const hasPhoto = !!observation.imageUrl;
-                const hasAI = !!observation.aiDiagnosis?.condition;
+                const aiLabel = aiResultLabel(observation.aiDiagnosis);
+                const hasAI = !!aiLabel;
 
                 return (
                   <HistoryCard
@@ -457,7 +460,7 @@ export const FarmerObservationsHistoryPage: React.FC = () => {
                               <>
                                 <Sparkles className="w-3.5 h-3.5 text-palay" />
                                 <span className="text-palay-dark">
-                                  {observation.aiDiagnosis?.condition}
+                                  {aiLabel}
                                 </span>
                               </>
                             ) : (
@@ -542,17 +545,17 @@ export const FarmerObservationsHistoryPage: React.FC = () => {
                       </p>
                     </div>
                     <div
-                      className={`bg-ulap rounded-xl p-3 border ${selectedObservation.aiDiagnosis?.condition ? "bg-palay-soft border-guhit-strong/50" : "bg-ulap border-guhit/50"}`}
+                      className={`bg-ulap rounded-xl p-3 border ${selectedAiLabel ? "bg-palay-soft border-guhit-strong/50" : "bg-ulap border-guhit/50"}`}
                     >
                       <p className="text-[13px] font-bold text-gabi uppercase tracking-wide">
                         Resulta ng pagsusuri
                       </p>
                       <p className="text-sm font-bold flex items-center gap-1">
-                        {selectedObservation.aiDiagnosis?.condition ? (
+                        {selectedAiLabel ? (
                           <>
                             <Sparkles className="w-3.5 h-3.5 text-palay" />
                             <span className="text-palay-dark">
-                              {selectedObservation.aiDiagnosis.condition}
+                              {selectedAiLabel}
                             </span>
                           </>
                         ) : (
@@ -661,14 +664,14 @@ export const FarmerObservationsHistoryPage: React.FC = () => {
                     )}
                   </p>
                 </div>
-                {selectedObservation.aiDiagnosis?.condition && (
+                {selectedAiLabel && selectedObservation.aiDiagnosis && (
                   <div className="relative">
                     <div className="absolute -left-1.5 top-0 w-2 h-2 rounded-full bg-palay border-2 border-white" />
                     <p className="text-[13px] font-bold text-palay uppercase tracking-wide">
                       Resulta ng pagsusuri
                     </p>
                     <p className="text-sm text-palay-dark">
-                      {selectedObservation.aiDiagnosis.condition}
+                      {selectedAiLabel}
                     </p>
                     <p className="text-[13px] text-palay/80">
                       Gaano katiyak:{" "}
