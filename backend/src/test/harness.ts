@@ -259,8 +259,8 @@ export const MOUNTS: Array<[prefix: string, module: string]> = [
   ["/api/v1/notifications", "notificationRoutes"],
   ["/api/v1/admin/knowledge", "knowledgeRoutes"],
   ["/api/v1/", "activityRoutes"],
-  ["/api/v1/register", "user.routes"],
-  ["/api/v1/sync", "sync.routes"],
+  ["/api/v1/register", "userRoutes"],
+  ["/api/v1/sync", "syncRoutes"],
 ];
 
 export interface TestResponse {
@@ -282,7 +282,7 @@ export const claimCalls: [string, Record<string, unknown>][] = [];
 
 export async function startTestApp(): Promise<TestApp> {
   const express = (await import("express")).default;
-  const { errorMiddleware } = await import("../middlewares/error.middleware");
+  const { errorMiddleware } = await import("../middlewares/errorMiddleware");
   const { auth } = await import("../config/firebase");
 
   // Fake Firebase: only tokens made by tokenFor() are valid.

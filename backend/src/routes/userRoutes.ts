@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { syncUser } from "../controllers/authController";
 import { authenticate } from "../middlewares/authMiddleware";
-import { registerFcmToken } from "../controllers/user.controller";
+import { registerFcmToken } from "../controllers/userController";
 
 const router = Router();
 

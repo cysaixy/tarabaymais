@@ -13,7 +13,7 @@ import {
   handleRagChat,
   getChatHistory,
   clearChatHistory,
-} from "../controllers/rag.controller";
+} from "../controllers/ragController";
 import {
   getChatAccuracy,
   listChatReviewQueue,

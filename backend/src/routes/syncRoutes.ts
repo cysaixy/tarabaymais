@@ -2,7 +2,7 @@ import { Router } from "express";
 import { Role } from "@prisma/client";
 import { authenticate } from "../middlewares/authMiddleware";
 import { authorize } from "../middlewares/rbacMiddleware";
-import { processBatchSync } from "../controllers/sync.controller";
+import { processBatchSync } from "../controllers/syncController";
 
 const router = Router();
 

@@ -12,13 +12,13 @@ import caseRoutes from "./routes/caseRoutes";
 import aiRoutes from "./routes/aiRoutes";
 import analyticsRoutes from "./routes/analyticsRoutes";
 import activityRoutes from "./routes/activityRoutes";
-import userRoutes from "./routes/user.routes";
-import syncRoutes from "./routes/sync.routes";
+import userRoutes from "./routes/userRoutes";
+import syncRoutes from "./routes/syncRoutes";
 import officerRoutes from "./routes/officerRoutes";
 import notificationRoutes from "./routes/notificationRoutes";
 import knowledgeRoutes from "./routes/knowledgeRoutes";
 
-import { errorMiddleware } from "./middlewares/error.middleware";
+import { errorMiddleware } from "./middlewares/errorMiddleware";
 import { closeCache } from "./lib/cache";
 import { startInactivitySweep } from "./lib/inactivity";
 import { knowledgeQueue } from "./lib/knowledge/processor";
