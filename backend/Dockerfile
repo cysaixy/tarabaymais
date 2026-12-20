@@ -14,7 +14,9 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
 COPY . .
-RUN npm run build
+# "prisma generate" reads DATABASE_URL from prisma.config.ts but never connects,
+# so a placeholder is enough here; the real URL comes from docker-compose.yml.
+RUN DATABASE_URL="postgresql://build:build@localhost:5432/build" npm run build
 
 EXPOSE 3000
 # Waits for the database, applies migrations, loads the demo data when

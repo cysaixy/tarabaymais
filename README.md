@@ -227,6 +227,7 @@ Firebase project with phone sign-in turned on. Redis is optional.
 ```sh
 npm ci
 cp .env.example .env          # then fill it in: section 7
+npx prisma generate           # makes the database client; again after a schema change
 npm run db:migrate:deploy     # creates or updates the database structure
 npm run dev                   # http://localhost:3000, restarts on changes
 ```
@@ -343,9 +344,10 @@ cd backend  && npm test                   # API: node:test
 cd frontend && npm test && npm run lint   # web app: Vitest, ESLint
 ```
 
-Type checks: `npx tsc --noEmit` in `backend/`, and `npx tsc -b` in
-`frontend/`. Run the backend tests with a local or dummy `DATABASE_URL`; they
-need no outside service.
+The backend tests and type check need the database client: run
+`npx prisma generate` once after `npm ci`. Type checks: `npx tsc --noEmit` in
+`backend/`, and `npx tsc -b` in `frontend/`. Run the backend tests with a
+local or dummy `DATABASE_URL`; they need no outside service.
 
 ## 11. Production deployment
 
@@ -368,6 +370,8 @@ the turnover form.
 | Problem | What to do |
 | --- | --- |
 | `port is already allocated` | Another program uses 8080, 3000 or 9099. Change the port in `.env` (section 7) and run `docker compose up --build`. |
+| `Cannot resolve environment variable: DATABASE_URL` from `prisma generate` | Set `DATABASE_URL` in `backend/.env` first. Generating never connects, so any well-formed URL works. |
+| `Module "@prisma/client" has no exported member …` | The database client isn't generated yet: run `npx prisma generate` in `backend/`. |
 | `backend` stays `starting` or exits | Run `docker compose logs backend`. Every start-up step logs a `[Start]` line, so the last one shows where it stopped. |
 | No code arrives | No SMS is sent in the demo. Read the code from `docker compose logs firebase` (section 2). |
 | "Hindi pa naka-set up ang AI…" | Expected without a Gemini key (section 3). |
