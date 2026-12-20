@@ -21,6 +21,7 @@ import {
   type ScanDiagnosisResult,
 } from "../../services/ai.service";
 import { createObservation } from "../../services/observation.service";
+import { aiResultLabel } from "../../lib/aiResult";
 import { getOfflineQueue } from "../../services/sync.service";
 import { useFarmContext } from "../../hooks/useFarmContext";
 import { useFarmSelection } from "../../context/farmSelectionContext";
@@ -196,8 +197,8 @@ export const FarmerScannerPage: React.FC = () => {
 
     setLogging(true);
     try {
-      const baseTitle =
-        diagnosis.diseaseNameFil || diagnosis.diseaseDetected || "Resulta ng AI Scan";
+      // The history shows the same words: "Malusog ang mais", not "None".
+      const baseTitle = aiResultLabel(diagnosis) ?? "Resulta ng AI Scan";
       // Same tag the Konsultasyon view reads as "farmer asked for a technician".
       const title = askTechnician
         ? `[Hinihinging Tulong sa LGU Technician] ${baseTitle}`
