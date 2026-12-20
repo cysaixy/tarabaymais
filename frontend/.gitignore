@@ -10,6 +10,8 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+# PWA service worker the dev server writes (vite-plugin-pwa devOptions)
+dev-dist
 *.local
 
 # Editor directories and files
@@ -24,3 +26,4 @@ dist-ssr
 *.sw?
 .vercel
 .env*
+!.env.example

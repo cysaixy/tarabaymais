@@ -198,6 +198,8 @@ model CropActivity {
   costAmount   Decimal?     @map("cost_amount") @db.Decimal(10, 2)
   performedAt  DateTime     @map("performed_at") @db.Date
   createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  /** The app's retry key, so a resent offline sync isn't saved twice. */
+  idempotencyKey String?    @unique @map("idempotency_key") @db.VarChar(128)
 
   cropCycle CropCycle @relation(fields: [cropCycleId], references: [id], onDelete: Cascade)
 
@@ -262,6 +264,8 @@ model DisasterReport {
   notes            String?    @db.Text
   rejectionReason  String?    @map("rejection_reason") @db.Text
   photoUrls        String[]   @default([]) @map("photo_urls")
+  /** The app's retry key, so a resent offline sync isn't saved twice. */
+  idempotencyKey   String?    @unique @map("idempotency_key") @db.VarChar(128)
   createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz
   updatedAt        DateTime   @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -277,7 +281,7 @@ model PlantScan {
   id            String        @id @default(uuid()) @db.VarChar(64)
   cropCycleId   String?       @map("crop_cycle_id") @db.VarChar(64)
   farmerId      String        @map("farmer_id") @db.VarChar(128)
-  rawResult     Json          @map("raw_result")
+  rawResult     Json          @map("raw_result") @db.Json // json, not jsonb: as in production and the migrations
   diagnosis     String?       @map("diagnosis") @db.VarChar(255)
   confidence    Decimal?      @map("confidence") @db.Decimal(5, 4)
   severity      SeverityLevel? @map("severity")

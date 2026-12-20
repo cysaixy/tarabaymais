@@ -5,22 +5,42 @@ import { z } from "zod";
  * Validates environment variables once at startup, so a missing secret fails
  * fast with a clear message instead of a confusing error on the first request.
  */
-const schema = z.object({
+/** An empty "KEY=" line counts as unset. */
+const unsetIfEmpty = (value: unknown) => (value === "" ? undefined : value);
+
+/**
+ * Keys that only some features need. A real server must have them, so a missing
+ * one stops the start as before. With NODE_ENV=development or test (said
+ * explicitly, as for the simulated sign-in in config/firebase.ts) they may be
+ * left out, as in the Docker demo: those features then answer with a clear 503
+ * (src/lib/features.ts) and the rest of the app works.
+ */
+const FEATURE_KEYS = ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "GEMINI_API_KEY"] as const;
+const featureKeysOptional =
+  process.env.NODE_ENV === "development" || process.env.NODE_ENV === "test";
+
+const fields = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   PORT: z.coerce.number().int().positive().default(3000),
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
+  /**
+   * Optional direct or session-mode URL, read only by Prisma migrations
+   * (prisma.config.ts, scripts/baseline-migrations.cjs) when DATABASE_URL is
+   * Supabase's transaction pooler. The server itself never reads it.
+   */
+  DIRECT_URL: z.string().optional(),
 
   FIREBASE_PROJECT_ID: z.string().min(1, "FIREBASE_PROJECT_ID is required"),
   FIREBASE_CLIENT_EMAIL: z.string().optional(),
   FIREBASE_PRIVATE_KEY: z.string().optional(),
 
-  SUPABASE_URL: z.string().url("SUPABASE_URL must be a URL"),
-  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1, "SUPABASE_SERVICE_ROLE_KEY is required"),
+  SUPABASE_URL: z.preprocess(unsetIfEmpty, z.string().url("SUPABASE_URL must be a URL").optional()),
+  SUPABASE_SERVICE_ROLE_KEY: z.preprocess(unsetIfEmpty, z.string().optional()),
   SUPABASE_STORAGE_BUCKET: z.string().optional(),
   /** Private bucket for knowledge-base documents (default "knowledge-documents"). */
   SUPABASE_KNOWLEDGE_BUCKET: z.string().optional(),
 
-  GEMINI_API_KEY: z.string().min(1, "GEMINI_API_KEY is required"),
+  GEMINI_API_KEY: z.preprocess(unsetIfEmpty, z.string().optional()),
   GEMINI_API_KEY_RAG: z.string().optional(),
   /** Optional backup key, used when the main key's quota is used up (see src/lib/geminiKeys.ts). */
   GEMINI_API_KEY_FALLBACK: z.string().optional(),
@@ -45,12 +65,25 @@ const schema = z.object({
   AI_DAILY_SCAN_LIMIT: z.coerce.number().int().positive().default(30),
   AI_DAILY_CHAT_LIMIT: z.coerce.number().int().positive().default(60),
 
+  /**
+   * Comma-separated Firebase test numbers that always sign in as farmers
+   * (demo accounts). Leave empty in production unless demo accounts are wanted.
+   */
+  DEMO_FARMER_PHONES: z.string().optional(),
+
   /** Optional SMS through Semaphore. SMS is off when the key is missing. */
   SEMAPHORE_API_KEY: z.string().optional(),
   SEMAPHORE_SENDER_NAME: z.string().optional(),
 });
 
-export type Env = z.infer<typeof schema>;
+const schema = fields.superRefine((values, ctx) => {
+  if (featureKeysOptional) return;
+  for (const key of FEATURE_KEYS) {
+    if (!values[key]) ctx.addIssue({ code: "custom", path: [key], message: `${key} is required` });
+  }
+});
+
+export type Env = z.infer<typeof fields>;
 
 function load(): Env {
   const parsed = schema.safeParse(process.env);
@@ -62,7 +95,7 @@ function load(): Env {
 
   // Unit tests run without real secrets; only fail hard when serving.
   if (process.env.NODE_ENV === "test" || process.env.NODE_TEST_CONTEXT) {
-    return schema.partial().parse({}) as Env;
+    return fields.partial().parse({}) as Env;
   }
   console.error(`[Env] Invalid environment configuration:\n${problems}`);
   process.exit(1);

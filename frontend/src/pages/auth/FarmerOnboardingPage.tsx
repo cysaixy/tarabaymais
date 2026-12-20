@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useEffect, useCallback } from "react";
+import React, { useState, useMemo, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { FirebaseError } from "firebase/app";
 import type { ConfirmationResult } from "firebase/auth";
@@ -8,8 +8,6 @@ import {
   CheckCircle2,
   MapPin,
 } from "lucide-react";
-import { MapContainer, TileLayer, useMap } from "react-leaflet";
-import L from "leaflet";
 import { OtpInput } from "../../components/OtpInput";
 import { FarmerPageHeader } from "../../components/farmer/FarmerPageHeader";
 import { B } from "../../lib/farmerStyle";
@@ -32,96 +30,23 @@ import {
   CAGAYAN_MUNICIPALITIES,
 } from "../../data/cagayanLocations";
 import {
-  findNearestBarangay,
-  formatAccuracy,
-  gpsFillLevel,
-} from "../../lib/nearestBarangay";
+  useLocationAutofill,
+  type LocationAutofillMessages,
+} from "../../hooks/useLocationAutofill";
+import { OnboardingLocationPicker } from "../../components/farmer/OnboardingLocationPicker";
 
-// Approximate center of Cagayan Valley
-const CAGAYAN_CENTER: [number, number] = [17.6137, 121.7271];
+/** Location toasts on this screen say "Bayan". */
+const LOCATION_MESSAGES: LocationAutofillMessages = {
+  roughWithTown: (municipality) => `Bayan: ${municipality}. Pakipili ang iyong Barangay.`,
+  roughNoTown: "Pakipili ang iyong Bayan at Barangay.",
+  found: (barangay, municipality) => `Barangay ${barangay}, ${municipality}. Palitan kung mali.`,
+  foundUnknown: "Pakipili na lang ang Bayan at Barangay.",
+  noGeolocation: "Hindi makuha ang lokasyon sa teleponong ito.",
+  gpsFailed: "Hindi makuha ang iyong lokasyon. Piliin na lang ang bayan at barangay.",
+};
 
-/** Map controller — handles click-to-pin and marker management. */
-function LocationMapController({
-  mapRef,
-  markerRef,
-  value,
-  onChange,
-}: {
-  mapRef: React.MutableRefObject<L.Map | null>;
-  markerRef: React.MutableRefObject<L.Marker | null>;
-  value: { latitude: number; longitude: number } | null;
-  onChange: (v: { latitude: number; longitude: number }) => void;
-}) {
-  const map = useMap();
 
-  useEffect(() => {
-    mapRef.current = map;
-    return () => {
-      if (markerRef.current) {
-        markerRef.current.remove();
-        markerRef.current = null;
-      }
-    };
-  }, [map, mapRef, markerRef]);
 
-  useEffect(() => {
-    const placeMarker = (latlng: L.LatLng) => {
-      if (!markerRef.current) {
-        markerRef.current = L.marker(latlng, { draggable: true }).addTo(map);
-        markerRef.current.on("dragend", () => {
-          const pos = markerRef.current!.getLatLng();
-          onChange({ latitude: pos.lat, longitude: pos.lng });
-        });
-      } else {
-        markerRef.current.setLatLng(latlng);
-      }
-      onChange({ latitude: latlng.lat, longitude: latlng.lng });
-    };
-
-    if (value && markerRef.current) {
-      markerRef.current.setLatLng([value.latitude, value.longitude]);
-    } else if (value && !markerRef.current) {
-      placeMarker(L.latLng(value.latitude, value.longitude));
-    }
-
-    map.on("click", (e: L.LeafletMouseEvent) => placeMarker(e.latlng));
-    return () => { map.off("click"); };
-  }, [map, value, onChange, markerRef]);
-
-  return null;
-}
-
-/** Mini-map that lets the farmer drag a pin to set coordinates. */
-function OnboardingLocationPicker({
-  value,
-  onChange,
-}: {
-  value: { latitude: number; longitude: number } | null;
-  onChange: (v: { latitude: number; longitude: number }) => void;
-}) {
-  const mapRef = useRef<L.Map | null>(null);
-  const markerRef = useRef<L.Marker | null>(null);
-  return (
-    <div className="w-full rounded-2xl border-2 border-guhit bg-white overflow-hidden" style={{ height: 200 }}>
-      <MapContainer
-        center={value ? [value.latitude, value.longitude] : CAGAYAN_CENTER}
-        zoom={value ? 13 : 10}
-        style={{ width: "100%", height: "100%" }}
-      >
-        <LocationMapController
-          mapRef={mapRef}
-          markerRef={markerRef}
-          value={value}
-          onChange={onChange}
-        />
-        <TileLayer
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        />
-      </MapContainer>
-    </div>
-  );
-}
 
 const CORN_VARIETIES = [
   "Pioneer 30T60 (Yellow Hybrid)",
@@ -223,7 +148,6 @@ export const FarmerOnboardingPage: React.FC = () => {
   const [scope, setScope] = useState<"medium" | "above_medium">("medium");
   const [areaHectares, setAreaHectares] = useState<string>("2.5");
   const [farmLocation, setFarmLocation] = useState<{ latitude: number; longitude: number } | null>(null);
-  const [farmLocating, setFarmLocating] = useState(false);
 
   // ── Step 3 State: Crop Cycle ──────────────────────────────────────────────
   const [variety, setVariety] = useState(CORN_VARIETIES[0]);
@@ -289,82 +213,21 @@ export const FarmerOnboardingPage: React.FC = () => {
   }, [plantingDate]);
 
   // ── GPS / map pin → auto-fill Bayan & Barangay ────────────────────────────
-  const lastAppliedLocationRef = useRef<string | null>(null);
-  const applyFarmLocation = useCallback(
-    (
-      next: { latitude: number; longitude: number },
-      fromGps = false,
-      accuracyM?: number,
-    ) => {
-      setFarmLocation(next);
-      // The map re-emits the current pin when it mounts; only auto-fill on a
-      // real move so a barangay the farmer corrected by hand is kept.
-      const key = `${next.latitude.toFixed(6)},${next.longitude.toFixed(6)}`;
-      if (!fromGps && lastAppliedLocationRef.current === key) return;
-      lastAppliedLocationRef.current = key;
-
-      const detected = findNearestBarangay(next.latitude, next.longitude);
-      const level = fromGps ? gpsFillLevel(accuracyM) : "barangay";
-      if (level !== "barangay" && fromGps) {
-        // Too rough to name a barangay: fill at most the town and let the
-        // farmer pick the barangay, instead of confidently guessing wrong.
-        setLocationAutoFilled(false);
-        if (detected && level === "town") {
-          setMunicipality(detected.municipality);
-          setBarangay("");
-        }
-        toast.info("Malabo ang nakuhang lokasyon.", {
-          description: `${accuracyM != null ? `Layo ng posibleng mali: ${formatAccuracy(accuracyM)}. ` : ""}${
-            detected && level === "town"
-              ? `Bayan: ${detected.municipality}. Pakipili ang iyong Barangay.`
-              : "Pakipili ang iyong Bayan at Barangay."
-          }`,
-        });
-        return;
-      }
-      if (detected) {
-        setMunicipality(detected.municipality);
-        setBarangay(detected.barangay);
-        setLocationAutoFilled(true);
-        if (fromGps) {
-          toast.success("Nakuha ang iyong lokasyon.", {
-            description: `Barangay ${detected.barangay}, ${detected.municipality}. Palitan kung mali.`,
-          });
-        }
-      } else if (fromGps) {
-        toast.success("Nakuha ang iyong lokasyon.", {
-          description: "Pakipili na lang ang Bayan at Barangay.",
-        });
-      }
-    },
-    [],
-  );
-
-  const handleUseFarmLocation = async () => {
-    if (!navigator.geolocation) {
-      toast.error("Hindi makuha ang lokasyon sa teleponong ito.");
-      return;
-    }
-    setFarmLocating(true);
-    try {
-      const pos = await new Promise<GeolocationPosition>((resolve, reject) =>
-        navigator.geolocation!.getCurrentPosition(resolve, reject, {
-          enableHighAccuracy: true,
-          timeout: 10000,
-          maximumAge: 0,
-        })
-      );
-      applyFarmLocation(
-        { latitude: pos.coords.latitude, longitude: pos.coords.longitude },
-        true,
-        pos.coords.accuracy,
-      );
-    } catch {
-      toast.error("Hindi makuha ang iyong lokasyon. Piliin na lang ang bayan at barangay.");
-    } finally {
-      setFarmLocating(false);
-    }
-  };
+  // The map re-sends the current pin when it opens; skipRepeatedPin keeps a
+  // barangay the farmer corrected by hand.
+  const {
+    applyLocation: applyFarmLocation,
+    locateMe: handleUseFarmLocation,
+    locating: farmLocating,
+    forgetPin: forgetFarmPin,
+  } = useLocationAutofill({
+    setLocation: setFarmLocation,
+    setMunicipality,
+    setBarangay,
+    setAutoFilled: setLocationAutoFilled,
+    messages: LOCATION_MESSAGES,
+    skipRepeatedPin: true,
+  });
 
   // ── Navigation Back ───────────────────────────────────────────────────────
   const handleBack = () => {
@@ -890,7 +753,7 @@ export const FarmerOnboardingPage: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setFarmLocation(null);
-                        lastAppliedLocationRef.current = null;
+                        forgetFarmPin();
                       }}
                       className="min-h-12 cursor-pointer rounded-xl px-3 font-display text-base font-black text-palay-dark underline"
                     >

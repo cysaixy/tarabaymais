@@ -65,16 +65,10 @@ export const authenticate = async (
 
     const normalizedPhone = phone ? normalizePhilippinePhone(phone) : null;
 
-    // These Firebase test accounts are farmer registrations, not technician accounts.
+    // These Firebase test accounts are farmer registrations, not technician
+    // accounts. Only a farmer gets the claim: a staff account on one of these
+    // numbers keeps its role (see the note below).
     if (user && isDesignatedFarmerPhone(phone) && user.role === Role.FARMER) {
-      if (user.role !== Role.FARMER) {
-        user = await prisma.user.update({
-          where: { id: user.id },
-          data: { role: Role.FARMER },
-          include: { farmerProfile: true },
-        });
-      }
-
       if (decodedToken.role !== "farmer") {
         auth
           .setCustomUserClaims(decodedToken.uid, { role: "farmer" })

@@ -2,7 +2,7 @@
  * ApiError — a structured, throwable HTTP error.
  *
  * Throw this anywhere inside an `asyncHandler`-wrapped controller or service.
- * The centralized error middleware (`error.middleware.ts`) will catch it and
+ * The centralized error middleware (`errorMiddleware.ts`) will catch it and
  * convert it into a standardized JSON error response automatically.
  *
  * Usage:

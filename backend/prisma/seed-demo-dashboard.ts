@@ -5,7 +5,8 @@
  * data for the Officer Portal dashboard. All rows are tagged with a "[DEMO]"
  * name prefix so they can be removed with a single command.
  *
- * Refuses to run when NODE_ENV=production.
+ * Refuses to run when NODE_ENV=production, or when DATABASE_URL is not a
+ * local database (set ALLOW_REMOTE_DB=true to override on purpose).
  *
  * Usage:
  *   NODE_ENV=development npx tsx prisma/seed-demo-dashboard.ts
@@ -16,6 +17,7 @@
 
 import prisma from "../src/config/prisma";
 import { computeScanVerdict } from "../src/lib/scanVerdict";
+import { assertLocalDatabase } from "../src/lib/localDatabase";
 
 const IS_CLEANUP = process.argv.includes("--cleanup");
 
@@ -23,6 +25,8 @@ if (process.env.NODE_ENV === "production") {
   console.error("Refusing to run demo seed in NODE_ENV=production.");
   process.exit(1);
 }
+// Both seeding and --cleanup write: never the shared database by accident.
+assertLocalDatabase("the demo seed");
 
 const BARANGAYS = [
   "Dabbac Grande",

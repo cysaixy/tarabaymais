@@ -48,3 +48,8 @@ backend/firebase-service-account.json
 graphify-out/
 .vercel
 .env*
+# Placeholder settings for the Docker demo; never a filled-in copy.
+!/.env.example
+
+# Personal AI-tool configs (may hold local passwords and paths)
+opencode.json

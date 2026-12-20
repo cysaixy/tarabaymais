@@ -1,0 +1,660 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1650" height="1184" viewBox="0 0 1650 1184" font-family="Segoe UI, Arial, sans-serif">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="30" y="34" font-size="20" font-weight="700" fill="#1f2a1f">TarabayMais database (PostgreSQL)</text>
+<text x="30" y="54" font-size="12" fill="#4a554a">Drawn from backend/prisma/schema.prisma by docs/tools/build-erd.cjs. PK = primary key, U = unique. A line runs from a foreign key (dot) to the key it references (arrow); "→ users" marks a foreign key to users.id.</text>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5b7a99"/></marker></defs>
+<g>
+<rect x="30" y="70" width="330" height="256" rx="6" fill="#ffffff" stroke="#9aa89a"/>
+<path d="M30,96 V76 a6,6 0 0 1 6,-6 H354 a6,6 0 0 1 6,6 V96 z" fill="#2f5d3a"/>
+<text x="40" y="88" font-size="13" font-weight="700" fill="#ffffff">users</text>
+<text x="350" y="88" font-size="10" fill="#d7e6d7" text-anchor="end">User</text>
+<text x="38" y="109" font-size="9" font-weight="700" fill="#8a5a00">PK</text>
+<text x="56" y="109" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f" font-weight="700">id</text>
+<text x="218" y="109" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="38" y="125" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="125" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">first_name</text>
+<text x="218" y="125" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="38" y="141" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="141" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">last_name</text>
+<text x="218" y="141" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="38" y="157" font-size="9" font-weight="700" fill="#8a5a00">U</text>
+<text x="56" y="157" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">phone</text>
+<text x="218" y="157" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="38" y="173" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="173" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">role</text>
+<text x="218" y="173" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">Role (enum)</text>
+<text x="38" y="189" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="189" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">fcm_token</text>
+<text x="218" y="189" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="38" y="205" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="205" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">password_hash</text>
+<text x="218" y="205" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="38" y="221" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="221" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">is_active</text>
+<text x="218" y="221" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">bool</text>
+<text x="38" y="237" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="237" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">last_active_at</text>
+<text x="218" y="237" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp</text>
+<text x="38" y="253" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="253" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">municipality</text>
+<text x="218" y="253" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="38" y="269" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="269" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">is_suspended</text>
+<text x="218" y="269" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">bool</text>
+<text x="38" y="285" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="285" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">suspended_reason</text>
+<text x="218" y="285" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="38" y="301" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="301" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">created_at</text>
+<text x="218" y="301" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp</text>
+<text x="38" y="317" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="317" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">updated_at</text>
+<text x="218" y="317" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp</text>
+</g>
+<g>
+<rect x="30" y="352" width="330" height="160" rx="6" fill="#ffffff" stroke="#9aa89a"/>
+<path d="M30,378 V358 a6,6 0 0 1 6,-6 H354 a6,6 0 0 1 6,6 V378 z" fill="#2f5d3a"/>
+<text x="40" y="370" font-size="13" font-weight="700" fill="#ffffff">farmer_profiles</text>
+<text x="350" y="370" font-size="10" fill="#d7e6d7" text-anchor="end">FarmerProfile</text>
+<text x="38" y="391" font-size="9" font-weight="700" fill="#8a5a00">PK</text>
+<text x="56" y="391" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f" font-weight="700">id</text>
+<text x="218" y="391" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="38" y="407" font-size="9" font-weight="700" fill="#8a5a00">U</text>
+<text x="56" y="407" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">user_id</text>
+<text x="218" y="407" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="352" y="407" font-size="10" fill="#5b7a99" text-anchor="end">→ users</text>
+<text x="38" y="423" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="423" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">rsbsa_number</text>
+<text x="218" y="423" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="38" y="439" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="439" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">preferred_language</text>
+<text x="218" y="439" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="38" y="455" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="455" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">rsbsa_verified</text>
+<text x="218" y="455" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">bool</text>
+<text x="38" y="471" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="471" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">rsbsa_verified_at</text>
+<text x="218" y="471" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp?</text>
+<text x="38" y="487" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="487" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">rsbsa_verified_by_id</text>
+<text x="218" y="487" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="38" y="503" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="503" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">created_at</text>
+<text x="218" y="503" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp</text>
+</g>
+<g>
+<rect x="30" y="538" width="330" height="160" rx="6" fill="#ffffff" stroke="#9aa89a"/>
+<path d="M30,564 V544 a6,6 0 0 1 6,-6 H354 a6,6 0 0 1 6,6 V564 z" fill="#2f5d3a"/>
+<text x="40" y="556" font-size="13" font-weight="700" fill="#ffffff">notifications</text>
+<text x="350" y="556" font-size="10" fill="#d7e6d7" text-anchor="end">Notification</text>
+<text x="38" y="577" font-size="9" font-weight="700" fill="#8a5a00">PK</text>
+<text x="56" y="577" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f" font-weight="700">id</text>
+<text x="218" y="577" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="38" y="593" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="593" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">user_id</text>
+<text x="218" y="593" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="352" y="593" font-size="10" fill="#5b7a99" text-anchor="end">→ users</text>
+<text x="38" y="609" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="609" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">type</text>
+<text x="218" y="609" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="38" y="625" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="625" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">title</text>
+<text x="218" y="625" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="38" y="641" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="641" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">body</text>
+<text x="218" y="641" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="38" y="657" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="657" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">data</text>
+<text x="218" y="657" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">json?</text>
+<text x="38" y="673" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="673" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">read_at</text>
+<text x="218" y="673" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp?</text>
+<text x="38" y="689" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="689" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">created_at</text>
+<text x="218" y="689" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp</text>
+</g>
+<g>
+<rect x="30" y="724" width="330" height="160" rx="6" fill="#ffffff" stroke="#9aa89a"/>
+<path d="M30,750 V730 a6,6 0 0 1 6,-6 H354 a6,6 0 0 1 6,6 V750 z" fill="#2f5d3a"/>
+<text x="40" y="742" font-size="13" font-weight="700" fill="#ffffff">announcements</text>
+<text x="350" y="742" font-size="10" fill="#d7e6d7" text-anchor="end">Announcement</text>
+<text x="38" y="763" font-size="9" font-weight="700" fill="#8a5a00">PK</text>
+<text x="56" y="763" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f" font-weight="700">id</text>
+<text x="218" y="763" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="38" y="779" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="779" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">author_id</text>
+<text x="218" y="779" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="352" y="779" font-size="10" fill="#5b7a99" text-anchor="end">→ users</text>
+<text x="38" y="795" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="795" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">title</text>
+<text x="218" y="795" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="38" y="811" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="811" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">body</text>
+<text x="218" y="811" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="38" y="827" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="827" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">municipality</text>
+<text x="218" y="827" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="38" y="843" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="843" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">barangay</text>
+<text x="218" y="843" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="38" y="859" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="859" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">send_sms</text>
+<text x="218" y="859" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">bool</text>
+<text x="38" y="875" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="875" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">created_at</text>
+<text x="218" y="875" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp</text>
+</g>
+<g>
+<rect x="30" y="910" width="330" height="208" rx="6" fill="#ffffff" stroke="#9aa89a"/>
+<path d="M30,936 V916 a6,6 0 0 1 6,-6 H354 a6,6 0 0 1 6,6 V936 z" fill="#2f5d3a"/>
+<text x="40" y="928" font-size="13" font-weight="700" fill="#ffffff">chat_messages</text>
+<text x="350" y="928" font-size="10" fill="#d7e6d7" text-anchor="end">ChatMessage</text>
+<text x="38" y="949" font-size="9" font-weight="700" fill="#8a5a00">PK</text>
+<text x="56" y="949" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f" font-weight="700">id</text>
+<text x="218" y="949" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="38" y="965" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="965" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">user_id</text>
+<text x="218" y="965" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="352" y="965" font-size="10" fill="#5b7a99" text-anchor="end">→ users</text>
+<text x="38" y="981" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="981" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">crop_cycle_id</text>
+<text x="218" y="981" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="38" y="997" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="997" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">role</text>
+<text x="218" y="997" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="38" y="1013" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="1013" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">content</text>
+<text x="218" y="1013" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="38" y="1029" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="1029" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">sources</text>
+<text x="218" y="1029" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">json?</text>
+<text x="38" y="1045" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="1045" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">created_at</text>
+<text x="218" y="1045" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp</text>
+<text x="38" y="1061" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="1061" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">review_status</text>
+<text x="218" y="1061" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">ScanReviewStatus (enum)?</text>
+<text x="38" y="1077" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="1077" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">review_note</text>
+<text x="218" y="1077" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="38" y="1093" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="1093" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">reviewed_by_id</text>
+<text x="218" y="1093" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="352" y="1093" font-size="10" fill="#5b7a99" text-anchor="end">→ users</text>
+<text x="38" y="1109" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="56" y="1109" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">reviewed_at</text>
+<text x="218" y="1109" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp?</text>
+</g>
+<g>
+<rect x="450" y="70" width="330" height="192" rx="6" fill="#ffffff" stroke="#9aa89a"/>
+<path d="M450,96 V76 a6,6 0 0 1 6,-6 H774 a6,6 0 0 1 6,6 V96 z" fill="#2f5d3a"/>
+<text x="460" y="88" font-size="13" font-weight="700" fill="#ffffff">farms</text>
+<text x="770" y="88" font-size="10" fill="#d7e6d7" text-anchor="end">Farm</text>
+<text x="458" y="109" font-size="9" font-weight="700" fill="#8a5a00">PK</text>
+<text x="476" y="109" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f" font-weight="700">id</text>
+<text x="638" y="109" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="458" y="125" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="125" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">farmer_id</text>
+<text x="638" y="125" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="772" y="125" font-size="10" fill="#5b7a99" text-anchor="end">→ users</text>
+<text x="458" y="141" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="141" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">name</text>
+<text x="638" y="141" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="458" y="157" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="157" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">municipality</text>
+<text x="638" y="157" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="458" y="173" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="173" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">barangay</text>
+<text x="638" y="173" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="458" y="189" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="189" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">area_hectares</text>
+<text x="638" y="189" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">decimal</text>
+<text x="458" y="205" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="205" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">latitude</text>
+<text x="638" y="205" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">decimal?</text>
+<text x="458" y="221" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="221" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">longitude</text>
+<text x="638" y="221" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">decimal?</text>
+<text x="458" y="237" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="237" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">created_at</text>
+<text x="638" y="237" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp</text>
+<text x="458" y="253" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="253" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">updated_at</text>
+<text x="638" y="253" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp</text>
+</g>
+<g>
+<rect x="450" y="288" width="330" height="240" rx="6" fill="#ffffff" stroke="#9aa89a"/>
+<path d="M450,314 V294 a6,6 0 0 1 6,-6 H774 a6,6 0 0 1 6,6 V314 z" fill="#2f5d3a"/>
+<text x="460" y="306" font-size="13" font-weight="700" fill="#ffffff">crop_cycles</text>
+<text x="770" y="306" font-size="10" fill="#d7e6d7" text-anchor="end">CropCycle</text>
+<text x="458" y="327" font-size="9" font-weight="700" fill="#8a5a00">PK</text>
+<text x="476" y="327" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f" font-weight="700">id</text>
+<text x="638" y="327" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="458" y="343" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="343" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">farm_id</text>
+<text x="638" y="343" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="458" y="359" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="359" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">crop_type</text>
+<text x="638" y="359" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="458" y="375" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="375" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">variety</text>
+<text x="638" y="375" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="458" y="391" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="391" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">planting_date</text>
+<text x="638" y="391" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp</text>
+<text x="458" y="407" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="407" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">expected_harvest_date</text>
+<text x="638" y="407" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp?</text>
+<text x="458" y="423" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="423" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">area_hectares</text>
+<text x="638" y="423" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">decimal</text>
+<text x="458" y="439" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="439" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">status</text>
+<text x="638" y="439" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">CropStatus (enum)</text>
+<text x="458" y="455" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="455" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">harvested_at</text>
+<text x="638" y="455" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp?</text>
+<text x="458" y="471" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="471" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">yield_kg</text>
+<text x="638" y="471" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">decimal?</text>
+<text x="458" y="487" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="487" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">price_per_kg</text>
+<text x="638" y="487" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">decimal?</text>
+<text x="458" y="503" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="503" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">created_at</text>
+<text x="638" y="503" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp</text>
+<text x="458" y="519" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="519" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">updated_at</text>
+<text x="638" y="519" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp</text>
+</g>
+<g>
+<rect x="450" y="554" width="330" height="160" rx="6" fill="#ffffff" stroke="#9aa89a"/>
+<path d="M450,580 V560 a6,6 0 0 1 6,-6 H774 a6,6 0 0 1 6,6 V580 z" fill="#2f5d3a"/>
+<text x="460" y="572" font-size="13" font-weight="700" fill="#ffffff">crop_activities</text>
+<text x="770" y="572" font-size="10" fill="#d7e6d7" text-anchor="end">CropActivity</text>
+<text x="458" y="593" font-size="9" font-weight="700" fill="#8a5a00">PK</text>
+<text x="476" y="593" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f" font-weight="700">id</text>
+<text x="638" y="593" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="458" y="609" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="609" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">crop_cycle_id</text>
+<text x="638" y="609" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="458" y="625" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="625" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">activity_type</text>
+<text x="638" y="625" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">ActivityType (enum)</text>
+<text x="458" y="641" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="641" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">description</text>
+<text x="638" y="641" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="458" y="657" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="657" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">cost_amount</text>
+<text x="638" y="657" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">decimal?</text>
+<text x="458" y="673" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="673" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">performed_at</text>
+<text x="638" y="673" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp</text>
+<text x="458" y="689" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="689" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">created_at</text>
+<text x="638" y="689" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp</text>
+<text x="458" y="705" font-size="9" font-weight="700" fill="#8a5a00">U</text>
+<text x="476" y="705" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">idempotency_key</text>
+<text x="638" y="705" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+</g>
+<g>
+<rect x="450" y="740" width="330" height="240" rx="6" fill="#ffffff" stroke="#9aa89a"/>
+<path d="M450,766 V746 a6,6 0 0 1 6,-6 H774 a6,6 0 0 1 6,6 V766 z" fill="#2f5d3a"/>
+<text x="460" y="758" font-size="13" font-weight="700" fill="#ffffff">disaster_reports</text>
+<text x="770" y="758" font-size="10" fill="#d7e6d7" text-anchor="end">DisasterReport</text>
+<text x="458" y="779" font-size="9" font-weight="700" fill="#8a5a00">PK</text>
+<text x="476" y="779" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f" font-weight="700">id</text>
+<text x="638" y="779" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="458" y="795" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="795" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">farm_id</text>
+<text x="638" y="795" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="458" y="811" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="811" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">disaster_type</text>
+<text x="638" y="811" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="458" y="827" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="827" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">damage_percentage</text>
+<text x="638" y="827" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">decimal</text>
+<text x="458" y="843" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="843" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">estimated_loss</text>
+<text x="638" y="843" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">decimal?</text>
+<text x="458" y="859" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="859" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">status</text>
+<text x="638" y="859" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">CaseStatus (enum)</text>
+<text x="458" y="875" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="875" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">verified_by_id</text>
+<text x="638" y="875" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="772" y="875" font-size="10" fill="#5b7a99" text-anchor="end">→ users</text>
+<text x="458" y="891" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="891" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">notes</text>
+<text x="638" y="891" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="458" y="907" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="907" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">rejection_reason</text>
+<text x="638" y="907" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="458" y="923" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="923" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">photo_urls</text>
+<text x="638" y="923" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text[]</text>
+<text x="458" y="939" font-size="9" font-weight="700" fill="#8a5a00">U</text>
+<text x="476" y="939" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">idempotency_key</text>
+<text x="638" y="939" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="458" y="955" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="955" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">created_at</text>
+<text x="638" y="955" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp</text>
+<text x="458" y="971" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="476" y="971" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">updated_at</text>
+<text x="638" y="971" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp</text>
+</g>
+<g>
+<rect x="870" y="70" width="330" height="288" rx="6" fill="#ffffff" stroke="#9aa89a"/>
+<path d="M870,96 V76 a6,6 0 0 1 6,-6 H1194 a6,6 0 0 1 6,6 V96 z" fill="#2f5d3a"/>
+<text x="880" y="88" font-size="13" font-weight="700" fill="#ffffff">plant_scans</text>
+<text x="1190" y="88" font-size="10" fill="#d7e6d7" text-anchor="end">PlantScan</text>
+<text x="878" y="109" font-size="9" font-weight="700" fill="#8a5a00">PK</text>
+<text x="896" y="109" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f" font-weight="700">id</text>
+<text x="1058" y="109" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="878" y="125" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="125" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">crop_cycle_id</text>
+<text x="1058" y="125" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="878" y="141" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="141" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">farmer_id</text>
+<text x="1058" y="141" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="1192" y="141" font-size="10" fill="#5b7a99" text-anchor="end">→ users</text>
+<text x="878" y="157" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="157" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">raw_result</text>
+<text x="1058" y="157" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">json</text>
+<text x="878" y="173" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="173" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">diagnosis</text>
+<text x="1058" y="173" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="878" y="189" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="189" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">confidence</text>
+<text x="1058" y="189" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">decimal?</text>
+<text x="878" y="205" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="205" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">severity</text>
+<text x="1058" y="205" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">SeverityLevel (enum)?</text>
+<text x="878" y="221" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="221" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">verdict</text>
+<text x="1058" y="221" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">ScanVerdict (enum)</text>
+<text x="878" y="237" font-size="9" font-weight="700" fill="#8a5a00">U</text>
+<text x="896" y="237" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">scan_id</text>
+<text x="1058" y="237" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="878" y="253" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="253" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">review_status</text>
+<text x="1058" y="253" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">ScanReviewStatus (enum)?</text>
+<text x="878" y="269" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="269" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">corrected_diagnosis</text>
+<text x="1058" y="269" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="878" y="285" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="285" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">review_note</text>
+<text x="1058" y="285" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="878" y="301" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="301" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">reviewed_by_id</text>
+<text x="1058" y="301" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="1192" y="301" font-size="10" fill="#5b7a99" text-anchor="end">→ users</text>
+<text x="878" y="317" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="317" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">reviewed_at</text>
+<text x="1058" y="317" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp?</text>
+<text x="878" y="333" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="333" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">created_at</text>
+<text x="1058" y="333" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp</text>
+<text x="878" y="349" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="349" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">updated_at</text>
+<text x="1058" y="349" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp</text>
+</g>
+<g>
+<rect x="870" y="384" width="330" height="208" rx="6" fill="#ffffff" stroke="#9aa89a"/>
+<path d="M870,410 V390 a6,6 0 0 1 6,-6 H1194 a6,6 0 0 1 6,6 V410 z" fill="#2f5d3a"/>
+<text x="880" y="402" font-size="13" font-weight="700" fill="#ffffff">observations</text>
+<text x="1190" y="402" font-size="10" fill="#d7e6d7" text-anchor="end">Observation</text>
+<text x="878" y="423" font-size="9" font-weight="700" fill="#8a5a00">PK</text>
+<text x="896" y="423" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f" font-weight="700">id</text>
+<text x="1058" y="423" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="878" y="439" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="439" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">crop_cycle_id</text>
+<text x="1058" y="439" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="878" y="455" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="455" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">farmer_id</text>
+<text x="1058" y="455" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="1192" y="455" font-size="10" fill="#5b7a99" text-anchor="end">→ users</text>
+<text x="878" y="471" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="471" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">title</text>
+<text x="1058" y="471" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="878" y="487" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="487" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">description</text>
+<text x="1058" y="487" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="878" y="503" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="503" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">image_url</text>
+<text x="1058" y="503" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="878" y="519" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="519" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">ai_diagnosis</text>
+<text x="1058" y="519" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">json?</text>
+<text x="878" y="535" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="535" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">severity</text>
+<text x="1058" y="535" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">SeverityLevel (enum)</text>
+<text x="878" y="551" font-size="9" font-weight="700" fill="#8a5a00">U</text>
+<text x="896" y="551" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">scan_id</text>
+<text x="1058" y="551" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="878" y="567" font-size="9" font-weight="700" fill="#8a5a00">U</text>
+<text x="896" y="567" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">idempotency_key</text>
+<text x="1058" y="567" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="878" y="583" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="583" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">created_at</text>
+<text x="1058" y="583" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp</text>
+</g>
+<g>
+<rect x="870" y="618" width="330" height="192" rx="6" fill="#ffffff" stroke="#9aa89a"/>
+<path d="M870,644 V624 a6,6 0 0 1 6,-6 H1194 a6,6 0 0 1 6,6 V644 z" fill="#2f5d3a"/>
+<text x="880" y="636" font-size="13" font-weight="700" fill="#ffffff">expert_requests</text>
+<text x="1190" y="636" font-size="10" fill="#d7e6d7" text-anchor="end">ExpertRequest</text>
+<text x="878" y="657" font-size="9" font-weight="700" fill="#8a5a00">PK</text>
+<text x="896" y="657" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f" font-weight="700">id</text>
+<text x="1058" y="657" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="878" y="673" font-size="9" font-weight="700" fill="#8a5a00">U</text>
+<text x="896" y="673" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">observation_id</text>
+<text x="1058" y="673" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="878" y="689" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="689" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">assigned_technician_id</text>
+<text x="1058" y="689" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="1192" y="689" font-size="10" fill="#5b7a99" text-anchor="end">→ users</text>
+<text x="878" y="705" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="705" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">status</text>
+<text x="1058" y="705" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">CaseStatus (enum)</text>
+<text x="878" y="721" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="721" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">first_response_at</text>
+<text x="1058" y="721" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp?</text>
+<text x="878" y="737" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="737" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">resolved_at</text>
+<text x="1058" y="737" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp?</text>
+<text x="878" y="753" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="753" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">recommendation</text>
+<text x="1058" y="753" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="878" y="769" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="769" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">rejection_reason</text>
+<text x="1058" y="769" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="878" y="785" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="785" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">created_at</text>
+<text x="1058" y="785" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp</text>
+<text x="878" y="801" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="896" y="801" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">updated_at</text>
+<text x="1058" y="801" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp</text>
+</g>
+<g>
+<rect x="1290" y="70" width="330" height="176" rx="6" fill="#ffffff" stroke="#9aa89a"/>
+<path d="M1290,96 V76 a6,6 0 0 1 6,-6 H1614 a6,6 0 0 1 6,6 V96 z" fill="#2f5d3a"/>
+<text x="1300" y="88" font-size="13" font-weight="700" fill="#ffffff">case_events</text>
+<text x="1610" y="88" font-size="10" fill="#d7e6d7" text-anchor="end">CaseEvent</text>
+<text x="1298" y="109" font-size="9" font-weight="700" fill="#8a5a00">PK</text>
+<text x="1316" y="109" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f" font-weight="700">id</text>
+<text x="1478" y="109" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="1298" y="125" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="125" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">case_type</text>
+<text x="1478" y="125" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">CaseType (enum)</text>
+<text x="1298" y="141" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="141" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">case_id</text>
+<text x="1478" y="141" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="1612" y="141" font-size="10" fill="#5b7a99" text-anchor="end">→ case</text>
+<text x="1298" y="157" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="157" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">actor_id</text>
+<text x="1478" y="157" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="1612" y="157" font-size="10" fill="#5b7a99" text-anchor="end">→ users</text>
+<text x="1298" y="173" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="173" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">action</text>
+<text x="1478" y="173" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="1298" y="189" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="189" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">from_status</text>
+<text x="1478" y="189" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">CaseStatus (enum)?</text>
+<text x="1298" y="205" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="205" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">to_status</text>
+<text x="1478" y="205" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">CaseStatus (enum)?</text>
+<text x="1298" y="221" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="221" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">note</text>
+<text x="1478" y="221" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="1298" y="237" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="237" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">created_at</text>
+<text x="1478" y="237" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp</text>
+</g>
+<g>
+<rect x="1290" y="272" width="330" height="144" rx="6" fill="#ffffff" stroke="#9aa89a"/>
+<path d="M1290,298 V278 a6,6 0 0 1 6,-6 H1614 a6,6 0 0 1 6,6 V298 z" fill="#2f5d3a"/>
+<text x="1300" y="290" font-size="13" font-weight="700" fill="#ffffff">case_messages</text>
+<text x="1610" y="290" font-size="10" fill="#d7e6d7" text-anchor="end">CaseMessage</text>
+<text x="1298" y="311" font-size="9" font-weight="700" fill="#8a5a00">PK</text>
+<text x="1316" y="311" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f" font-weight="700">id</text>
+<text x="1478" y="311" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="1298" y="327" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="327" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">case_type</text>
+<text x="1478" y="327" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">CaseType (enum)</text>
+<text x="1298" y="343" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="343" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">case_id</text>
+<text x="1478" y="343" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="1612" y="343" font-size="10" fill="#5b7a99" text-anchor="end">→ case</text>
+<text x="1298" y="359" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="359" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">sender_id</text>
+<text x="1478" y="359" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="1612" y="359" font-size="10" fill="#5b7a99" text-anchor="end">→ users</text>
+<text x="1298" y="375" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="375" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">body</text>
+<text x="1478" y="375" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="1298" y="391" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="391" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">photo_urls</text>
+<text x="1478" y="391" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text[]</text>
+<text x="1298" y="407" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="407" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">created_at</text>
+<text x="1478" y="407" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp</text>
+</g>
+<g>
+<rect x="1290" y="442" width="330" height="320" rx="6" fill="#ffffff" stroke="#9aa89a"/>
+<path d="M1290,468 V448 a6,6 0 0 1 6,-6 H1614 a6,6 0 0 1 6,6 V468 z" fill="#2f5d3a"/>
+<text x="1300" y="460" font-size="13" font-weight="700" fill="#ffffff">knowledge_documents</text>
+<text x="1610" y="460" font-size="10" fill="#d7e6d7" text-anchor="end">KnowledgeDocument</text>
+<text x="1298" y="481" font-size="9" font-weight="700" fill="#8a5a00">PK</text>
+<text x="1316" y="481" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f" font-weight="700">id</text>
+<text x="1478" y="481" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="1298" y="497" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="497" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">title</text>
+<text x="1478" y="497" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="1298" y="513" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="513" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">source_agency</text>
+<text x="1478" y="513" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="1298" y="529" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="529" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">doc_type</text>
+<text x="1478" y="529" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="1298" y="545" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="545" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">source_url</text>
+<text x="1478" y="545" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="1298" y="561" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="561" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">published_at</text>
+<text x="1478" y="561" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp?</text>
+<text x="1298" y="577" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="577" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">file_url</text>
+<text x="1478" y="577" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="1298" y="593" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="593" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">file_name</text>
+<text x="1478" y="593" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="1298" y="609" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="609" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">mime_type</text>
+<text x="1478" y="609" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="1298" y="625" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="625" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">file_size</text>
+<text x="1478" y="625" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">int</text>
+<text x="1298" y="641" font-size="9" font-weight="700" fill="#8a5a00">U</text>
+<text x="1316" y="641" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">content_hash</text>
+<text x="1478" y="641" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="1298" y="657" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="657" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">status</text>
+<text x="1478" y="657" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">KnowledgeDocStatus (enum)</text>
+<text x="1298" y="673" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="673" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">stage</text>
+<text x="1478" y="673" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="1298" y="689" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="689" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">attempts</text>
+<text x="1478" y="689" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">int</text>
+<text x="1298" y="705" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="705" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">error</text>
+<text x="1478" y="705" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="1298" y="721" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="721" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">uploaded_by</text>
+<text x="1478" y="721" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="1612" y="721" font-size="10" fill="#5b7a99" text-anchor="end">→ users</text>
+<text x="1298" y="737" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="737" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">created_at</text>
+<text x="1478" y="737" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp</text>
+<text x="1298" y="753" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="753" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">updated_at</text>
+<text x="1478" y="753" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp</text>
+</g>
+<g>
+<rect x="1290" y="788" width="330" height="208" rx="6" fill="#ffffff" stroke="#9aa89a"/>
+<path d="M1290,814 V794 a6,6 0 0 1 6,-6 H1614 a6,6 0 0 1 6,6 V814 z" fill="#2f5d3a"/>
+<text x="1300" y="806" font-size="13" font-weight="700" fill="#ffffff">knowledge_chunks</text>
+<text x="1610" y="806" font-size="10" fill="#d7e6d7" text-anchor="end">KnowledgeChunk</text>
+<text x="1298" y="827" font-size="9" font-weight="700" fill="#8a5a00">PK</text>
+<text x="1316" y="827" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f" font-weight="700">id</text>
+<text x="1478" y="827" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="1298" y="843" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="843" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">title</text>
+<text x="1478" y="843" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="1298" y="859" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="859" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">source</text>
+<text x="1478" y="859" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="1298" y="875" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="875" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">category</text>
+<text x="1478" y="875" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="1298" y="891" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="891" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">content</text>
+<text x="1478" y="891" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text</text>
+<text x="1298" y="907" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="907" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">embedding</text>
+<text x="1478" y="907" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">vector(768)?</text>
+<text x="1298" y="923" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="923" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">created_at</text>
+<text x="1478" y="923" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">timestamp</text>
+<text x="1298" y="939" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="939" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">document_id</text>
+<text x="1478" y="939" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="1298" y="955" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="955" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">chunk_index</text>
+<text x="1478" y="955" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">int?</text>
+<text x="1298" y="971" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="971" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">section</text>
+<text x="1478" y="971" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">text?</text>
+<text x="1298" y="987" font-size="9" font-weight="700" fill="#8a5a00"></text>
+<text x="1316" y="987" font-size="11" font-family="Consolas, Menlo, monospace" fill="#1f2a1f">metadata</text>
+<text x="1478" y="987" font-size="10" font-family="Consolas, Menlo, monospace" fill="#5f6b5f">json?</text>
+</g>
+<path d="M450,340 H431 V106 H448" fill="none" stroke="#5b7a99" stroke-width="1.4" marker-end="url(#arrow)"/>
+<circle cx="450" cy="340" r="3" fill="#5b7a99"/>
+<path d="M450,606 H422 V324 H448" fill="none" stroke="#5b7a99" stroke-width="1.4" marker-end="url(#arrow)"/>
+<circle cx="450" cy="606" r="3" fill="#5b7a99"/>
+<path d="M450,792 H413 V106 H448" fill="none" stroke="#5b7a99" stroke-width="1.4" marker-end="url(#arrow)"/>
+<circle cx="450" cy="792" r="3" fill="#5b7a99"/>
+<path d="M870,122 H816 V324 H782" fill="none" stroke="#5b7a99" stroke-width="1.4" marker-end="url(#arrow)"/>
+<circle cx="870" cy="122" r="3" fill="#5b7a99"/>
+<path d="M870,436 H825 V324 H782" fill="none" stroke="#5b7a99" stroke-width="1.4" marker-end="url(#arrow)"/>
+<circle cx="870" cy="436" r="3" fill="#5b7a99"/>
+<path d="M870,548 H851 V106 H868" fill="none" stroke="#5b7a99" stroke-width="1.4" marker-end="url(#arrow)"/>
+<circle cx="870" cy="548" r="3" fill="#5b7a99"/>
+<path d="M870,670 H842 V420 H868" fill="none" stroke="#5b7a99" stroke-width="1.4" marker-end="url(#arrow)"/>
+<circle cx="870" cy="670" r="3" fill="#5b7a99"/>
+<path d="M1290,936 H1271 V478 H1288" fill="none" stroke="#5b7a99" stroke-width="1.4" marker-end="url(#arrow)"/>
+<circle cx="1290" cy="936" r="3" fill="#5b7a99"/>
+<text x="30" y="1170" font-size="11" fill="#4a554a">"→ case": case_id points at expert_requests or disaster_reports, chosen by case_type (no database foreign key).</text>
+</svg>

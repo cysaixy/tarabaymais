@@ -5,7 +5,9 @@
  * and break in production. Import the marker assets and override the default
  * icon options so markers render correctly in dev and production.
  *
- * Import this once in main.tsx before any map component mounts.
+ * Every module that draws a Leaflet map imports this first, for the marker
+ * images and Leaflet's CSS. It is not imported in main.tsx, so Leaflet loads
+ * with the screens that show a map, not at app start.
  */
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";

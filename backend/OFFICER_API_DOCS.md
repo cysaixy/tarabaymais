@@ -315,6 +315,43 @@ Per-barangay farm distribution with extended fields.
 
 ---
 
+## 9. POST /announcements (API only)
+
+Sends an advisory to farmers. **Known limitation:** no screen in the app sends
+or lists announcements yet. Calling the API still reaches farmers:
+
+- as a phone push (Firebase Cloud Messaging) on phones that allowed notifications;
+- as an SMS, when `sendSms` is true and Semaphore is set up (`SEMAPHORE_API_KEY`);
+- as a row in each farmer's notification inbox (`GET /api/v1/notifications`),
+  which the app doesn't show either.
+
+Body:
+
+```json
+{
+  "title": "1–200 characters",
+  "body": "1–2000 characters",
+  "municipality": "optional, up to 100 characters",
+  "barangay": "optional, up to 100 characters",
+  "sendSms": false
+}
+```
+
+- **Who receives it:** farmers who aren't suspended and have at least one farm
+  in the given `municipality` and `barangay` (matched without case). With
+  neither, every farmer with a farm.
+- **Technicians** always send to their own municipality: a different
+  `municipality` gets 403, and a technician with no municipality gets 403.
+  **Officers** can name any municipality, or leave it out for province-wide.
+- **Response `201`:** `{ announcement, recipients, smsEnabled }`. Pushes and
+  SMS go out in the background after the response.
+
+`GET /api/v1/notifications/announcements` lists the latest 30. Farmers see
+province-wide ones plus those for their farms' municipality and barangay;
+technicians see province-wide ones plus their municipality's; officers see all.
+
+---
+
 ## Cache invalidation mutators
 
 `officer:analytics:*` prefix is invalidated (SCAN-based) on:

@@ -36,6 +36,8 @@ const createObservationSchema = z.object({
   ),
   aiDiagnosis: z.unknown().optional(),
   scanId: z.string().optional(),
+  // Sent by the offline queue so a retried upload is not saved twice.
+  idempotencyKey: z.string().min(1).max(128).optional(),
 });
 
 // ── Controllers ───────────────────────────────────────────────────────────────
@@ -94,8 +96,23 @@ export const createObservation = asyncHandler(
       );
     }
 
-    const { title, description, severity, aiDiagnosis, scanId } =
+    const { title, description, severity, aiDiagnosis, scanId, idempotencyKey } =
       parseResult.data;
+
+    // A retry after a dropped connection gets the first record back, the same
+    // answer as the first time, instead of a second observation and case.
+    if (idempotencyKey) {
+      const existing = await prisma.observation.findFirst({
+        where: { idempotencyKey, farmerId: req.user!.id },
+        include: { expertRequest: true },
+      });
+      if (existing) {
+        const { expertRequest, ...observation } = existing;
+        return sendSuccess(res, 201, {
+          data: { observation, autoEscalatedCase: expertRequest },
+        });
+      }
+    }
 
     const cycle = await prisma.cropCycle.findFirst({
       where: {
@@ -157,6 +174,7 @@ export const createObservation = asyncHandler(
         aiDiagnosis: parsedDiagnosis,
         severity,
         ...(scan ? { scanId: scan.id } : {}),
+        ...(idempotencyKey ? { idempotencyKey } : {}),
       },
     });
 

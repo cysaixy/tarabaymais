@@ -14,6 +14,8 @@ import { auth } from "../firebase";
  *   401, and normalizes every error into a stable `ApiError` shape.
  */
 export const api = axios.create({
+  // Set VITE_API_BASE_URL for every deploy (see .env.example); the fallback
+  // is the backend on this machine.
   baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api/v1",
   headers: {
     "Content-Type": "application/json",

@@ -12,7 +12,7 @@ import { clearFarmContext } from "../hooks/useFarmContext";
 import { clearReadNotifications } from "../lib/notificationReadTracking";
 import { clearOfflineQueue } from "../services/sync.service";
 import { ApiError } from "../lib/api";
-import { LoadingState } from "../components/LoadingState";
+import { SessionSplash } from "../components/SessionSplash";
 
 const PROFILE_CACHE_PREFIX = "tarabaymais.auth-profile.";
 
@@ -252,9 +252,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       value={{ user, profile, role, loading, logout, refreshProfile }}
     >
       {loading ? (
-        <div className="fixed inset-0 z-[100] bg-slate-950 flex items-center justify-center">
-          <LoadingState fullScreen label="Kinukuha ang sesyon..." />
-        </div>
+        <SessionSplash />
       ) : (
         children
       )}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Save, MapPin, RefreshCw } from "lucide-react";
@@ -11,10 +11,10 @@ import {
   CAGAYAN_MUNICIPALITIES,
 } from "../../data/cagayanLocations";
 import {
-  findNearestBarangay,
-  formatAccuracy,
-  gpsFillLevel,
-} from "../../lib/nearestBarangay";
+  useLocationAutofill,
+  type LocationAutofillMessages,
+} from "../../hooks/useLocationAutofill";
+import "../../lib/leafletFix";
 import { MapContainer, TileLayer, useMap } from "react-leaflet";
 import L from "leaflet";
 import { FarmerPageHeader } from "../../components/farmer/FarmerPageHeader";
@@ -24,8 +24,16 @@ interface FieldErrors {
   [key: string]: string[] | undefined;
 }
 
-const labelClass = "mb-1.5 block font-display text-base font-black text-uling";
-const inputClass = B.input;
+/** Location toasts on this screen say "Munisipyo" and mention the pin. */
+const LOCATION_MESSAGES: LocationAutofillMessages = {
+  roughWithTown: (municipality) =>
+    `Munisipyo: ${municipality}. Pakipili ang Barangay o ilipat ang pin.`,
+  roughNoTown: "Pakipili ang Munisipyo at Barangay o ilipat ang pin.",
+  found: (barangay, municipality) => `Brgy. ${barangay}, ${municipality}. Palitan kung mali.`,
+  foundUnknown: "Pakipili na lang ang Munisipyo at Barangay.",
+  noGeolocation: "Hindi available ang Geolocation sa browser na ito.",
+  gpsFailed: "Hindi makuha ang iyong lokasyon. Maaari mong pindutin ang mapa.",
+};
 
 // Approximate center of Cagayan Valley
 const CAGAYAN_CENTER: [number, number] = [17.6137, 121.7271];
@@ -141,7 +149,6 @@ const AddFarmPage = () => {
     latitude: number;
     longitude: number;
   } | null>(null);
-  const [locating, setLocating] = useState(false);
   const [autoFilled, setAutoFilled] = useState(false);
   const isOffline = useNetworkStatus();
 
@@ -152,75 +159,17 @@ const AddFarmPage = () => {
   const err = (field: string) => fieldErrors[field]?.[0];
 
   /** Sets the pin and auto-fills Munisipyo/Barangay from the nearest known barangay. */
-  const applyLocation = useCallback(
-    (
-      next: { latitude: number; longitude: number },
-      fromGps = false,
-      accuracyM?: number,
-    ) => {
-      setLocation(next);
-      const detected = findNearestBarangay(next.latitude, next.longitude);
-      const level = fromGps ? gpsFillLevel(accuracyM) : "barangay";
-      if (level !== "barangay" && fromGps) {
-        // Too rough to name a barangay: fill at most the town and let the
-        // farmer pick the barangay (or drag the pin), instead of guessing wrong.
-        setAutoFilled(false);
-        if (detected && level === "town") {
-          setMunicipality(detected.municipality);
-          setBarangay("");
-        }
-        toast.info("Malabo ang nakuhang lokasyon.", {
-          description: `${accuracyM != null ? `Layo ng posibleng mali: ${formatAccuracy(accuracyM)}. ` : ""}${
-            detected && level === "town"
-              ? `Munisipyo: ${detected.municipality}. Pakipili ang Barangay o ilipat ang pin.`
-              : "Pakipili ang Munisipyo at Barangay o ilipat ang pin."
-          }`,
-        });
-        return;
-      }
-      if (detected) {
-        setMunicipality(detected.municipality);
-        setBarangay(detected.barangay);
-        setAutoFilled(true);
-        if (fromGps) {
-          toast.success("Nakuha ang iyong lokasyon.", {
-            description: `Brgy. ${detected.barangay}, ${detected.municipality}. Palitan kung mali.`,
-          });
-        }
-      } else if (fromGps) {
-        toast.success("Nakuha ang iyong lokasyon.", {
-          description: "Pakipili na lang ang Munisipyo at Barangay.",
-        });
-      }
-    },
-    [],
-  );
-
-  const handleUseMyLocation = async () => {
-    if (!navigator.geolocation) {
-      toast.error("Hindi available ang Geolocation sa browser na ito.");
-      return;
-    }
-    setLocating(true);
-    try {
-      const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
-        navigator.geolocation!.getCurrentPosition(resolve, reject, {
-          enableHighAccuracy: true,
-          timeout: 10000,
-          maximumAge: 0,
-        });
-      });
-      applyLocation(
-        { latitude: pos.coords.latitude, longitude: pos.coords.longitude },
-        true,
-        pos.coords.accuracy,
-      );
-    } catch {
-      toast.error("Hindi makuha ang iyong lokasyon. Maaari mong pindutin ang mapa.");
-    } finally {
-      setLocating(false);
-    }
-  };
+  const {
+    applyLocation,
+    locateMe: handleUseMyLocation,
+    locating,
+  } = useLocationAutofill({
+    setLocation,
+    setMunicipality,
+    setBarangay,
+    setAutoFilled,
+    messages: LOCATION_MESSAGES,
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -295,9 +244,9 @@ const AddFarmPage = () => {
           className="flex-1 px-5 sm:px-8 pt-6 space-y-5"
         >
           <div>
-            <label className={labelClass}>Pangalan ng Sakahan</label>
+            <label className={B.fieldLabel}>Pangalan ng Sakahan</label>
             <input
-              className={inputClass}
+              className={B.input}
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
@@ -312,7 +261,7 @@ const AddFarmPage = () => {
 
           {/* Location capture (optional) — placed first so GPS can fill Munisipyo/Barangay below */}
           <div>
-            <label className={labelClass}>Lokasyon (Opsyonal)</label>
+            <label className={B.fieldLabel}>Lokasyon (Opsyonal)</label>
             <div className="flex flex-col gap-2">
               <button
                 type="button"
@@ -360,9 +309,9 @@ const AddFarmPage = () => {
           </div>
 
           <div>
-            <label className={labelClass}>Munisipyo</label>
+            <label className={B.fieldLabel}>Munisipyo</label>
             <select
-              className={inputClass}
+              className={B.input}
               value={municipality}
               onChange={(e) => {
                 setMunicipality(e.target.value);
@@ -388,9 +337,9 @@ const AddFarmPage = () => {
           </div>
 
           <div>
-            <label className={labelClass}>Barangay</label>
+            <label className={B.fieldLabel}>Barangay</label>
             <select
-              className={inputClass}
+              className={B.input}
               value={barangay}
               onChange={(e) => {
                 setBarangay(e.target.value);
@@ -423,13 +372,13 @@ const AddFarmPage = () => {
           </div>
 
           <div>
-            <label className={labelClass}>Laki (ektarya)</label>
+            <label className={B.fieldLabel}>Laki (ektarya)</label>
             <input
               type="number"
               step="0.01"
               min="0"
               inputMode="decimal"
-              className={inputClass}
+              className={B.input}
               value={areaHectares}
               onChange={(e) => setAreaHectares(e.target.value)}
               required

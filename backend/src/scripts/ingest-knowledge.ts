@@ -1,4 +1,16 @@
+/**
+ * Adds 4 sample corn-advice chunks to the knowledge base (knowledge_chunks),
+ * with Gemini embeddings, so Maisy's chat has something to search on a new
+ * database. Writes to the database and uses Gemini quota. It does not check for
+ * duplicates, so running it twice adds the chunks twice.
+ *
+ *   npm run knowledge:seed-sample
+ *
+ * Local databases only, unless ALLOW_REMOTE_DB=true. Real documents go through
+ * the officer's knowledge-base screen instead.
+ */
 import { EmbeddingService } from "../services/embedding.service";
+import { assertLocalDatabase } from "../lib/localDatabase";
 
 const cagayanCornKnowledge = [
   {
@@ -41,16 +53,27 @@ const cagayanCornKnowledge = [
 ];
 
 async function runIngestion() {
+  assertLocalDatabase("the sample knowledge seed");
   console.log("🚀 Starting Knowledge Base Vector Embedding Ingestion...\n");
 
+  let failed = 0;
   for (const doc of cagayanCornKnowledge) {
     try {
       console.log(`⏳ Embedding: "${doc.title}"...`);
       await EmbeddingService.ingestDocumentChunk(doc);
       console.log(`✅ Successfully stored in PostgreSQL vector DB.`);
     } catch (error: any) {
+      failed += 1;
       console.error(`❌ Failed to ingest "${doc.title}":`, error.message);
     }
+  }
+  if (failed > 0) {
+    // Exit 1 so a script or a person running it can't mistake this for success.
+    console.error(
+      `\n⚠️  ${failed} of ${cagayanCornKnowledge.length} chunks were not stored. ` +
+        "Check the errors above (a Gemini key is required).",
+    );
+    process.exit(1);
   }
   console.log(
     "\n🎉 Ingestion complete! Knowledge chunks are ready for RAG retrieval.",

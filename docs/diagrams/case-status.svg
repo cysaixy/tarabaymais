@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="330" viewBox="0 0 1000 330" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#4d6680"/></marker>
+  </defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="32" font-size="18" font-weight="700" fill="#1f2a1f">Case status changes (expert requests and damage reports)</text>
+  <text x="30" y="52" font-size="12" fill="#4a554a">From backend/src/lib/caseWorkflow.ts. Any other change is refused. Rejecting, and reopening a rejected case, need a reason.</text>
+
+  <rect x="30" y="130" width="130" height="46" rx="8" fill="#eef2f7" stroke="#4d6680"/>
+  <text x="95" y="158" font-size="13" font-weight="700" text-anchor="middle" fill="#1f2a1f">SUBMITTED</text>
+  <rect x="230" y="130" width="140" height="46" rx="8" fill="#eef2f7" stroke="#4d6680"/>
+  <text x="300" y="158" font-size="13" font-weight="700" text-anchor="middle" fill="#1f2a1f">UNDER_REVIEW</text>
+  <rect x="440" y="130" width="130" height="46" rx="8" fill="#eef2f7" stroke="#4d6680"/>
+  <text x="505" y="158" font-size="13" font-weight="700" text-anchor="middle" fill="#1f2a1f">INSPECTED</text>
+  <rect x="640" y="130" width="110" height="46" rx="8" fill="#eef2f7" stroke="#4d6680"/>
+  <text x="695" y="158" font-size="13" font-weight="700" text-anchor="middle" fill="#1f2a1f">ACTION</text>
+  <rect x="830" y="130" width="130" height="46" rx="8" fill="#e8f3ea" stroke="#2f5d3a" stroke-width="1.5"/>
+  <text x="895" y="158" font-size="13" font-weight="700" text-anchor="middle" fill="#1f2a1f">RESOLVED</text>
+  <rect x="440" y="250" width="130" height="46" rx="8" fill="#f7eef0" stroke="#9a5b6a" stroke-width="1.5"/>
+  <text x="505" y="278" font-size="13" font-weight="700" text-anchor="middle" fill="#1f2a1f">REJECTED</text>
+
+  <!-- main line -->
+  <path d="M160,153 H228" stroke="#4d6680" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+  <path d="M370,153 H438" stroke="#4d6680" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+  <path d="M570,153 H638" stroke="#4d6680" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+  <path d="M750,153 H828" stroke="#4d6680" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+  <!-- skips above -->
+  <path d="M95,130 V92 H470 V128" stroke="#4d6680" stroke-width="1.3" fill="none" marker-end="url(#a)"/>
+  <text x="180" y="86" font-size="11" fill="#4d6680">field inspection counts as the review</text>
+  <path d="M320,130 V104 H675 V128" stroke="#4d6680" stroke-width="1.3" fill="none" marker-end="url(#a)"/>
+  <path d="M340,130 V112 H860 V128" stroke="#4d6680" stroke-width="1.3" fill="none" marker-end="url(#a)"/>
+  <path d="M540,130 V120 H880 V128" stroke="#4d6680" stroke-width="1.3" fill="none" marker-end="url(#a)"/>
+  <!-- to rejected -->
+  <path d="M95,176 V273 H438" stroke="#9a5b6a" stroke-width="1.3" fill="none" marker-end="url(#a)"/>
+  <path d="M280,176 V262 H438" stroke="#9a5b6a" stroke-width="1.3" fill="none" marker-end="url(#a)"/>
+  <path d="M505,176 V248" stroke="#9a5b6a" stroke-width="1.3" fill="none" marker-end="url(#a)"/>
+  <!-- reopen -->
+  <path d="M570,285 H620 V230 H320 V178" stroke="#2f5d3a" stroke-width="1.3" stroke-dasharray="5 4" fill="none" marker-end="url(#a)"/>
+  <text x="630" y="270" font-size="11" fill="#2f5d3a">reopen for review (with a reason)</text>
+  <text x="600" y="210" font-size="11" fill="#4a554a">RESOLVED is final.</text>
+</svg>

@@ -1,0 +1,545 @@
+# TarabayMais: System Technical Overview
+
+| | |
+| --- | --- |
+| System | TarabayMais, a corn-farming assistant for Cagayan, Region II |
+| Prepared for | PA-ISD, as part of the system turnover |
+| Source | Branch `turnover/main` of the TarabayMais repository |
+| Date | 20 December 2026 |
+| How to install and run | `README.md` in the source code |
+
+This document describes how the system is built. Every fact here was checked
+against the source code. Anything still unknown is marked **TODO** and listed
+in section 11.
+
+## Contents
+
+1. [System overview](#1-system-overview)
+2. [Technology stack and versions](#2-technology-stack-and-versions)
+3. [Features](#3-features)
+4. [User roles and access](#4-user-roles-and-access)
+5. [Architecture](#5-architecture)
+6. [Database](#6-database)
+7. [Workflows](#7-workflows)
+8. [Security](#8-security)
+9. [Third-party services and licenses](#9-third-party-services-and-licenses)
+10. [Known limitations](#10-known-limitations)
+11. [Open items](#11-open-items)
+
+## 1. System overview
+
+TarabayMais ("Tarabay sa Mais", a companion for corn growers) serves two
+groups:
+
+- **Smallholder corn farmers** in Cagayan. Many are older and new to
+  smartphones, and many farm where the signal is weak.
+- **Municipal agricultural technicians and provincial officers** (DA and LGU),
+  who follow up on farmers' problems and damage.
+
+It is one web application that works as an installable phone app (a
+Progressive Web App), backed by one API and one PostgreSQL database.
+
+- **Farmers** use Filipino screens with large buttons:
+  - register their farms and crop cycles;
+  - follow the crop's growth stage;
+  - log activities and field observations;
+  - scan a leaf photo for problems;
+  - ask Maisy, the AI advisor;
+  - request an expert, and report damage after a disaster.
+
+  Logging works offline: actions are saved on the phone and sent when the
+  signal returns.
+- **Technicians** see the cases, farms and analytics of their own
+  municipality, and answer and update cases.
+- **Officers** see the whole province. They also manage accounts and the AI
+  knowledge base.
+
+The coverage is the 28 municipalities of Cagayan plus Tuguegarao City
+(`backend/src/lib/municipalities.ts`).
+
+## 2. Technology stack and versions
+
+Versions are the ones installed from the committed lock files
+(`frontend/package-lock.json`, `backend/package-lock.json`).
+
+| Layer | Technology | Version | Purpose |
+| --- | --- | --- | --- |
+| Runtime | Node.js | 24 (LTS) | Pinned in `.nvmrc` and `engines` |
+| Web app | React, React DOM | 19.3 | User interface |
+| | React Router | 7.18 | Pages and role guards |
+| | Vite | 7.3 | Build tool and dev server |
+| | Tailwind CSS | 4.3 | Styling |
+| | TypeScript | 5.9 | Type checking |
+| | vite-plugin-pwa (Workbox) | 2.0 | Offline app, service worker, install |
+| | Firebase JS SDK | 12.19 | Phone sign-in, push notifications |
+| | axios | 1.20 | API calls |
+| | Leaflet, react-leaflet | 1.9, 5.0 | Maps |
+| | Recharts | 3.10 | Charts |
+| | sonner | 2.0 | On-screen messages (toasts) |
+| | lucide-react | 1.49 | Icons |
+| API | Express | 5.2 | HTTP server |
+| | TypeScript | 7.0 | Type checking and build |
+| | Prisma (with `@prisma/adapter-pg`, `pg`) | 7.9 | Database access and migrations |
+| | zod | 4.6 | Checking settings and request bodies |
+| | helmet, cors, express-rate-limit | 8.3, 2.8, 8.7 | HTTP security headers, allowed origins, rate limits |
+| | firebase-admin | 14.3 | Checking sign-in tokens, roles, push |
+| | @google/genai | 2.22 | Gemini AI |
+| | @supabase/supabase-js | 2.116 | File storage |
+| | ioredis | 6.0 | Cache |
+| | multer | 2.3 | File uploads |
+| | exceljs, pdfkit | 4.4, 0.17 | Excel, CSV and PDF exports |
+| | pdfjs-dist, mammoth, @napi-rs/canvas | 6.5, 1.13, 1.2 | Reading PDF and Word documents for the knowledge base |
+| Database | PostgreSQL with pgvector | Docker demo: PostgreSQL 17, pgvector 0.8.7 | Data, and vector search for the AI advisor |
+| Cache | Redis | Docker demo: 8.6 | Optional cache |
+| Tests | Vitest, Testing Library, jsdom | 3.2, 16.3, 26.1 | Web app tests |
+| | node:test through tsx | tsx 4.23 | API tests |
+| Linting | ESLint, typescript-eslint | 9.39, 8.70 | Web app only (see section 10) |
+| Demo | Docker images | `node:24.24-slim`, `nginx:1.30-alpine`, `pgvector/pgvector:0.8.7-pg17`, `redis:8.6-alpine` | Local demo |
+| | firebase-tools (Auth emulator) | 16.0.1 | Phone sign-in without SMS, demo only |
+
+## 3. Features
+
+### Farmer (Filipino screens, phone first)
+
+| Feature | Screen | What it does |
+| --- | --- | --- |
+| Sign-in and onboarding | `/login`, `/onboarding` | Phone number and a one-time code by SMS. A new farmer enters their name and RSBSA number, then registers a first farm (location on a map) and a crop cycle. |
+| Dashboard | `/farmer` | Active crop, its growth stage, weather, quick actions, Maisy's tip |
+| My farms | `/farmer/farms` | Add, edit and remove farms and crop cycles |
+| Plant scanner | `/farmer/scanner` | Take or choose a leaf photo. Gemini names the likely problem, its severity and what to do. The result can be saved as an observation and sent to a technician. |
+| Maisy | `/farmer/chat` | Questions in Filipino or English, answered from the knowledge base, with sources |
+| Activities | `/farmer/activity` | Log land preparation, planting, fertilizer, pest control, irrigation, harvest, with cost |
+| Observations | `/farmer/observation` | Report what is seen in the field, with an optional photo. High or critical severity opens a case for a technician. |
+| Expert request | `/farmer/expert-request` | Ask a technician for help (a high-severity observation) |
+| Damage report | `/farmer/disaster` | Typhoon, flood, drought, pests and similar: damage %, estimated loss, photos |
+| History | `/farmer/history` | Activities, observations and damage reports, with each case's status and messages |
+| Sync queue | `/farmer/history/sync-queue` | What is still waiting to be sent, with a "send now" button |
+| Notifications | bell icon | Case updates, answers and announcements |
+
+### Technician and officer (dashboard, one screen with tabs)
+
+| Tab | What it shows |
+| --- | --- |
+| Buod (Summary) | Counts, map of farms and cases, latest activity |
+| Analitika (Analytics) | Growth stages, scan trends, top problems, disaster summaries, AI accuracy |
+| Pinsala (Damage) | Damage reports: review, inspect, resolve or reject, with a message thread |
+| Konsultasyon | Expert requests: the same pipeline, plus a recommendation to the farmer |
+| Ulat (Reports) | Download damage reports as Excel, CSV or PDF, by date range |
+| Mga Account | Farmers and staff in the user's area. Technicians and officers verify RSBSA numbers; only officers change roles, a technician's municipality and suspensions. |
+| Kaalaman (Knowledge) | Officers only: upload, process, approve or reject knowledge-base documents |
+
+Staff also review the AI: they confirm or correct scan results, and confirm or
+correct Maisy's answers. The review queues feed the AI accuracy numbers.
+
+## 4. User roles and access
+
+Roles are stored in `users.role` (`farmer`, `technician`, `officer`). The API
+reads the role from the database on every request, not from the phone.
+
+| | Farmer | Technician | Officer |
+| --- | --- | --- | --- |
+| Own farms, crops, logs, scans, chat | Yes | — | — |
+| Area | Own records | One municipality (`users.municipality`) | All of Cagayan |
+| Cases | Own cases, messages | Update and answer cases in their municipality | All cases |
+| Dashboard, analytics, exports | — | Their municipality | Province |
+| Accounts | — | View, and verify RSBSA, in their municipality | Also change roles, municipality and suspension |
+| Knowledge base | — | — | Manage |
+| AI review queues | — | Yes | Yes |
+
+How someone becomes staff:
+
+- An officer changes their role in "Mga Account" (`PATCH /api/v1/officer/accounts/:userId`).
+- Or an administrator runs `npm run admin:provision` in `backend/`.
+
+A phone number never grants a staff role. A suspended account is refused on
+every request.
+
+## 5. Architecture
+
+![TarabayMais architecture](diagrams/architecture.svg)
+
+### Web app (`frontend/`)
+
+- A React single-page app. It is built by Vite into static files and served
+  by Vercel (production) or nginx (Docker demo).
+- `src/routes/AppRouter.tsx` holds the pages. `ProtectedRoute` lets farmers
+  into `/farmer/*`, and technicians and officers into `/technician` and
+  `/officer/dashboard`.
+- `src/services/*.service.ts` call the API through one axios client
+  (`src/lib/api.ts`), which adds the Firebase ID token to every request.
+- **Offline.** The service worker (Workbox, set up in `vite.config.ts`) keeps
+  the app itself on the phone, so it opens without signal.
+  - Farmer actions taken offline go to a queue in IndexedDB
+    (`src/lib/offlineQueue.ts`): observations, activities, damage reports and
+    new farms.
+  - `src/hooks/useSyncQueue.ts` sends the queue to `POST /api/v1/sync` when
+    the signal returns, or when the farmer taps "send now".
+  - Each action carries a client ID, so a resend saves nothing twice.
+- Each page's code loads when first opened. Leaflet loads only with map
+  screens.
+
+### API (`backend/`)
+
+- Express 5 on Node 24. `src/server.ts` mounts the routes under `/api/v1`:
+
+  | Prefix | Purpose |
+  | --- | --- |
+  | `/auth` | Profile creation and current user (`/auth/sync`, `/auth/me`) |
+  | `/farm`, `/crop-cycles` | Farms and crop cycles |
+  | `/activities`, `/observations` | Farm logs (`activityRoutes`) |
+  | `/case` | Expert requests and damage reports: pipeline, status, threads |
+  | `/ai` | Scan, chat, AI review queues and accuracy |
+  | `/analytics`, `/officer` | Dashboards, exports, accounts |
+  | `/notifications` | Notifications and announcements |
+  | `/admin/knowledge` | Knowledge-base documents (officers) |
+  | `/register` | Push token |
+  | `/sync` | Offline batch |
+
+  There is also `GET /api/health` (public).
+- Every request passes these steps:
+  1. helmet;
+  2. the CORS allow-list;
+  3. a rate limit: 60 requests per 15 minutes on `/auth` and `/ai`, 300 on
+     the rest;
+  4. `authenticate`, which checks the Firebase ID token and loads the user;
+  5. `authorize`, which checks the role;
+  6. the controller.
+- Controllers keep request handling thin. Business rules live in
+  `src/services` and `src/lib`. Examples:
+  - `caseWorkflow.ts`: allowed status changes;
+  - `growthStage.ts`: crop stages;
+  - `jurisdiction.ts`: staff areas;
+  - `aiQuota.ts`: daily AI limits.
+- **Settings.** `src/config/env.ts` checks every setting at start-up and stops
+  with a clear message if a required one is missing.
+  - Outside production, the Gemini and Supabase keys may be missing. Those
+    features then answer `503` with a Filipino message.
+- **Start-up** (`npm start`, or `scripts/docker-start.cjs` in Docker):
+  1. mark old migrations as applied on a database that predates migration
+     tracking (`scripts/baseline-migrations.cjs`);
+  2. apply new migrations (`prisma migrate deploy`);
+  3. start the server.
+
+### Services used by the API
+
+| Service | Used for | Code |
+| --- | --- | --- |
+| PostgreSQL + pgvector | All data; similarity search on knowledge chunks | `prisma/schema.prisma`, `src/services/rag.service.ts` |
+| Firebase Admin | Checking ID tokens; role claims; push (FCM) | `src/config/firebase.ts`, `src/services/fcm.service.ts` |
+| Gemini | Scan, chat, embeddings, document processing. Separate keys can be set per use, plus a fallback key, and fallback models when one is busy. | `src/lib/gemini.ts`, `src/lib/geminiKeys.ts`, `src/services/embedding.service.ts` |
+| Supabase Storage | Photos (public bucket), knowledge files (private bucket) | `src/utils/uploadToSupabase.ts`, `src/lib/knowledge/storage.ts` |
+| Redis | Cache for dashboard figures and knowledge searches; off when not set | `src/lib/cache.ts` |
+| Semaphore | SMS on case results and announcements; off when not set | `src/services/sms.service.ts` |
+
+## 6. Database
+
+PostgreSQL with the pgvector extension, managed by Prisma.
+
+- **Structure:** `backend/prisma/schema.prisma` has 16 tables and 9 enums.
+- **History:** `backend/prisma/migrations/` holds 20 migrations, applied in
+  order. They rebuild the database from empty; this was checked on throwaway
+  PostgreSQL 18 databases during the turnover.
+- **Row-level security** is on for every table, so Supabase's public Data API
+  can't read them. The API connects as the database owner, which row-level
+  security doesn't limit.
+
+![TarabayMais database ERD](diagrams/erd.svg)
+
+The ERD is drawn from `schema.prisma` by `docs/tools/build-erd.cjs`. Run it
+again after a schema change.
+
+| Table | Holds |
+| --- | --- |
+| `users` | Everyone who signs in. `id` is the Firebase UID. Phone, role, municipality (staff), suspension, last activity, push token. |
+| `farmer_profiles` | A farmer's RSBSA number and its verification, preferred language |
+| `farms` | Farm name, municipality, barangay, area, coordinates |
+| `crop_cycles` | One planting on a farm: variety, planting and harvest dates, status, yield, price |
+| `crop_activities` | Farm work logs with cost |
+| `observations` | Field reports with photo, severity, and the AI result when made from a scan |
+| `plant_scans` | Every scan: Gemini's raw result, diagnosis, confidence, verdict (healthy or flagged), staff review |
+| `expert_requests` | A case opened from a high-severity observation: assigned technician, status, recommendation |
+| `disaster_reports` | A damage case for a farm: type, damage %, estimated loss, photos, status, verifier |
+| `case_events` | Every status change on either kind of case (audit trail) |
+| `case_messages` | Messages between farmer and staff on a case |
+| `chat_messages` | Maisy's conversations, sources used, staff review |
+| `notifications` | In-app notifications per user |
+| `announcements` | Advisories to an area (also sent by push and, optionally, SMS) |
+| `knowledge_documents` | Uploaded source documents and their processing status |
+| `knowledge_chunks` | Text chunks with a 768-dimension embedding for search |
+
+Enums: `Role`, `CropStatus`, `ActivityType`, `SeverityLevel`, `CaseStatus`,
+`CaseType`, `ScanVerdict`, `ScanReviewStatus`, `KnowledgeDocStatus`.
+
+**Sample data:** `npm run demo:seed` (`backend/src/scripts/seedDemo.ts`) loads
+fictional data covering every screen. It adds 208 rows in 14 tables and three
+demo logins. It runs only with `NODE_ENV=development` and a database on the
+same machine or in Docker.
+
+## 7. Workflows
+
+### Sign-in and onboarding
+
+1. The person enters a phone number. Firebase Authentication sends a one-time
+   code by SMS. The Docker demo uses the Auth emulator instead, which shows the
+   code in its log.
+2. The app receives a Firebase ID token and calls `GET /auth/me`.
+3. A known user goes to their area: `/farmer`, `/technician` or
+   `/officer/dashboard`.
+4. A new person goes to `/onboarding`:
+   1. names and RSBSA number (`POST /auth/sync`, which creates the user as a
+      farmer);
+   2. the first farm, with a map pin (`POST /farm`);
+   3. the first crop cycle (`POST /crop-cycles/farm/:farmId`).
+5. After the first sign-in, Firebase keeps the session on the phone, so the app
+   opens offline.
+
+### Crop timeline
+
+The growth stage comes from the days after planting of the active crop cycle
+(`backend/src/lib/growthStage.ts`):
+
+| Days after planting | Stage |
+| --- | --- |
+| up to 30 | Seedling |
+| up to 60 | Vegetative |
+| up to 80 | Tasseling |
+| up to 100 | Silking |
+| up to 120 | Grain fill |
+| more than 120 | Harvest-ready |
+
+The dashboard shows the stage with stage-based advice. Dashboards group farms
+by the same rule, computed in SQL.
+
+### Plant scanner
+
+1. The farmer takes a leaf photo. The app compresses it and sends it to
+   `POST /ai/scan`.
+2. The API:
+   1. checks the daily limit (`AI_DAILY_SCAN_LIMIT`, default 30);
+   2. sends the photo to Gemini with a corn-specific prompt;
+   3. rewrites the advice in Filipino from the knowledge base when it can,
+      leaving out chemical doses (a technician decides on pesticides);
+   4. saves a `plant_scans` row;
+   5. returns the problem's name in Filipino, the severity, the confidence and
+      the advice.
+3. A scan is **healthy** when no problem was found and **flagged** otherwise
+   (`scanVerdict.ts`).
+4. The farmer can save the result as an observation, and ask a technician to
+   look at it. Asking gives the observation high severity, which opens a case.
+5. Staff confirm or correct scans in the review queue. Corrections count in
+   the accuracy numbers.
+
+### Maisy (AI advisor)
+
+1. The farmer asks a question (`POST /ai/chat`). The daily limit is
+   `AI_DAILY_CHAT_LIMIT`, default 60.
+2. The API turns the question into an embedding (`gemini-embedding-001`) and
+   searches `knowledge_chunks` with pgvector. It uses only chunks from approved
+   documents.
+3. Gemini writes the answer from those chunks. The answer lists its sources,
+   and says so when nothing in the knowledge base fits.
+4. Questions and answers are saved in `chat_messages`. Staff confirm or
+   correct answers in the review queue.
+
+### Knowledge base
+
+1. An officer uploads a PDF, Word (`.docx`), text or Markdown file in
+   "Kaalaman" (`POST /admin/knowledge/documents`). The file goes to the
+   private storage bucket.
+2. A background job does the processing:
+   1. extract the text;
+   2. clean it;
+   3. split it into chunks;
+   4. add context to each chunk (Gemini, `KB_LLM_MODEL`);
+   5. write embeddings.
+
+   The document then waits in **review**.
+3. The officer approves it, and Maisy starts using it. Rejecting or deleting
+   removes it from search.
+
+The Docker demo starts with no documents (README section 9).
+
+### Cases: expert requests and damage reports
+
+1. A case opens in one of two ways:
+   - **Expert request:** an observation with high or critical severity.
+   - **Damage report:** `POST /case/disaster-report/:farmId`, with photos.
+2. The technicians of the farm's municipality are notified, or the officers
+   when the municipality has none.
+3. Staff move the case through its statuses (`PATCH /case/pipeline/:caseId`).
+   Only these changes are allowed:
+
+![Case status changes](diagrams/case-status.svg)
+
+4. Each change adds a `case_events` row. The first response time is recorded.
+5. The farmer is notified in the app, by push, and by SMS when Semaphore is
+   set up and the case is resolved or rejected.
+6. Farmer and staff can exchange messages and photos on the case
+   (`/case/:type/:id/messages`).
+
+### Offline sync
+
+1. While offline, the farmer can still:
+   - save observations, activities and damage reports;
+   - add a farm.
+
+   Each action goes into the IndexedDB queue with a client ID, and the screens
+   show it as waiting.
+2. When the signal returns, or on "send now", the app sends the queue in one
+   `POST /sync`.
+3. The API saves each action on its own and answers per action:
+   - `SUCCESS`;
+   - `FAILED`, with a short Filipino reason. Unexpected errors are logged on
+     the server only.
+4. An action sent twice is saved once (idempotency keys on observations,
+   activities and damage reports).
+5. Failed actions stay in the queue, with their reason, for another try.
+
+### Reports and exports
+
+Technicians and officers download damage reports for a date range as Excel,
+CSV or PDF (`/analytics/export`, `/officer/exports`). The data is limited to
+their area.
+
+### Notifications and announcements
+
+- Notifications are rows in `notifications`, shown under the bell icon. They
+  also go out by push (Firebase Cloud Messaging) on phones that allowed it.
+- Announcements reach farmers by push and optionally SMS, but only through the
+  API: no screen creates them yet (section 10).
+
+## 8. Security
+
+- **Sign-in.** Firebase ID tokens are checked on every request (firebase-admin).
+  The role always comes from the database.
+  - Simulated sign-in exists for local development only, and only with
+    `NODE_ENV` set to `development` or `test`.
+  - The Auth emulator is refused unless `NODE_ENV` is `development`, and the
+    web app connects to it only in a `--mode demo` build.
+- **Access.** Every route checks the role. Staff queries are limited to the
+  staff member's municipality (`jurisdiction.ts`, `farmSqlScope.ts`).
+- **HTTP.** helmet headers, a CORS allow-list (`CLIENT_ORIGINS`, plus the
+  team's Vercel previews by name prefix), and rate limits. Uploads are limited
+  by type and size (photos 5 MB); knowledge documents are also checked by
+  content.
+- **Errors.** In production, error replies carry no stack traces or database
+  text.
+- **Secrets.** All secrets live in environment variables. The `.env` files are
+  git-ignored and kept out of Docker images by `.dockerignore`.
+  - The turnover scanned the full git history (Phase 0 and 20 December 2026)
+    and found no production secret. See `TURNOVER_PROGRESS.md`, "Secrets to
+    rotate".
+- **Database.** Row-level security is on for every table (section 6). Scripts
+  that write demo or setup data refuse a non-local database.
+- **AI cost.** There are per-user daily limits on scans and chat.
+
+## 9. Third-party services and licenses
+
+### Online services
+
+| Service | Used for | Account needed | Restrictions to know |
+| --- | --- | --- | --- |
+| Firebase (Google) | Phone sign-in, push | Yes: a Firebase project with phone sign-in turned on | Phone sign-in sends a real SMS per code, which Firebase bills by its plan. **TODO** (team): which plan the project uses. |
+| Google Gemini API | Scanner, Maisy, embeddings, document processing | Yes: API keys from Google AI Studio or Google Cloud | Quotas and terms depend on the plan. Check the terms on how prompts and photos may be used before production use with farmers' data. |
+| Supabase | Production PostgreSQL and file storage | Yes | Plan limits apply. **TODO** (team): which plan. |
+| Render | Production API hosting | Yes | The free tier sleeps when idle; the first request then took 2 min 20 s (measured during the turnover). |
+| Vercel | Production web hosting | Yes | — |
+| Semaphore | SMS (optional) | Yes, prepaid credits | Off when `SEMAPHORE_API_KEY` is empty |
+| Open-Meteo | Weather and place search, called from the browser | No | The free API is for **non-commercial use only**, with limits of 600 calls a minute, 5,000 an hour and 10,000 a day, per IP address. It has no uptime guarantee, and the data is CC BY 4.0 (attribution required). A commercial plan gives an API key and a dedicated address. Its terms don't mention government use. **TODO** (PA-ISD): confirm with Open-Meteo. |
+| OpenStreetMap tiles (`tile.openstreetmap.org`) | Map backgrounds, called from the browser | No | The OSMF tile policy: visible attribution (the app shows it), no bulk or offline download (the app doesn't cache tiles), best effort with no SLA, and access may be blocked without notice. Heavy use needs another tile provider. |
+
+### Software licenses
+
+The project's own dependencies are almost all permissive: MIT, Apache-2.0,
+ISC and BSD. These need attention:
+
+| Component | License | Where | Note |
+| --- | --- | --- | --- |
+| react-leaflet, @react-leaflet/core | Hippocratic License 2.1 | Web app (shipped) | Not an OSI open-source license: it forbids uses that break its human-rights terms. **TODO** (PA-ISD): legal review, or replace with plain Leaflet code. |
+| Redis 8 | Tri-license: RSALv2, SSPLv1 or AGPLv3 | Docker demo only, unmodified | Fine for a local demo. A hosted production cache can use any Redis-compatible service. |
+| elkjs | EPL-2.0 | API, through Prisma's tooling | Weak copyleft; only matters if the library itself is modified |
+| buffers 0.1.1 | None stated | API, through exceljs | Small, old helper with no license file |
+| sharp (libvips) | Apache-2.0 and LGPL-3.0 | Web app build only (icons) | Not shipped to users |
+| lightningcss | MPL-2.0 | Web app build only | Not shipped to users |
+| caniuse-lite | CC-BY-4.0 | Web app build only | Not shipped to users |
+| PostgreSQL, pgvector | PostgreSQL License | Database | Permissive |
+| nginx, Node.js | BSD-2-Clause, MIT | Docker demo | Permissive |
+| firebase-tools | MIT | Docker demo only | Permissive |
+
+**TODO** (team): the project itself has no `LICENSE` file and no `license` in
+its `package.json` files. The team and PA-ISD need to agree on the source
+code's ownership and terms.
+
+## 10. Known limitations
+
+**Features**
+
+- **Announcements have no screen.** They work through the API only
+  (`backend/OFFICER_API_DOCS.md`).
+- **The AI result doesn't show in the observation history** (found during the
+  turnover, not yet fixed).
+  - The history screen and Maisy's mood text read `aiDiagnosis.condition`,
+    but the scanner saves `diseaseNameFil` and `diseaseDetected`.
+  - The fix is one line in `FarmerObservationsHistoryPage.tsx` and
+    `lib/maisyMood.ts`, and waits for the team's approval.
+- **Cagayan only.** Places, technician areas and maps cover Cagayan's
+  municipalities. Another province needs its location lists extended.
+- **The AI can be wrong.** Scan results and answers are advice, not a
+  diagnosis. Staff review queues and accuracy numbers exist for this.
+  - The knowledge base is only as good as its approved documents, and starts
+    empty in a new installation.
+- **Push notifications** need a real Firebase project and the farmer's
+  permission. They don't work in the Docker demo; in-app notifications do.
+
+**Offline and network**
+
+- Offline use needs one sign-in with signal first. The one-time code needs SMS.
+- Weather, place search and map tiles need internet.
+- Keeping the sign-in offline can only be checked on a real phone. That test
+  is in `SMOKE_TEST.md` (A12) and was still pending at turnover.
+
+**Hosting and operations**
+
+- **Free-tier hosting.** The Render API sleeps when idle; the first request
+  took 2 min 20 s.
+- **Production database drift (M7).** The production database was built
+  before Prisma tracked it, and differs from `schema.prisma` in harmless ways:
+  - `text` instead of `VARCHAR(n)`;
+  - `json` instead of `jsonb` for `observations.ai_diagnosis`;
+  - other foreign-key names, and no foreign key on `observations.scan_id`;
+  - 4 columns optional instead of required (none hold empty values);
+  - an extra index on `knowledge_chunks.title`.
+
+  `prisma migrate deploy` is safe.
+  - **Never run `prisma migrate dev` or `prisma db push` against production**:
+    they would try to "fix" the differences destructively.
+  - Write future migrations by hand with `IF NOT EXISTS` guards, and test them
+    first on a structure-only copy of production.
+- **Docker demo.** It runs the API with `NODE_ENV=development`, so error
+  replies include stack traces. It is for local demos only.
+
+**Code**
+
+- **Two TypeScript versions** (5.9 web app, 7.0 API). Each project passes its
+  own checks.
+- **No API linter.** typescript-eslint doesn't yet read TypeScript 7.0. Add it
+  when it supports the API's TypeScript version.
+- **Main script size.** The main web-app file is 511 kB before compression,
+  just above Vite's 500 kB warning. It was measured to be what the first
+  screen needs.
+- **Unused officer filter.** One officer filter component
+  (`GlobalFilterProvider`) is still mounted but no longer read by anything.
+
+## 11. Open items
+
+From `TURNOVER_PROGRESS.md` at the time of writing:
+
+| Item | Owner |
+| --- | --- |
+| Which accounts PA-ISD receives (Firebase, Supabase, Gemini, Vercel, Render), and which it recreates | Team, PA-ISD |
+| The project's license and ownership terms (section 9) | Team, PA-ISD |
+| Open-Meteo terms for government use, and the react-leaflet license review | PA-ISD |
+| Real-phone test (`SMOKE_TEST.md`), including offline reopening | Team |
+| Render: no `NODE_VERSION` override, or one set to 24 | Team |
+| The observation-history AI label fix (section 10) | Team approval |
+| The Firebase, Supabase and Render plans in use | Team |

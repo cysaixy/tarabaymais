@@ -5,6 +5,7 @@ import { asyncHandler } from "../utils/asyncHandler";
 import { sendSuccess } from "../utils/apiResponse";
 import { getOrSet, invalidatePrefix } from "../lib/cache";
 import { farmScope, staffMunicipality } from "../lib/jurisdiction";
+import { toNumber } from "../lib/toNumber";
 
 // ── Cache keys & TTLs ──────────────────────────────────────────────────────────
 const CACHE_KEYS = {
@@ -16,18 +17,6 @@ const CACHE_TTL = {
   SUMMARY: 300,      // 5 minutes
   BARANGAYS: 900,    // 15 minutes
 } as const;
-
-// ── Serialization helpers ──────────────────────────────────────────────────────
-function toNumber(v: unknown): number {
-  if (v === null || v === undefined) return 0;
-  if (typeof v === 'bigint') return Number(v);
-  if (typeof v === 'number') return v;
-  // Prisma Decimal has .toNumber()
-  if (typeof v === 'object' && v !== null && typeof (v as { toNumber?: () => number }).toNumber === 'function') {
-    return (v as { toNumber: () => number }).toNumber();
-  }
-  return Number(v);
-}
 
 // ── Controllers ───────────────────────────────────────────────────────────────
 

@@ -7,6 +7,7 @@ import {
   type AiAccuracy,
   type ReviewScan,
 } from "../../services/aiReview.service";
+import { monthDayLabel } from "../../lib/relativeTime";
 
 interface AiAccuracyCardProps {
   accuracy: AiAccuracy | null;
@@ -14,9 +15,6 @@ interface AiAccuracyCardProps {
   /** Called after a technician confirms or corrects a result. */
   onReviewed: () => void;
 }
-
-const dateLabel = (iso: string) =>
-  new Date(iso).toLocaleDateString("fil-PH", { month: "long", day: "numeric" });
 
 /** "Gaano Katama ang AI?" card, with a window for reviewing new AI results. */
 export const AiAccuracyCard: React.FC<AiAccuracyCardProps> = ({ accuracy, isLoading, onReviewed }) => {
@@ -212,7 +210,7 @@ const ReviewDialog: React.FC<{ onClose: () => void; onReviewed: () => void }> = 
                   )}
                   <div className="flex min-w-0 flex-1 flex-col gap-2">
                     <p className="m-0 font-body text-sm text-gabi">
-                      {[scan.farmer ? `${scan.farmer.firstName} ${scan.farmer.lastName}` : null, dateLabel(scan.createdAt)]
+                      {[scan.farmer ? `${scan.farmer.firstName} ${scan.farmer.lastName}` : null, monthDayLabel(scan.createdAt)]
                         .filter(Boolean)
                         .join(" · ")}
                     </p>

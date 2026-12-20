@@ -1,4 +1,15 @@
-// scripts/provisionAdminUser.ts
+/**
+ * Gives an existing account the technician or officer role ("admin" also means
+ * officer), in both Firebase (custom claim) and the database. The person must
+ * have signed in once, so their account exists. Technicians need their
+ * municipality.
+ *
+ *   npm run admin:provision -- <Firebase UID> technician <municipality>
+ *   npm run admin:provision -- <Firebase UID> officer
+ *
+ * Changes real accounts: it uses whatever Firebase project and DATABASE_URL
+ * are set.
+ */
 import { Role } from "@prisma/client";
 import { auth } from "../config/firebase";
 import prisma from "../config/prisma";

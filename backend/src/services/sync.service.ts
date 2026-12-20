@@ -10,6 +10,14 @@ import prisma from "../config/prisma";
 import { invalidateAnalyticsCache } from "../controllers/analyticsController";
 import { invalidateOfficerAnalyticsCache } from "../controllers/officerAnalyticsController";
 
+/**
+ * What the phone gets when an action fails for an unexpected reason. The Sync
+ * Queue screen shows it to the farmer, so it never carries the raw error,
+ * which can include database details and server file paths. The real error
+ * goes to the server log.
+ */
+export const SYNC_SERVER_ERROR = "May problema sa server habang sine-save ito.";
+
 export interface SyncAction {
   clientRefId: string;
   actionType:
@@ -19,6 +27,8 @@ export interface SyncAction {
     | "CREATE_FARM";
   payload: any;
   clientTimestamp?: string;
+  /** The app's retry key; older clients put it in `payload` instead. */
+  idempotencyKey?: string;
 }
 
 export interface SyncResult {
@@ -26,6 +36,12 @@ export interface SyncResult {
   serverId?: string;
   status: "SUCCESS" | "FAILED" | "ORPHANED";
   error?: string;
+}
+
+/** The action's retry key: from its payload (older clients) or the action. */
+function idempotencyKeyOf(action: SyncAction): string | undefined {
+  const key: unknown = action.payload?.idempotencyKey ?? action.idempotencyKey;
+  return typeof key === "string" && key.length > 0 ? key : undefined;
 }
 
 export class SyncService {
@@ -47,8 +63,10 @@ export class SyncService {
               imageUrl,
               aiDiagnosis,
               severity,
-              idempotencyKey,
             } = action.payload;
+            // The app queues the key on the action itself; without reading it
+            // there, a retried sync saves the record (and its case) twice.
+            const idempotencyKey = idempotencyKeyOf(action);
 
             // Idempotency: if this key was already processed, return success
             // without inserting a duplicate. Handles network drop mid-request.
@@ -83,7 +101,8 @@ export class SyncService {
                 cropCycleId,
                 farmerId: userId,
                 title,
-                description,
+                // Required column; the online endpoint saves a missing one as "" too.
+                description: description ?? "",
                 imageUrl: imageUrl || null,
                 aiDiagnosis: aiDiagnosis || null,
                 severity: severity || SeverityLevel.LOW,
@@ -139,6 +158,22 @@ export class SyncService {
               costAmount,
               performedAt,
             } = action.payload;
+            const idempotencyKey = idempotencyKeyOf(action);
+
+            // Already saved by an earlier try of this sync: return that one.
+            if (idempotencyKey) {
+              const existing = await prisma.cropActivity.findFirst({
+                where: { idempotencyKey, cropCycle: { farm: { farmerId: userId } } },
+              });
+              if (existing) {
+                results.push({
+                  clientRefId: action.clientRefId,
+                  serverId: existing.id,
+                  status: "SUCCESS",
+                });
+                break;
+              }
+            }
 
             const cropCycle = await prisma.cropCycle.findFirst({
               where: { id: String(cropCycleId), farm: { farmerId: userId } },
@@ -156,11 +191,13 @@ export class SyncService {
               data: {
                 cropCycleId,
                 activityType: activityType as ActivityType,
-                description,
+                // Required column; the online endpoint saves a missing one as "" too.
+                description: description ?? "",
                 costAmount: costAmount ? Number(costAmount) : null,
                 performedAt: new Date(
                   performedAt || action.clientTimestamp || Date.now(),
                 ),
+                ...(idempotencyKey ? { idempotencyKey } : {}),
               },
             });
             results.push({
@@ -179,6 +216,23 @@ export class SyncService {
               estimatedLoss,
               notes,
             } = action.payload;
+            const idempotencyKey = idempotencyKeyOf(action);
+
+            // Already saved by an earlier try: return it, without a second
+            // case or technician alert.
+            if (idempotencyKey) {
+              const existing = await prisma.disasterReport.findFirst({
+                where: { idempotencyKey, farm: { farmerId: userId } },
+              });
+              if (existing) {
+                results.push({
+                  clientRefId: action.clientRefId,
+                  serverId: existing.id,
+                  status: "SUCCESS",
+                });
+                break;
+              }
+            }
 
             const farm = await prisma.farm.findFirst({
               where: { id: String(farmId), farmerId: userId },
@@ -200,6 +254,7 @@ export class SyncService {
                 estimatedLoss: estimatedLoss ? Number(estimatedLoss) : null,
                 notes: notes || null,
                 status: CaseStatus.SUBMITTED,
+                ...(idempotencyKey ? { idempotencyKey } : {}),
               },
             });
             await NotificationService.notifyDamageReport(report, farm);
@@ -254,11 +309,15 @@ export class SyncService {
               error: "Unsupported sync action type",
             });
         }
-      } catch (error: any) {
+      } catch (error: unknown) {
+        console.error(
+          `[Sync] ${action.actionType} ${action.clientRefId} failed:`,
+          error,
+        );
         results.push({
           clientRefId: action.clientRefId,
           status: "FAILED",
-          error: error.message,
+          error: SYNC_SERVER_ERROR,
         });
       }
     }

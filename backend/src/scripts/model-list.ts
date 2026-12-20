@@ -1,3 +1,9 @@
+/**
+ * Lists the Gemini models the GEMINI_API_KEY_RAG key can use, with what each
+ * supports. Reads only.
+ *
+ *   npm run ai:models
+ */
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
 

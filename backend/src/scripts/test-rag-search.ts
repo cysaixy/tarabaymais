@@ -1,3 +1,10 @@
+/**
+ * Runs one sample knowledge-base search (in Filipino) and prints the 2 closest
+ * chunks with their similarity. Reads only; uses a little Gemini quota for the
+ * embedding.
+ *
+ *   npm run knowledge:test-search
+ */
 import { RagService } from "../services/rag.service";
 
 async function testVectorSearch() {
