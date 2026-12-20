@@ -120,3 +120,17 @@ test("a demo farmer number gets the farmer role claim only when DEMO_FARMER_PHON
     process.env.DEMO_FARMER_PHONES = "";
   }
 });
+
+test("a staff account on a demo farmer number keeps its role", async () => {
+  const tech = users.get("tech-1")!;
+  claimCalls.length = 0;
+  process.env.DEMO_FARMER_PHONES = tech.phone;
+  try {
+    const res = await app.call("POST", "/api/v1/farm", { as: "tech-1", json: {} });
+    assert.equal(res.status, 403, "still not let into farmer-only routes");
+    assert.deepEqual(claimCalls, [], "no farmer claim");
+    assert.equal(users.get("tech-1")!.role, Role.TECHNICIAN);
+  } finally {
+    process.env.DEMO_FARMER_PHONES = "";
+  }
+});
