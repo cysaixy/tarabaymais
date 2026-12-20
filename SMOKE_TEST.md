@@ -162,6 +162,30 @@ migrations (now 19), with nothing added by hand.
 | Technician moves a case SUBMITTED > UNDER_REVIEW > ACTION > RESOLVED | ✅ | All 200; recorded in the case history. Skipping straight to ACTION is refused (409), as designed. |
 | Backend errors in the log | ✅ | None |
 
+### Run 3: production's structure, before Phase 3 (Claude, 2026-12-20)
+
+A copy of the live database's structure and migration history (read-only
+dump, no data), with the full startup (`prestart`) and the current backend.
+Pretend sign-in; placeholder keys for Firebase, Supabase and Gemini.
+
+| Check | Result | Notes |
+| --- | --- | --- |
+| Startup | ✅ | Baseline step does nothing; the B3 migration applies and changes nothing |
+| Farmer sign-up, farm, crop cycle | ✅ | All 201 |
+| Offline sync: observation (HIGH), activity, damage report | ✅ | All `SUCCESS` |
+| Same observation synced again (B1) | ✅ | Same record returned, nothing new saved |
+| Same online observation sent twice (B1) | ✅ | Same record both times |
+| Technician sees the farm's expert case and damage report | ✅ | Technician assigned to the farm's municipality |
+| Case UNDER_REVIEW > ACTION > RESOLVED; damage report to UNDER_REVIEW | ✅ | All 200 |
+| Farmer tries to change a case | ✅ | 403 |
+| Saved once each | ✅ | 2 observations, 1 case, 1 activity, 1 report |
+| Scan result saved and read back (`raw_result` json) | ✅ | Same content |
+| Backend errors in the log | ✅ | None |
+
+The first tries failed because of mistakes in the test script (a wrong
+route, a technician with no municipality, a retry key reused from an earlier
+try). Those were fixed in the script; the app was not changed.
+
 ### Your runs
 
 Copy this table for each run. Mark each step ✅ pass, ❌ fail (say what

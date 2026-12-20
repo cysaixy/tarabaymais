@@ -18,20 +18,24 @@ in `REFACTOR_PLAN.md`.
   tag and branch were made once.
 - Phase 1 pushed on 2026-12-19 (`dedaf32`), after the same conflict and
   secret check.
-- Phase 2 pushed on 2026-12-20 (`dedaf32..e0dd2c1`, 8 commits). It went
+- Phase 2 pushed on 2026-12-19, about 23:30 (`dedaf32..e0dd2c1`, 8 commits). It went
   out through a `git push` you ran by mistake in your own terminal. The
   `git add` and `git commit` before it (mascot files from another project)
   failed, so nothing extra was included and nothing needs removing.
 - B3 fixed on 2026-12-20 (`f8f2f6a`, corrected in `ac83112` after the
   read-only check of the live DB), committed locally and not pushed.
-- Phase: **2 done, plus B3. Waiting for approval before Phase 3.**
+- Startup-script fix (`a4bbf8c`, H1 follow-up), committed locally.
+- Everything a deploy would do was checked on 2026-12-20 (see "Check before
+  Phase 3" under Test results).
+- Phase: **3 (Medium) in progress**, started on your go-ahead ("proceed to
+  phase 3"). Nothing pushed since Phase 2.
 
 ## Safety rule setup
 
 | Rule | Status |
 | --- | --- |
 | 1. Work committed, tag `v1.0-championship`, branch `turnover/main` | Done. The only uncommitted files were two untracked pitch PDFs (`PGC-Pitch-Best-Answers.pdf`, `PGC-Pitch-Questions.pdf`). They were never committed, and the team has since deleted them. |
-| 2. One phase at a time, stop for approval, no push without it | Phases 0 and 1 approved and pushed. Phase 2 was pushed by your own terminal `git push` (2026-12-20); left in place rather than force-pushed. The B3 fix is local; its push waits for approval. |
+| 2. One phase at a time, stop for approval, no push without it | Phases 0 and 1 approved and pushed. Phase 2 was pushed by your own terminal `git push` (2026-12-19); left in place rather than force-pushed. B3, the startup-script fix and Phase 3 are local; their push waits for approval. |
 | 3. Test before and after major changes | Phase 2: every fix was checked before and after, and the B1 tests were shown to fail without the fix. The H1 migration change was tested on throwaway databases in three states. |
 | 4. Local or disposable databases only | Backend tests ran with `.env` replaced by an empty file and `DATABASE_URL` pointed at a dead local port. The new HTTP tests (`backend/src/test/`) isolate themselves even with a real `.env`: fake DB, fake sign-in, fake Gemini, all outside network blocked (checked 2026-12-19). `backend/.env` on this machine points at the team's shared hosted DB, so never run `npm start` (its `prestart` touches the DB), the seed or `initDb` with it. The seed and `initDb` now refuse a non-local DB themselves (H5). Phase 2's migration tests used a throwaway PostgreSQL 18 started from the installed programs in a scratch folder on port 55432. It was deleted afterwards, the installed service was untouched, and `.env` was moved aside during the runs. |
 | 5. No secrets printed or committed | Secret scan printed file names and commits only. |
@@ -121,7 +125,10 @@ in `REFACTOR_PLAN.md`.
   in to Render.
 - `prestart` now runs `node scripts/baseline-migrations.cjs` instead of bash.
   On Render's database, which is already fully tracked, it does nothing. This
-  was tested on a copy in the same state.
+  was tested on a copy in the same state, and checked read-only on the live
+  database (`npm run db:baseline:check`, 2026-12-20: nothing to do). If it
+  can't reach the database it warns and continues, like the old script, and
+  `migrate deploy` reports the problem (`a4bbf8c`).
 - **One new migration (B3, `20261220000000_align_schema_with_prisma`).**
   `prestart` applies it at the next deploy. Checked on 2026-12-20 against a
   copy of the live database's structure and migration history: it changes
@@ -135,6 +142,14 @@ in `REFACTOR_PLAN.md`.
 
 ## Secrets to rotate
 
+The Phase 2 brief asks which secrets need rotating. Git history was scanned
+in full in Phase 0 and again on 2026-12-20; values were never printed.
+
+**No production secret needs rotating.** None of the secrets in the local
+`backend/.env` (database URLs, Firebase private key, Supabase service-role
+key, both Gemini keys) or `frontend/.env` appears anywhere in git history.
+Two smaller items:
+
 - `opencode.json` (H2) held a password for a **local** Postgres
   (`localhost:5432`, user `postgres`). It is still in git history (commit
   `5ad263c`, added by John Alex on 2026-10-24). Only he can change it, on his
@@ -145,6 +160,11 @@ in `REFACTOR_PLAN.md`.
   JWT header, so nothing secret was exposed. `TODO` (team): confirm Render
   uses the same kind of key. If it uses a newer `sb_secret_…` key, 2 secret
   characters reached the Render logs; rotating is optional.
+
+Found in history, but not secrets: placeholders in `.env.example` and in
+tests, and the fallback Firebase web key in `frontend/src/firebase.ts`. That
+key belongs to a demo project (`tarabay-mais-demo`, not the live one), and
+Firebase web keys are public by design.
 
 ## Pending
 
@@ -161,9 +181,13 @@ in `REFACTOR_PLAN.md`.
 - **You:** sign in to Render in the browser pane, if you want me to add
   `DEMO_FARMER_PHONES` there with "Save only".
 - **You:** send John Alex the note about the `opencode.json` password.
-- **You:** approve pushing the B3 fix, and starting Phase 3.
-- **You:** say whether to fix B2 (duplicate activities and damage reports;
-  needs a new migration). I'd do it in Phase 3.
+- **You:** after the Phase 3 Medium review, approve pushing B3, the
+  startup-script fix and Phase 3.
+- **B2** (duplicate activities and damage reports): decided 2026-12-20 to fix
+  it in Phase 3 with the Medium items, since it is in that list. It needs a
+  new migration, tested the same way as B3.
+- **`TODO` (team):** which branch Render deploys, and its env vars. Not
+  checked: it needs a Render sign-in.
 - Before Phase 4: install Docker Desktop. It isn't installed on this machine,
   and neither is WSL.
 
@@ -244,6 +268,20 @@ deleted after the test. Nothing was written.
 | Live DB vs `schema.prisma` | Many harmless differences (M7): `text` instead of `VARCHAR(n)`, `json` instead of `jsonb`, other constraint names, one foreign key missing, 4 columns optional instead of required |
 | Empty values in those 4 columns | 0 (crop activities 5 rows, expert requests 14, scans 35) |
 | Observations pointing at a missing scan | 0 |
+
+Check before Phase 3, 2026-12-20: everything a deploy of `turnover/main`
+would do, plus your "did you check what needed?".
+
+| Check | Result |
+| --- | --- |
+| Startup step on the live DB, check-only (`--check`), with `DIRECT_URL` and with `DATABASE_URL` alone | "Migration history is in place: no baseline needed." Read-only. |
+| Startup step when the DB can't be reached | Before `a4bbf8c`: exit 1, so the backend wouldn't start. Now: warns and continues; `migrate deploy` then fails with P1001, as before H1. |
+| Startup, then the current backend, on a copy of production's structure and history (no data) | 12/12, see `SMOKE_TEST.md` Run 3 |
+| What the 2026-12-19 push triggered | Vercel preview builds of `turnover/main` for both Vercel projects, both successful. No production deploy: `main` is still `6883919`. |
+| Render: which branch it deploys, env vars | Not checked: needs a Render sign-in (`TODO`) |
+| Secrets in all git history | None of the current secrets; see "Secrets to rotate" |
+| Backend: tsc, tests, build | Pass, 180 / 180, pass |
+| Frontend: tsc, lint, tests (Phase 3 "before") | Pass, 0 problems, 171 / 171 |
 
 ## Open questions
 
