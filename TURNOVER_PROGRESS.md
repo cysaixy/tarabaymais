@@ -45,7 +45,12 @@ in `REFACTOR_PLAN.md`.
   Vercel preview builds of `11fd346` succeeded (11:02 and 11:04 UTC), the first
   builds since the Node 24 pin. Their logs need a Vercel sign-in, so the Node
   version they used was not read; per Vercel's docs, `engines` sets it. This record was pushed right after.
-- Next: Phases 4–7, on your "proceed to next phase 4-7".
+- Phases 4–7 started on 2026-12-20, on your "proceed to next phase 4-7" and
+  your answers: you install Docker; I decide the open items ("you pick") and
+  the team name ("pick"); you add the official turnover form.
+- Phase: **4 built and tested without Docker (2026-12-20)**, 8 commits
+  (`45bdf2a..adc6d85`), local only. The full `docker compose down -v` then
+  `up --build` run waits for Docker Desktop, which isn't installed yet.
 
 ## Safety rule setup
 
@@ -54,7 +59,7 @@ in `REFACTOR_PLAN.md`.
 | 1. Work committed, tag `v1.0-championship`, branch `turnover/main` | Done. The only uncommitted files were two untracked pitch PDFs (`PGC-Pitch-Best-Answers.pdf`, `PGC-Pitch-Questions.pdf`). They were never committed, and the team has since deleted them. |
 | 2. One phase at a time, stop for approval, no push without it | Phases 0 and 1 approved and pushed. Phase 2 was pushed by your own terminal `git push` (2026-12-19); left in place rather than force-pushed. B3, the startup-script fix and Phase 3 Medium pushed on 2026-12-20 on your "push it", and Phase 3 Low on your "Push it". You said to go on through Phases 4–7 without stopping between them. |
 | 3. Test before and after major changes | Phase 2: every fix was checked before and after, and the B1 tests were shown to fail without the fix. The H1 migration change was tested on throwaway databases in three states. Phase 3: type check, lint, tests and build before and after every commit; B2's tests failed before the fix; moved screen parts were rendered old and new and gave identical HTML. |
-| 4. Local or disposable databases only | Backend tests ran with `.env` replaced by an empty file and `DATABASE_URL` pointed at a dead local port. The new HTTP tests (`backend/src/test/`) isolate themselves even with a real `.env`: fake DB, fake sign-in, fake Gemini, all outside network blocked (checked 2026-12-19). `backend/.env` on this machine points at the team's shared hosted DB, so never run `npm start` (its `prestart` touches the DB), the seed or `initDb` with it. The seed and `initDb` now refuse a non-local DB themselves (H5). Phase 2's migration tests used a throwaway PostgreSQL 18 started from the installed programs in a scratch folder on port 55432. It was deleted afterwards, the installed service was untouched, and `.env` was moved aside during the runs. |
+| 4. Local or disposable databases only | Phase 4: the demo seed and the Docker start script ran only on a throwaway PostgreSQL 18 (port 55432) with `backend/.env` moved aside, because the script's steps read `.env` and the real one points at the shared database. The demo seed itself refuses any database that isn't this machine or a Docker service, even with `ALLOW_REMOTE_DB=true`. Earlier: backend tests ran with `.env` replaced by an empty file and `DATABASE_URL` pointed at a dead local port. The new HTTP tests (`backend/src/test/`) isolate themselves even with a real `.env`: fake DB, fake sign-in, fake Gemini, all outside network blocked (checked 2026-12-19). `backend/.env` on this machine points at the team's shared hosted DB, so never run `npm start` (its `prestart` touches the DB), the seed or `initDb` with it. The seed and `initDb` now refuse a non-local DB themselves (H5). Phase 2's migration tests used a throwaway PostgreSQL 18 started from the installed programs in a scratch folder on port 55432. It was deleted afterwards, the installed service was untouched, and `.env` was moved aside during the runs. |
 | 5. No secrets printed or committed | Secret scan printed file names and commits only. |
 | 9. Keep this file updated | Yes |
 
@@ -173,6 +178,29 @@ in `REFACTOR_PLAN.md`.
 
   - Not changed: what users see, API paths and payloads, the database.
 
+- Phase 4, Docker and demo data (2026-12-20), local only. The first two are
+  the Phase 3 Low findings you left to me ("you pick").
+
+  | Commit | What changed |
+  | --- | --- |
+  | `45bdf2a` | An empty `DIRECT_URL=` line now counts as unset in `prisma.config.ts` and the baseline script (`??` → `\|\|`). |
+  | `f7f8bcf` | When an offline action fails unexpectedly, the phone gets "May problema sa server habang sine-save ito." instead of Prisma's raw error with a server path; the real error goes to the server log. Planned messages (farm or crop not found) are unchanged. |
+  | `193c755` | Outside production the API starts without Gemini or Supabase keys. Scan, chat and knowledge uploads then answer 503 `AI_NOT_CONFIGURED`, and photo uploads 503 `STORAGE_NOT_CONFIGURED`, with a Filipino message naming the missing setting. A real server (`NODE_ENV=production` or unset) still stops at startup without them. |
+  | `8aca45f` | The API can check sign-ins against the Firebase Auth emulator (`FIREBASE_AUTH_EMULATOR_HOST`). It refuses to start that way unless `NODE_ENV` is explicitly development or test. |
+  | `f8d8d8a` | The web app connects to the emulator only in a `vite build --mode demo` build with `VITE_FIREBASE_AUTH_EMULATOR_URL`; any other build drops the code (main chunk unchanged at 511.32 kB). |
+  | `41ec9c0` | `npm run demo:seed`: fictional demo data and three demo logins, safe to run again, refuses anything but a local or Docker database. The API logs at startup which features are off. |
+  | `adc6d85` | `docker-compose.yml` with web (nginx), API, PostgreSQL 17 + pgvector, Redis and the Auth emulator; root `.env.example`; Dockerfiles and `.dockerignore` files; `backend/scripts/docker-start.cjs`. |
+
+  - Demo logins (fake numbers, no passwords; the one-time code is in the
+    emulator's log): farmer `0900 000 0101`, technician (Baggao)
+    `0900 000 0201`, officer `0900 000 0301`.
+  - Not changed for the live app: API paths and payloads, the database
+    structure, what users see. The only user-visible change is the shorter
+    sync error message (`f7f8bcf`), which you left to me.
+  - Not seeded: knowledge-base documents. Their chunks need Gemini
+    embeddings, and fake ones would make Maisy's search wrong once a real key
+    is added. The README will say how to load the knowledge base.
+
 ## Deploy notes for the team (when `turnover/main` reaches Render)
 
 - Optional: set `DEMO_FARMER_PHONES` on Render to the two farmer test
@@ -213,6 +241,12 @@ in `REFACTOR_PLAN.md`.
   - Both values mean 24.0.0 up to, but not including, 25. So they pick the
     newest 24 and never 26, which is the upper bound Render's docs recommend.
 - No new migration in Phase 3 Low.
+- **Phase 4 changes nothing a deploy does.** No new migration. Render (Node,
+  `npm start`) and Vercel (`npm run build`) don't use the Dockerfiles. Their
+  settings keep working: the Gemini and Supabase keys are still required at
+  startup unless `NODE_ENV` says development, and the Auth emulator can't be
+  switched on there (the API refuses it, and a production web build drops
+  the code). Only the shorter sync error message is new for users.
 - Never run `prisma migrate dev` or `prisma db push` against production: it
   differs from `schema.prisma` in harmless ways that those commands would
   try to "fix" destructively (M7).
@@ -258,12 +292,14 @@ Firebase web keys are public by design.
 - **You:** sign in to Render in the browser pane, if you want me to add
   `DEMO_FARMER_PHONES` there with "Save only".
 - **You:** send John Alex the note about the `opencode.json` password.
-- **You:** answer the Phase 3 Low questions below (L8 linter, TypeScript
-  versions).
 - **`TODO` (team):** which branch Render deploys, and its env vars. Not
   checked: it needs a Render sign-in.
-- Before Phase 4: install Docker Desktop. It isn't installed on this machine,
-  and neither is WSL.
+- **You:** install Docker Desktop (with WSL 2) and tell me when it runs.
+  Neither is installed on this machine. Then I run Phase 4's full test:
+  `docker compose down -v`, `docker compose up --build`, and every screen
+  with the three demo logins.
+- **You:** put the official turnover certification document in the project
+  folder. `System_Turnover_Form` (Phase 5) is built from it and waits for it.
 
 ## Where each decision lands
 
@@ -401,6 +437,23 @@ next one; these are the totals. Backend runs had `.env` moved aside.
 | L7: clean install from the committed files (`npm ci --dry-run`, both projects) | — | Pass: package files and locks in sync, no engine warnings (728 and 631 packages) |
 | L7: what `24.x` and `24` mean | — | 24.0.0 up to but not including 25; from 22.21, 24.20, 24.24 and 26.1 both pick 24.24 |
 
+Phase 4, 2026-12-20, without Docker (not installed yet). Backend runs had
+`.env` moved aside; databases were a throwaway PostgreSQL 18 on port 55432.
+
+| Check | Before Phase 4 | After Phase 4 |
+| --- | --- | --- |
+| Backend type check, build | Pass | Pass |
+| Backend tests | 189 / 189 | **204 / 204**. New: sync error message (1), feature checks (7), env rules (4), Auth emulator (3). 11 of the 15 fail on the old code; the other 4 check behavior that must not change (an observation without a photo still saves, a server with keys still starts, a bad URL is still refused, placeholder detection). Correction: the message of `193c755` says "10 of the 11" for its tests; the right count is 7 of 11. |
+| Frontend type check, lint | Pass, 0 problems | Pass, 0 problems |
+| Frontend tests | 209 / 209 | **212 / 212** (emulator only in a demo build) |
+| Frontend build | Pass, main chunk 511.32 kB | Same 511.32 kB, precache 92 entries. Built with the emulator URL set: a production build contains no trace of it; a demo build does. |
+| Empty `DIRECT_URL=` | Baseline: "DATABASE_URL is not set"; Prisma: "Connection url is empty" | Empty, unset and set all reach the database |
+| Demo seed, fresh database with all 20 migrations | — | First run: 208 rows in 14 tables. Second run: nothing added. Refused `NODE_ENV=production`, no `NODE_ENV`, and a hosted URL even with `ALLOW_REMOTE_DB=true`, before connecting. |
+| Built API on the demo data, no Gemini or Supabase keys | — | 42 / 42 screen endpoints answered 200 with data, as farmer, technician and officer; scan and chat answered 503 `AI_NOT_CONFIGURED`; the start log names both features that are off |
+| Docker start script (`docker-start.cjs`) | — | Waited while the database didn't exist, applied 20 migrations, loaded the demo data, started the API (`/api/health` ok) |
+| `docker-compose.yml` | — | Parses as intended (5 services, health checks, dependencies) |
+| `docker compose down -v`, `up --build`, screens in the browser | — | ⏳ Waits for Docker Desktop |
+
 ## Open questions
 
 - `TODO` (team): which accounts and credentials PA-ISD will actually receive
@@ -419,27 +472,41 @@ next one; these are the totals. Backend runs had `.env` moved aside.
 - **M7** (production's structure differs harmlessly from `schema.prisma`):
   align them later, or just document it? Recommendation: document it for
   PA-ISD (Phase 5), and don't change production during the turnover.
-- **L8, backend linter:** add ESLint to the backend? It needs new dev
-  dependencies (`eslint`, `typescript-eslint`, `@eslint/js`, `globals`, the
-  same ones the frontend uses minus its React plugins), so it waits for your
-  yes. Recommendation: yes, set up like the frontend's,
-  in its own commit. Then fix only what it reports as errors, and nothing
-  that changes behavior.
-- **TypeScript versions:** the backend uses TypeScript 7 and the frontend 5.9.
-  Matching them is a dependency change. Recommendation: leave both as they
-  are for the turnover, because each project passes its own checks.
-- Found in Phase 3 Low, reported and not changed (rule 6):
-  - An empty `DIRECT_URL=` line makes Prisma migrations use an empty URL
-    instead of `DATABASE_URL`, because `prisma.config.ts` and the baseline
-    script use `??`, which skips only a variable that isn't set at all.
-    Changing `??` to `||` in those two places would fix it. `.env.example`
-    leaves the line commented out, so a copied example doesn't hit it.
-  - When an offline sync action fails, the reply to the phone carries Prisma's
-    whole error message, including the server's file path. The Sync Queue
-    screen shows the first failed action's message in its toast ("Dahilan:
-    …"), so a farmer would see that technical text. A short Filipino message
-    instead would be friendlier and leak nothing. That changes what users
-    see, so it waits for your yes.
+- Decided on 2026-12-20 (you said "you pick" and "pick"):
+  - **Empty `DIRECT_URL=`:** fixed (`45bdf2a`). Small, safe, and a copied
+    `.env` with an empty line would otherwise break migrations.
+  - **Sync error message:** fixed (`f7f8bcf`). Farmers shouldn't see database
+    text, and the server path shouldn't leave the server.
+  - **Firebase Auth emulator:** used only inside the Docker image
+    (`firebase-tools@16.0.1`); not added to either project's dependencies.
+    Phone OTP can't work in a local demo without it.
+  - **L8, backend linter: not now.** typescript-eslint (8.76) supports
+    TypeScript below 6.1, or 7.1 betas through `@typescript/native`. The
+    backend's TypeScript 7.0.2 has no JavaScript API (`createSourceFile` is
+    missing), so the linter can't read the code. That would need a second
+    TypeScript just for linting, or a beta compiler. Recommended for PA-ISD:
+    add it once typescript-eslint supports the backend's TypeScript.
+  - **TypeScript versions:** left as they are (7 and 5.9). Each project passes
+    its own checks.
+  - **Team name for the package folder:** `TeamTarabay`, so the folder is
+    `TeamTarabay_TarabayMais/`. This is my pick, not the team's registered
+    name, which isn't in the repo; the Phase 6 script takes the name as a
+    setting, so changing it is one word.
+  - **Demo mode = `NODE_ENV=development`.** The Docker API runs in development
+    mode, the same rule that already gates the simulated sign-in, rather than
+    a new mode. The cost: error replies include stack traces in the demo.
+- Found in Phase 3 Low, still open:
   - The officer screens' filter provider (`GlobalFilterProvider`) is still
     mounted, but nothing in the app reads it since its only reader turned
     out to be unused (L2). Left in place.
+- Found in Phase 4, reported and not changed (rule 6):
+  - **The AI result never shows in the observation history.**
+    `FarmerObservationsHistoryPage.tsx` (and Maisy's mood text in
+    `lib/maisyMood.ts`) read `aiDiagnosis.condition`, but the scanner saves
+    the scan result as `aiDiagnosis`, which has `diseaseNameFil` and
+    `diseaseDetected` and no `condition`. No code anywhere sets `condition`.
+    So an observation saved from a scan shows no AI label in the history,
+    and Maisy's message falls back to the title. The fix would read
+    `condition ?? diseaseNameFil ?? diseaseDetected`. It changes what farmers
+    see, so it waits for your yes. The demo data saves the same shape as the
+    scanner, so the demo shows the same behavior.
