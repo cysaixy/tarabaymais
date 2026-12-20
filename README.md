@@ -353,7 +353,7 @@ How the team ran it during the project:
 
 | Part | Host | Notes |
 | --- | --- | --- |
-| Web app | Vercel (`frontend/`, `npm run build`, output `dist`) | `vercel.json` sends every route to `index.html` |
+| Web app | Vercel | The root `vercel.json` builds `frontend/` and serves `frontend/dist`; `frontend/vercel.json` does the same for a project rooted at `frontend/`. Both send every route to `index.html`. **TODO** (team): which root folder the Vercel project uses. |
 | API | Render (`backend/`, `npm run build`, then `npm start`) | `npm start` applies migrations first. The free tier sleeps when idle: the first request then takes up to a few minutes. |
 | Database and storage | Supabase (PostgreSQL with pgvector, Storage) | Use the pooler URL in `DATABASE_URL` and the direct one in `DIRECT_URL` |
 | Sign-in and push | Firebase (Authentication, Cloud Messaging) | Add the web app's domain to Firebase's authorized domains |
