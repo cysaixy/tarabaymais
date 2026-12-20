@@ -193,10 +193,19 @@ in `REFACTOR_PLAN.md`.
   every queued action; actions without one are saved as before.
 - `schema.prisma` now marks `plant_scans.raw_result` as `@db.Json`, which is
   what production has. The database client is unchanged.
-- **Node 24 (L7).** Vercel and Render read `engines.node`, so once Phase 3 Low
-  is deployed both build and run on Node 24. Every check in the turnover ran
-  on Node 24.20. The Vercel preview build after the next push will confirm it
-  there.
+- **Node 24 (L7).** Every check in the turnover ran on Node 24.20. Checked
+  against both hosts' docs on 2026-12-20:
+  - **Vercel** supports 24.x, and `engines.node` overrides the Node version in
+    the project settings. New Vercel projects default to 26.x, so if this
+    project is on 26.x, the pin moves it to 24. The Vercel preview build after
+    the next push will confirm it there.
+  - **Render** supports Node 24, and its default for new services is already
+    24.24.0. Its order: a `NODE_VERSION` variable in the Render dashboard wins
+    over everything, then `.node-version` or `.nvmrc` in the repo root (ours
+    says `24`), then `engines.node`. `TODO` (team): check that Render has no
+    `NODE_VERSION` set, or that it is 24.
+  - Both values mean 24.0.0 up to, but not including, 25. So they pick the
+    newest 24 and never 26, which is the upper bound Render's docs recommend.
 - No new migration in Phase 3 Low.
 - Never run `prisma migrate dev` or `prisma db push` against production: it
   differs from `schema.prisma` in harmless ways that those commands would
@@ -384,6 +393,8 @@ next one; these are the totals. Backend runs had `.env` moved aside.
 | L2: built JS before and after | — | All 71 JS files identical apart from name hashes |
 | L11 on a throwaway Postgres 18 | Observation and activity without a description: both FAILED ("Argument `description` is missing") | Both SUCCESS, saved with `""` |
 | L7: npm on Node 24.20 | — | No engine warnings |
+| L7: clean install from the committed files (`npm ci --dry-run`, both projects) | — | Pass: package files and locks in sync, no engine warnings (728 and 631 packages) |
+| L7: what `24.x` and `24` mean | — | 24.0.0 up to but not including 25; from 22.21, 24.20, 24.24 and 26.1 both pick 24.24 |
 
 ## Open questions
 
