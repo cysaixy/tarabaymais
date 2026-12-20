@@ -249,6 +249,22 @@ M4 results:
 | L11 | Offline sync and the online endpoint handle an observation with no `description` differently. Online saves it as empty; `/sync` fails it (Prisma: "Argument `description` is missing"). The app always sends `description` (possibly empty), so users aren't affected. Default it to `""` in `sync.service.ts` too, for older clients. Found 2026-12-20. | `backend/src/services/sync.service.ts` | S | L |
 | L10 | Announcements exist only in the API (`POST /officer/announcements`, `GET /notifications/announcements`); no screen in the app uses them. Document this as a known limitation, or remove it after proof. Building a screen would be a new feature, which is out of scope. | `backend/src/routes/officerRoutes.ts`, `notificationRoutes.ts` | S | L |
 
+### Phase 3 Low: status (2026-12-20)
+
+| # | Status | Commit | Notes |
+| --- | --- | --- | --- |
+| L1 | Done | `9f5f412` | The outer check was added on purpose in `f76b6ee` (2026-10-27), so a staff account on a demo number keeps its role; that is what made the inner reset unreachable. New test covers it. |
+| L2 | Done | `4adec3f` | 19 files deleted, not 6: `components/dashboard/index.ts` was the only importer of 12 dashboard components, and `useOfficerAnalytics` of `useApiQuery`. `KpiOverview`, `PanahonNgMaisCard` and `TechnicianLeafletMap` stay (live screens import them). Proof: import graph from `main.tsx` (175 of 228 files reached, none of the 19), the commit that removed each last import, and identical built JS. |
+| L3 | Done | `58c8eff` | `SessionHomeRedirect` renders (first of two equal routes). `RootRedirect` was removed; the new test fails if only `RootRedirect` is left. |
+| L4 | Done | `53c7f89` | Controllers and routes use `fooController.ts` / `fooRoutes.ts`, and middlewares `fooMiddleware.ts`; services keep `foo.service.ts`, which all of them use. |
+| L5 | Done | `d0fe4fc` | `.vercel-build-trigger` deleted. The three docs stay until Phase 5 folds them in; `INTEGRATION_MAP.md` is marked as a 2026-10-29 snapshot. |
+| L6 | Done | `d0e72a3` | Listed as optional. No format check, because the server never reads it. |
+| L7 | Done (Node) | `4e08649` | Node 24 pinned (decision 6). The TypeScript versions stay apart; that is a question in `TURNOVER_PROGRESS.md`. |
+| L8 | Waiting | — | New dependencies, so it waits for the team's yes. |
+| L9 | Done | `5e30c87` | The CORS part of the item was out of date: the code no longer allows `tarabaymais.vercel.app` by default, but Vercel hosts starting with `VERCEL_PREVIEW_PREFIX` (default `tarabay`) plus a fixed list of localhost origins. Both are now documented in `backend/.env.example`; new `frontend/.env.example`. |
+| L10 | Done (documented) | `5a900c9` | `backend/OFFICER_API_DOCS.md` section 9. Calling the API still reaches farmers by push and SMS. |
+| L11 | Done | `aff51ca` | Crop activities had the same gap and got the same default. Checked on a throwaway Postgres: both failed before, both save `""` after. |
+
 ### Checked and found fine
 
 - **Input validation:** every controller that reads `req.body` uses zod. I

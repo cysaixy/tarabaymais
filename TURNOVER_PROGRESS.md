@@ -37,13 +37,16 @@ in `REFACTOR_PLAN.md`.
   - `main` was not touched (`6883919`), and the tag still points to
     `a5b0bb3`.
   - This record of the push was pushed right after it.
+- Phase: **3 Low done (2026-12-20)**, on your "Start Phase 3 Low" and
+  "Continue from L5". 11 commits (`9f5f412..aff51ca`) plus this record, **local
+  only, not pushed.** Stopped for your review; Phase 4 waits for it.
 
 ## Safety rule setup
 
 | Rule | Status |
 | --- | --- |
 | 1. Work committed, tag `v1.0-championship`, branch `turnover/main` | Done. The only uncommitted files were two untracked pitch PDFs (`PGC-Pitch-Best-Answers.pdf`, `PGC-Pitch-Questions.pdf`). They were never committed, and the team has since deleted them. |
-| 2. One phase at a time, stop for approval, no push without it | Phases 0 and 1 approved and pushed. Phase 2 was pushed by your own terminal `git push` (2026-12-19); left in place rather than force-pushed. B3, the startup-script fix and Phase 3 Medium pushed on 2026-12-20 on your "push it". |
+| 2. One phase at a time, stop for approval, no push without it | Phases 0 and 1 approved and pushed. Phase 2 was pushed by your own terminal `git push` (2026-12-19); left in place rather than force-pushed. B3, the startup-script fix and Phase 3 Medium pushed on 2026-12-20 on your "push it". Phase 3 Low is committed locally and not pushed. |
 | 3. Test before and after major changes | Phase 2: every fix was checked before and after, and the B1 tests were shown to fail without the fix. The H1 migration change was tested on throwaway databases in three states. Phase 3: type check, lint, tests and build before and after every commit; B2's tests failed before the fix; moved screen parts were rendered old and new and gave identical HTML. |
 | 4. Local or disposable databases only | Backend tests ran with `.env` replaced by an empty file and `DATABASE_URL` pointed at a dead local port. The new HTTP tests (`backend/src/test/`) isolate themselves even with a real `.env`: fake DB, fake sign-in, fake Gemini, all outside network blocked (checked 2026-12-19). `backend/.env` on this machine points at the team's shared hosted DB, so never run `npm start` (its `prestart` touches the DB), the seed or `initDb` with it. The seed and `initDb` now refuse a non-local DB themselves (H5). Phase 2's migration tests used a throwaway PostgreSQL 18 started from the installed programs in a scratch folder on port 55432. It was deleted afterwards, the installed service was untouched, and `.env` was moved aside during the runs. |
 | 5. No secrets printed or committed | Secret scan printed file names and commits only. |
@@ -144,6 +147,26 @@ in `REFACTOR_PLAN.md`.
     `frontend-preview` entry (`vite preview` on port 4173) for the offline
     check.
 
+- Phase 3, Low items (2026-12-20). One item per commit, local only. Proof
+  and reasons are in each commit message and in `REFACTOR_PLAN.md` ("Phase 3
+  Low: status").
+
+  | Item | Commit | What changed |
+  | --- | --- | --- |
+  | L1 | `9f5f412` | Removed a role reset in the backend sign-in check that could never run. New test: a technician on a demo farmer number keeps the technician role; it passes on the old code too, which proves the removed lines never ran. |
+  | L2 | `4adec3f` | Deleted 19 frontend files nothing in the app imports, and the rain and lightning CSS only one of them used. All built JS files identical apart from name hashes; the CSS lost only rules no remaining file uses. |
+  | L3 | `58c8eff` | Removed the second `/` route, which never rendered. New test shows which one renders. |
+  | L4 | `53c7f89` | Renamed 6 backend files to their folder's pattern (`user.controller.ts` → `userController.ts`, and so on). |
+  | L5 | `d0fe4fc` | Deleted `.vercel-build-trigger`. `INTEGRATION_MAP.md` marked as a 2026-10-29 snapshot. The three old docs stay until Phase 5 folds them in. |
+  | L6 | `d0e72a3` | `DIRECT_URL` listed in `env.ts` (optional) and `.env.example`. |
+  | L7 | `4e08649` | Node 24 pinned: root `.nvmrc`, `"engines": { "node": "24.x" }` in both package files and locks. |
+  | L8 | — | Not done: a backend linter means new dependencies, so it is a question for you (below). |
+  | L9 | `5e30c87` | New `frontend/.env.example`; the backend CORS defaults and the frontend API fallback are documented. |
+  | L10 | `5a900c9` | Announcements documented as API-only in `backend/OFFICER_API_DOCS.md` (known limitation). |
+  | L11 | `aff51ca` | `/sync` saves a missing observation or activity description as `""`, like the online endpoints. |
+
+  - Not changed: what users see, API paths and payloads, the database.
+
 ## Deploy notes for the team (when `turnover/main` reaches Render)
 
 - Optional: set `DEMO_FARMER_PHONES` on Render to the two farmer test
@@ -170,6 +193,11 @@ in `REFACTOR_PLAN.md`.
   every queued action; actions without one are saved as before.
 - `schema.prisma` now marks `plant_scans.raw_result` as `@db.Json`, which is
   what production has. The database client is unchanged.
+- **Node 24 (L7).** Vercel and Render read `engines.node`, so once Phase 3 Low
+  is deployed both build and run on Node 24. Every check in the turnover ran
+  on Node 24.20. The Vercel preview build after the next push will confirm it
+  there.
+- No new migration in Phase 3 Low.
 - Never run `prisma migrate dev` or `prisma db push` against production: it
   differs from `schema.prisma` in harmless ways that those commands would
   try to "fix" destructively (M7).
@@ -215,7 +243,9 @@ Firebase web keys are public by design.
 - **You:** sign in to Render in the browser pane, if you want me to add
   `DEMO_FARMER_PHONES` there with "Save only".
 - **You:** send John Alex the note about the `opencode.json` password.
-- **You:** say when to start Phase 3 Low (L1–L11).
+- **You:** review Phase 3 Low and say whether to push it.
+- **You:** answer the Phase 3 Low questions below (L8 linter, TypeScript
+  versions).
 - **`TODO` (team):** which branch Render deploys, and its env vars. Not
   checked: it needs a Render sign-in.
 - Before Phase 4: install Docker Desktop. It isn't installed on this machine,
@@ -340,6 +370,21 @@ in `SMOKE_TEST.md` Run 4 and `REFACTOR_PLAN.md` (M4 results).
 | Offline steps A10–A15 | ✅ for what a laptop can check: the server side of sync and resend, the app opening with its server stopped, all 16 farmer screens loading from the cache, and 20/20 session and queue tests. ⏭️ The real phone run is still yours, since only a phone can show Firebase keeping the sign-in offline. |
 | 512 KB warning | ✅ Measured: React 43%, Firebase sign-in 21%, axios 10%, app code 8%, router 8%, toasts 7%. Everything there is needed for the first screen. |
 
+After Phase 3 Low, 2026-12-20. Every commit was checked on its own before the
+next one; these are the totals. Backend runs had `.env` moved aside.
+
+| Check | Before Phase 3 Low | After Phase 3 Low |
+| --- | --- | --- |
+| Backend type check, build | Pass | Pass |
+| Backend tests | 187 / 187 | **189 / 189** (L1 +1, L11 +1; the L11 test failed before the fix) |
+| Frontend type check | Pass | Pass |
+| Frontend lint | 0 problems | 0 problems |
+| Frontend tests | 208 / 208 (32 files) | **209 / 209** (32 files; L3 +1, which fails if the wrong `/` route renders) |
+| Frontend build | Pass, main chunk 511.93 kB | Pass; CSS 129.97 → 114.12 kB (L2), precache 92 entries |
+| L2: built JS before and after | — | All 71 JS files identical apart from name hashes |
+| L11 on a throwaway Postgres 18 | Observation and activity without a description: both FAILED ("Argument `description` is missing") | Both SUCCESS, saved with `""` |
+| L7: npm on Node 24.20 | — | No engine warnings |
+
 ## Open questions
 
 - `TODO` (team): which accounts and credentials PA-ISD will actually receive
@@ -358,3 +403,27 @@ in `SMOKE_TEST.md` Run 4 and `REFACTOR_PLAN.md` (M4 results).
 - **M7** (production's structure differs harmlessly from `schema.prisma`):
   align them later, or just document it? Recommendation: document it for
   PA-ISD (Phase 5), and don't change production during the turnover.
+- **L8, backend linter:** add ESLint to the backend? It needs new dev
+  dependencies (`eslint`, `typescript-eslint`, `@eslint/js`, `globals`, the
+  same ones the frontend uses minus its React plugins), so it waits for your
+  yes. Recommendation: yes, set up like the frontend's,
+  in its own commit. Then fix only what it reports as errors, and nothing
+  that changes behavior.
+- **TypeScript versions:** the backend uses TypeScript 7 and the frontend 5.9.
+  Matching them is a dependency change. Recommendation: leave both as they
+  are for the turnover, because each project passes its own checks.
+- Found in Phase 3 Low, reported and not changed (rule 6):
+  - An empty `DIRECT_URL=` line makes Prisma migrations use an empty URL
+    instead of `DATABASE_URL`, because `prisma.config.ts` and the baseline
+    script use `??`, which skips only a variable that isn't set at all.
+    Changing `??` to `||` in those two places would fix it. `.env.example`
+    leaves the line commented out, so a copied example doesn't hit it.
+  - When an offline sync action fails, the reply to the phone carries Prisma's
+    whole error message, including the server's file path. The Sync Queue
+    screen shows the first failed action's message in its toast ("Dahilan:
+    …"), so a farmer would see that technical text. A short Filipino message
+    instead would be friendlier and leak nothing. That changes what users
+    see, so it waits for your yes.
+  - The officer screens' filter provider (`GlobalFilterProvider`) is still
+    mounted, but nothing in the app reads it since its only reader turned
+    out to be unused (L2). Left in place.
