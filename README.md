@@ -216,6 +216,20 @@ Other documents in the repository:
 | `TURNOVER_PROGRESS.md`, `REFACTOR_PLAN.md` | The turnover work log, decisions and open questions |
 | `backend/PRISMA_DEPLOYMENT_FIX.md` | Fixing migration error P3005 on an existing database (Render) |
 | `docs/history/` | Earlier working notes, kept for reference |
+| `docs/tools/` | Scripts that build the turnover package, its PDFs and the ERD (below) |
+
+To build the turnover package (needs Edge or Chrome for the PDFs):
+
+```bash
+node docs/tools/build-package.cjs --team TeamTarabay --demo-dump tarabaymais_demo.sql
+```
+
+It copies the committed files into `../TeamTarabay_TarabayMais/`, outside
+this folder (`01_Source_Code`, `02_Database`, `03_Documentation`), and never
+changes this folder. It leaves out `.env` files, keys, `node_modules`, builds,
+logs and uploads, then scans the copy for secrets and stops if it finds one.
+`--demo-dump` is optional: a `pg_dump` of a freshly seeded demo database.
+`node docs/tools/scan-package.cjs <folder>` runs the scan alone.
 
 ## 6. Running without Docker (development)
 

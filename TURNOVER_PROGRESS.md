@@ -51,6 +51,14 @@ in `REFACTOR_PLAN.md`.
 - Phase: **4 built and tested without Docker (2026-12-20)**, 8 commits
   (`45bdf2a..adc6d85`), local only. The full `docker compose down -v` then
   `up --build` run waits for Docker Desktop, which isn't installed yet.
+- Phase: **5 written except the turnover form (2026-12-20)**, `d86339f`.
+  `System_Turnover_Form` waits for the official certification document.
+- Phase: **6 done (2026-12-20)**, `86aa4cf`: the package script, its PDFs
+  and its secret scan.
+- Phase: **7 run without Docker (2026-12-20)**. It found one problem that
+  would have broken `docker compose up --build`; fixed in `323b5fe`. The
+  Docker part and the final report wait for Docker Desktop.
+- Nothing since `000b144` is pushed: 12 commits wait for your go-ahead.
 
 ## Safety rule setup
 
@@ -59,7 +67,7 @@ in `REFACTOR_PLAN.md`.
 | 1. Work committed, tag `v1.0-championship`, branch `turnover/main` | Done. The only uncommitted files were two untracked pitch PDFs (`PGC-Pitch-Best-Answers.pdf`, `PGC-Pitch-Questions.pdf`). They were never committed, and the team has since deleted them. |
 | 2. One phase at a time, stop for approval, no push without it | Phases 0 and 1 approved and pushed. Phase 2 was pushed by your own terminal `git push` (2026-12-19); left in place rather than force-pushed. B3, the startup-script fix and Phase 3 Medium pushed on 2026-12-20 on your "push it", and Phase 3 Low on your "Push it". You said to go on through Phases 4–7 without stopping between them. |
 | 3. Test before and after major changes | Phase 2: every fix was checked before and after, and the B1 tests were shown to fail without the fix. The H1 migration change was tested on throwaway databases in three states. Phase 3: type check, lint, tests and build before and after every commit; B2's tests failed before the fix; moved screen parts were rendered old and new and gave identical HTML. |
-| 4. Local or disposable databases only | Phase 4: the demo seed and the Docker start script ran only on a throwaway PostgreSQL 18 (port 55432) with `backend/.env` moved aside, because the script's steps read `.env` and the real one points at the shared database. The demo seed itself refuses any database that isn't this machine or a Docker service, even with `ALLOW_REMOTE_DB=true`. Earlier: backend tests ran with `.env` replaced by an empty file and `DATABASE_URL` pointed at a dead local port. The new HTTP tests (`backend/src/test/`) isolate themselves even with a real `.env`: fake DB, fake sign-in, fake Gemini, all outside network blocked (checked 2026-12-19). `backend/.env` on this machine points at the team's shared hosted DB, so never run `npm start` (its `prestart` touches the DB), the seed or `initDb` with it. The seed and `initDb` now refuse a non-local DB themselves (H5). Phase 2's migration tests used a throwaway PostgreSQL 18 started from the installed programs in a scratch folder on port 55432. It was deleted afterwards, the installed service was untouched, and `.env` was moved aside during the runs. |
+| 4. Local or disposable databases only | Phases 6 and 7: the demo dump, its restore, `schema.sql` and the packaged API all used new databases on the same throwaway PostgreSQL 18, with `backend/.env` moved aside whenever a command could read it; the package itself has no `.env`. Phase 4: the demo seed and the Docker start script ran only on a throwaway PostgreSQL 18 (port 55432) with `backend/.env` moved aside, because the script's steps read `.env` and the real one points at the shared database. The demo seed itself refuses any database that isn't this machine or a Docker service, even with `ALLOW_REMOTE_DB=true`. Earlier: backend tests ran with `.env` replaced by an empty file and `DATABASE_URL` pointed at a dead local port. The new HTTP tests (`backend/src/test/`) isolate themselves even with a real `.env`: fake DB, fake sign-in, fake Gemini, all outside network blocked (checked 2026-12-19). `backend/.env` on this machine points at the team's shared hosted DB, so never run `npm start` (its `prestart` touches the DB), the seed or `initDb` with it. The seed and `initDb` now refuse a non-local DB themselves (H5). Phase 2's migration tests used a throwaway PostgreSQL 18 started from the installed programs in a scratch folder on port 55432. It was deleted afterwards, the installed service was untouched, and `.env` was moved aside during the runs. |
 | 5. No secrets printed or committed | Secret scan printed file names and commits only. |
 | 9. Keep this file updated | Yes |
 
@@ -201,6 +209,56 @@ in `REFACTOR_PLAN.md`.
     embeddings, and fake ones would make Maisy's search wrong once a real key
     is added. The README will say how to load the knowledge base.
 
+- Phase 5, documentation (2026-12-20), `d86339f`.
+  - `README.md` (new, at the root): stack and versions, the Docker demo,
+    demo logins and how to read the one-time code, what needs real keys,
+    development setup, every setting, database, knowledge base, tests,
+    deployment, troubleshooting.
+  - `docs/System_Technical_Overview.md`: features by role, architecture
+    diagram, ERD (16 tables, made from `schema.prisma` by
+    `docs/tools/build-erd.cjs`), workflows with the case-status diagram,
+    third-party services and licenses, known limitations.
+  - L5 finished: `INTEGRATION_MAP.md` and `PHASE-1-ROLE-TESTS.md` moved to
+    `docs/history/` with a note on what replaces them.
+    `backend/PRISMA_DEPLOYMENT_FIX.md` stays where it is: it is still right
+    (P3005 on Render) and the README links it.
+  - Not written: `System_Turnover_Form`. It is built from the official
+    certification document, which isn't in the folder yet.
+  - Checked against the code before writing; every link, anchor and file
+    path in the docs exists.
+
+- Phase 6, package (2026-12-20), `86aa4cf`. No folders moved in the project.
+  - `docs/tools/build-package.cjs` copies the committed files (git HEAD)
+    into a new folder outside the project, `../TeamTarabay_TarabayMais/`:
+    `01_Source_Code/` (Docker files and `.env.example` files included),
+    `02_Database/` (`schema.prisma`, migrations, `schema.sql`, an optional
+    demo dump, a README with three ways to recreate the database),
+    `03_Documentation/` (PDFs of the overview and, once written, the
+    turnover form) and a short `README.md`. It refuses a folder that already
+    has files, and never changes the project.
+  - Left out: `.env` files, keys, service accounts, `.git`, `node_modules`,
+    builds, logs, uploads, `opencode.json`.
+  - `docs/tools/scan-package.cjs` scans the package, prints only file and
+    line, and stops on a possible secret. Planted-fixture test: caught a
+    private key, a Google key, a hosted database URL with a password and a
+    service-role token; passed placeholders and test values. The demo
+    project's public Firebase web key is allowed by its exact hash only.
+  - `docs/tools/md-to-pdf.cjs` makes the PDFs with Edge or Chrome; no new
+    package.
+  - README: how to build the package; the Vercel row names both
+    `vercel.json` files.
+
+- Phase 7 without Docker (2026-12-20): the package was copied to a new
+  folder and set up from it alone, following the README.
+  - Found and fixed (`323b5fe`): `prisma generate` stops when
+    `DATABASE_URL` is unset, because `prisma.config.ts` reads it. The
+    backend Dockerfile ran `npm run build` with no `DATABASE_URL`, so
+    `docker compose up --build` would have failed. It now passes a
+    placeholder (generating never connects). The README's development steps
+    never ran `prisma generate`; they do now, and troubleshooting covers both
+    error messages. Render is not affected: it has `DATABASE_URL` when it
+    builds.
+
 ## Deploy notes for the team (when `turnover/main` reaches Render)
 
 - Optional: set `DEMO_FARMER_PHONES` on Render to the two farmer test
@@ -241,6 +299,8 @@ in `REFACTOR_PLAN.md`.
   - Both values mean 24.0.0 up to, but not including, 25. So they pick the
     newest 24 and never 26, which is the upper bound Render's docs recommend.
 - No new migration in Phase 3 Low.
+- **Phases 5–7 change nothing a deploy does** (docs, scripts under
+  `docs/tools/`, and the Docker-only fix in `backend/Dockerfile`).
 - **Phase 4 changes nothing a deploy does.** No new migration. Render (Node,
   `npm start`) and Vercel (`npm run build`) don't use the Dockerfiles. Their
   settings keep working: the Gemini and Supabase keys are still required at
@@ -300,6 +360,11 @@ Firebase web keys are public by design.
   with the three demo logins.
 - **You:** put the official turnover certification document in the project
   folder. `System_Turnover_Form` (Phase 5) is built from it and waits for it.
+  Then I rebuild the package so `03_Documentation` has both PDFs.
+- **Me, once Docker runs:** Phase 7's Docker part from the package copy (empty
+  volumes, only the README), the three demo logins in the browser, the
+  emulator's log line, a second demo farmer's sign-in, the knowledge-base load
+  command, and the final 8-point report.
 
 ## Where each decision lands
 
@@ -454,6 +519,26 @@ Phase 4, 2026-12-20, without Docker (not installed yet). Backend runs had
 | `docker-compose.yml` | — | Parses as intended (5 services, health checks, dependencies) |
 | `docker compose down -v`, `up --build`, screens in the browser | — | ⏳ Waits for Docker Desktop |
 
+Phases 5–7, 2026-12-20, without Docker. Database checks used new databases on
+the throwaway PostgreSQL 18; `backend/.env` was moved aside.
+
+| Check | Result |
+| --- | --- |
+| Docs: links, anchors, file paths | All exist |
+| Diagrams (architecture, ERD, case status) | Rendered and checked against the code and `schema.prisma` |
+| Overview PDF | 15 pages; headings, 12 tables, 3 diagrams, nested lists all render |
+| Package build from `86aa4cf` | 454 files; `02_Database` and the overview PDF written; turnover form missing (expected); secret scan clean; exit 0 |
+| Phone numbers in the package | Only fictional or example numbers, except 4 in `frontend/src/services/auth.service.ts`: one sample number in a comment showing accepted formats. Reported, not changed. |
+| `02_Database/tarabaymais_demo.sql` restored into a new database | Exit 0; 13 users, 11 farms, 12 cases; `prisma migrate status`: "Database schema is up to date" (20 migrations) |
+| `02_Database/schema.sql` on an empty database | Exit 0, 16 tables; structure identical to a database built by `migrate deploy` (1,051-line schema dump, no differences) |
+| Package copied to a new folder, `npm ci --offline` | Backend 631 packages, frontend done; no `.env` anywhere in the copy |
+| Backend from the copy: the Dockerfile's build command | **Failed** before `323b5fe` (`prisma generate`: DATABASE_URL); passes after |
+| Backend from the copy: type check, tests | Pass, **204 / 204** (after generating the client) |
+| Backend from the copy: `docker-start.cjs` on a new empty database | 20 migrations, demo data loaded, API healthy, both missing-key warnings logged; 42 / 42 screen endpoints answered 200 |
+| Frontend from the copy: lint, tests | 0 problems; **212 / 212** (33 files) |
+| Frontend from the copy: demo and production builds | Both pass. The emulator URL is in the demo build only. |
+| `npm ci` in the frontend | npm 11.19 skipped 3 install scripts it hasn't been told to allow (esbuild, protobufjs, @firebase/util); lint, tests and builds still passed. The Docker image uses its own npm. |
+
 ## Open questions
 
 - `TODO` (team): which accounts and credentials PA-ISD will actually receive
@@ -499,6 +584,27 @@ Phase 4, 2026-12-20, without Docker (not installed yet). Backend runs had
   - The officer screens' filter provider (`GlobalFilterProvider`) is still
     mounted, but nothing in the app reads it since its only reader turned
     out to be unused (L2). Left in place.
+- Raised by the Phase 5 docs (each is marked `TODO` where it applies):
+  - `TODO` (team): which root folder the Vercel project uses (both
+    `vercel.json` files work; README section 11).
+  - `TODO` (team): which Firebase and Supabase plans the project uses
+    (overview, third-party services).
+  - `TODO` (team): the project has no `LICENSE` file. Who owns the code and
+    under which terms is for the team and PA-ISD to decide; I didn't add one.
+  - `TODO` (PA-ISD): Open-Meteo's free API is for non-commercial use, and
+    its terms don't mention government use. Confirm with Open-Meteo, or use
+    its paid API.
+  - `TODO` (PA-ISD): react-leaflet uses the Hippocratic License 2.1, which
+    is not an OSI open-source license. Legal review, or replace it with plain
+    Leaflet code.
+- Found in Phase 7, reported and not changed:
+  - `frontend/src/services/auth.service.ts` lines 25–26: a comment shows the
+    accepted phone formats with one sample number that isn't in a fictional
+    range. It looks like an example, but only the team knows whether it is
+    someone's real number. If it is, replace it with `0900 000 0000`.
+  - npm 11 skips install scripts for 3 frontend packages until they are
+    allowed (`npm install-scripts approve`). Everything still passes, so I
+    left it: allowing them is a decision about running their code.
 - Found in Phase 4, reported and not changed (rule 6):
   - **The AI result never shows in the observation history.**
     `FarmerObservationsHistoryPage.tsx` (and Maisy's mood text in

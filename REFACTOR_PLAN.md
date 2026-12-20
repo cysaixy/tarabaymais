@@ -257,7 +257,7 @@ M4 results:
 | L2 | Done | `4adec3f` | 19 files deleted, not 6: `components/dashboard/index.ts` was the only importer of 12 dashboard components, and `useOfficerAnalytics` of `useApiQuery`. `KpiOverview`, `PanahonNgMaisCard` and `TechnicianLeafletMap` stay (live screens import them). Proof: import graph from `main.tsx` (175 of 228 files reached, none of the 19), the commit that removed each last import, and identical built JS. |
 | L3 | Done | `58c8eff` | `SessionHomeRedirect` renders (first of two equal routes). `RootRedirect` was removed; the new test fails if only `RootRedirect` is left. |
 | L4 | Done | `53c7f89` | Controllers and routes use `fooController.ts` / `fooRoutes.ts`, and middlewares `fooMiddleware.ts`; services keep `foo.service.ts`, which all of them use. |
-| L5 | Done | `d0fe4fc` | `.vercel-build-trigger` deleted. The three docs stay until Phase 5 folds them in; `INTEGRATION_MAP.md` is marked as a 2026-10-29 snapshot. |
+| L5 | Done | `d0fe4fc`, `d86339f` | `.vercel-build-trigger` deleted. Phase 5 moved `INTEGRATION_MAP.md` (a 2026-10-29 snapshot) and `PHASE-1-ROLE-TESTS.md` to `docs/history/`, with a note on what replaces them. `backend/PRISMA_DEPLOYMENT_FIX.md` stays: it is still right, and the README links it. |
 | L6 | Done | `d0e72a3` | Listed as optional. No format check, because the server never reads it. |
 | L7 | Done (Node) | `4e08649` | Node 24 pinned (decision 6). The TypeScript versions stay apart; that is a question in `TURNOVER_PROGRESS.md`. |
 | L8 | Waiting | — | New dependencies, so it waits for the team's yes. |
