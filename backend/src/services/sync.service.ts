@@ -93,7 +93,8 @@ export class SyncService {
                 cropCycleId,
                 farmerId: userId,
                 title,
-                description,
+                // Required column; the online endpoint saves a missing one as "" too.
+                description: description ?? "",
                 imageUrl: imageUrl || null,
                 aiDiagnosis: aiDiagnosis || null,
                 severity: severity || SeverityLevel.LOW,
@@ -182,7 +183,8 @@ export class SyncService {
               data: {
                 cropCycleId,
                 activityType: activityType as ActivityType,
-                description,
+                // Required column; the online endpoint saves a missing one as "" too.
+                description: description ?? "",
                 costAmount: costAmount ? Number(costAmount) : null,
                 performedAt: new Date(
                   performedAt || action.clientTimestamp || Date.now(),

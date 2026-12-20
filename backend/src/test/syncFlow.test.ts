@@ -278,3 +278,15 @@ test("another farmer's key is never matched to the first farmer's activity or re
   assert.equal(actLookup.where.cropCycle.farm.farmerId, "ben");
   assert.equal(repLookup.where.farm.farmerId, "ben");
 });
+
+// L11: the online endpoints save a missing description as "" (the column is
+// required); /sync now does the same for older clients that leave it out.
+test("an offline observation or activity with no description is saved with an empty one", async () => {
+  const res = await sync("ana", [
+    observation("o1", {}),
+    { clientRefId: "a1", actionType: "CREATE_CROP_ACTIVITY", payload: { cropCycleId: "cycle-ana", activityType: "OTHER" } },
+  ]);
+  assert.equal(res.status, 200);
+  assert.equal(db.created("observation")[0]?.description, "");
+  assert.equal(db.created("cropActivity")[0]?.description, "");
+});
