@@ -1,30 +1,34 @@
-import React from "react";
+import React, { lazy, Suspense } from "react";
 import { Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { FarmSelectionProvider } from "../context/FarmSelectionProvider";
 import { GlobalFilterProvider } from "../context/filterContext";
 import { ErrorBoundary } from "../components/ErrorBoundary";
+import { SessionSplash } from "../components/SessionSplash";
 import { isMunicipalRole, useAuth } from "../context/authContext";
 
-import UnifiedLoginPage from "../pages/auth/UnifiedLoginPage";
-import FarmerOnboardingPage from "../pages/auth/FarmerOnboardingPage";
-import FarmerDashboardPage from "../pages/farmer/FarmerDashboardPage";
-import FarmerChatPage from "../pages/farmer/FarmerChatPage";
-import FarmerObservationPage from "../pages/farmer/FarmerObservationPage";
-import FarmerDisasterReportPage from "../pages/farmer/FarmerDisasterReportPage";
-import FarmerExpertRequestPage from "../pages/farmer/FarmerExpertRequestPage";
-import FarmerScannerPage from "../pages/farmer/FarmerScannerPage";
-import FarmerActivityPage from "../pages/farmer/FarmerActivityPage";
-import FarmerHistoryHubPage from "../pages/farmer/FarmerHistoryHubPage";
-import FarmerActivitiesHistoryPage from "../pages/farmer/FarmerActivitiesHistoryPage";
-import FarmerObservationsHistoryPage from "../pages/farmer/FarmerObservationsHistoryPage";
-import FarmerDisastersHistoryPage from "../pages/farmer/FarmerDisastersHistoryPage";
-import FarmerSyncQueuePage from "../pages/farmer/FarmerSyncQueuePage";
-import MyFarmsPage from "../pages/farmer/MyFarmsPage";
-import AddFarmPage from "../pages/farmer/AddFarmPage";
-import FarmDetailsPage from "../pages/farmer/FarmDetailsPage";
-import OfficerDashboardPage from "../pages/officer/OfficerDashboardPage";
-import TechnicianDashboardPage from "../pages/technician/TechnicianDashboardPage";
+// Each screen's code is a separate file, loaded when the screen is first
+// opened, so the app starts without parsing every screen. The service worker
+// precaches all of them, so screens still open offline.
+const UnifiedLoginPage = lazy(() => import("../pages/auth/UnifiedLoginPage"));
+const FarmerOnboardingPage = lazy(() => import("../pages/auth/FarmerOnboardingPage"));
+const FarmerDashboardPage = lazy(() => import("../pages/farmer/FarmerDashboardPage"));
+const FarmerChatPage = lazy(() => import("../pages/farmer/FarmerChatPage"));
+const FarmerObservationPage = lazy(() => import("../pages/farmer/FarmerObservationPage"));
+const FarmerDisasterReportPage = lazy(() => import("../pages/farmer/FarmerDisasterReportPage"));
+const FarmerExpertRequestPage = lazy(() => import("../pages/farmer/FarmerExpertRequestPage"));
+const FarmerScannerPage = lazy(() => import("../pages/farmer/FarmerScannerPage"));
+const FarmerActivityPage = lazy(() => import("../pages/farmer/FarmerActivityPage"));
+const FarmerHistoryHubPage = lazy(() => import("../pages/farmer/FarmerHistoryHubPage"));
+const FarmerActivitiesHistoryPage = lazy(() => import("../pages/farmer/FarmerActivitiesHistoryPage"));
+const FarmerObservationsHistoryPage = lazy(() => import("../pages/farmer/FarmerObservationsHistoryPage"));
+const FarmerDisastersHistoryPage = lazy(() => import("../pages/farmer/FarmerDisastersHistoryPage"));
+const FarmerSyncQueuePage = lazy(() => import("../pages/farmer/FarmerSyncQueuePage"));
+const MyFarmsPage = lazy(() => import("../pages/farmer/MyFarmsPage"));
+const AddFarmPage = lazy(() => import("../pages/farmer/AddFarmPage"));
+const FarmDetailsPage = lazy(() => import("../pages/farmer/FarmDetailsPage"));
+const OfficerDashboardPage = lazy(() => import("../pages/officer/OfficerDashboardPage"));
+const TechnicianDashboardPage = lazy(() => import("../pages/technician/TechnicianDashboardPage"));
 
 /**
  * PWA launches always begin at the manifest's `start_url` (`/`). Resolve that
@@ -162,46 +166,54 @@ const municipalRoutes = (
 );
 
 export const AppRouter: React.FC = () => {
+  // One boundary for every screen. Navigation runs in a React transition, so
+  // moving between screens keeps the current one up while the next loads; the
+  // splash shows only on a cold start, right after the session splash.
+  // The error boundary covers the sign-in screens, which have none of their own.
   return (
-    <Routes>
-      {/* The PWA manifest starts the app at `/`; restore the correct home. */}
-      <Route path="/" element={<SessionHomeRedirect />} />
-      {publicRoutes}
+    <ErrorBoundary area="TarabayMais">
+      <Suspense fallback={<SessionSplash />}>
+        <Routes>
+          {/* The PWA manifest starts the app at `/`; restore the correct home. */}
+          <Route path="/" element={<SessionHomeRedirect />} />
+          {publicRoutes}
 
-      {/* Farmer-only area, wrapped in the shared farm/cycle selection context. */}
-      <Route element={<ProtectedRoute allowedRoles={["FARMER"]} />}>
-        <Route
-          element={
-            <ErrorBoundary area="Farmer Portal">
-              <FarmSelectionProvider>
-                <Outlet />
-              </FarmSelectionProvider>
-            </ErrorBoundary>
-          }
-        >
-          {farmerRoutes}
-        </Route>
-      </Route>
+          {/* Farmer-only area, wrapped in the shared farm/cycle selection context. */}
+          <Route element={<ProtectedRoute allowedRoles={["FARMER"]} />}>
+            <Route
+              element={
+                <ErrorBoundary area="Farmer Portal">
+                  <FarmSelectionProvider>
+                    <Outlet />
+                  </FarmSelectionProvider>
+                </ErrorBoundary>
+              }
+            >
+              {farmerRoutes}
+            </Route>
+          </Route>
 
-      {/* Technician/Officer municipal area */}
-      <Route
-        element={<ProtectedRoute allowedRoles={["TECHNICIAN", "OFFICER"]} />}
-      >
-        <Route
-          element={
-            <ErrorBoundary area="Officer Portal">
-              <GlobalFilterProvider>
-                <Outlet />
-              </GlobalFilterProvider>
-            </ErrorBoundary>
-          }
-        >
-          {municipalRoutes}
-        </Route>
-      </Route>
+          {/* Technician/Officer municipal area */}
+          <Route
+            element={<ProtectedRoute allowedRoles={["TECHNICIAN", "OFFICER"]} />}
+          >
+            <Route
+              element={
+                <ErrorBoundary area="Officer Portal">
+                  <GlobalFilterProvider>
+                    <Outlet />
+                  </GlobalFilterProvider>
+                </ErrorBoundary>
+              }
+            >
+              {municipalRoutes}
+            </Route>
+          </Route>
 
-      {/* A stale saved route should recover to the current user's home. */}
-      <Route path="*" element={<SessionHomeRedirect />} />
-    </Routes>
+          {/* A stale saved route should recover to the current user's home. */}
+          <Route path="*" element={<SessionHomeRedirect />} />
+        </Routes>
+      </Suspense>
+    </ErrorBoundary>
   );
 };

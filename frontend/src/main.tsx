@@ -4,6 +4,10 @@ import './index.css'
 import './lib/leafletFix'
 import App from './App'
 import { saveMaisyForOffline } from './lib/maisyOffline'
+import { reloadOnceForStaleChunk } from './lib/staleChunkReload'
+
+// After a deploy, an open app may ask for an old screen file: reload once.
+window.addEventListener('vite:preloadError', (event) => reloadOnceForStaleChunk(event))
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
