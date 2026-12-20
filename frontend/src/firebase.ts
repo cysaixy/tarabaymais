@@ -1,5 +1,6 @@
 import { initializeApp } from "firebase/app";
 import {
+  connectAuthEmulator,
   getAuth,
   initializeAuth,
   indexedDBLocalPersistence,
@@ -48,6 +49,23 @@ try {
   });
 } catch {
   authInstance = getAuth(app);
+}
+
+/**
+ * Demo only: a build made with `vite build --mode demo` (the Docker demo) and
+ * VITE_FIREBASE_AUTH_EMULATOR_URL set signs in through the local Firebase Auth
+ * emulator, which sends no SMS (the code is in the emulator's log). Any other
+ * build, such as Vercel's `vite build` (mode "production"), drops this code,
+ * so it can't be switched on there by accident.
+ */
+const authEmulatorUrl =
+  import.meta.env.MODE === "demo"
+    ? import.meta.env.VITE_FIREBASE_AUTH_EMULATOR_URL
+    : undefined;
+if (authEmulatorUrl) {
+  // The SDK's own warning is a bar fixed over the bottom navigation.
+  connectAuthEmulator(authInstance, authEmulatorUrl, { disableWarnings: true });
+  console.warn(`[Auth] Demo mode: sign-in uses the Firebase Auth emulator at ${authEmulatorUrl}.`);
 }
 
 export const auth = authInstance;
