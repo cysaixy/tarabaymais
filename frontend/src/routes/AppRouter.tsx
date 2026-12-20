@@ -55,41 +55,11 @@ const SessionHomeRedirect: React.FC = () => {
   );
 };
 
-const RootRedirect: React.FC = () => {
-  const { user, profile, role, loading } = useAuth();
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-400">
-        <div className="flex flex-col items-center gap-2">
-          <div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-700 border-t-teal-500" />
-          <p className="text-xs tracking-wide">Kinukuha ang sesyon...</p>
-        </div>
-      </div>
-    );
-  }
-  if (user && profile && role) {
-    return (
-      <Navigate
-        to={
-          role === "TECHNICIAN"
-            ? "/technician"
-            : isMunicipalRole(role)
-            ? "/officer/dashboard"
-            : "/farmer"
-        }
-        replace
-      />
-    );
-  }
-  return <Navigate to="/login" replace />;
-};
-
 // ---------------------------------------------------------------------------
-// Public routes (no authentication required)
+// Public routes (no authentication required). "/" is declared in AppRouter.
 // ---------------------------------------------------------------------------
 const publicRoutes = (
   <>
-    <Route path="/" element={<RootRedirect />} />
     <Route path="/login" element={<UnifiedLoginPage />} />
     {/* Legacy /officer/login route redirected to unified login */}
     <Route path="/officer/login" element={<Navigate to="/login" replace />} />

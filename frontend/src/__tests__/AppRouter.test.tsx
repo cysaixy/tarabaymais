@@ -17,9 +17,15 @@ const signedOut = {
   refreshProfile: vi.fn(),
 } as unknown as AuthContextType;
 
-function openAt(path: string) {
+// Signed in with Firebase but not registered yet (no profile from the backend).
+const signedInNoProfile = {
+  ...signedOut,
+  user: { uid: "u-1" },
+} as unknown as AuthContextType;
+
+function openAt(path: string, auth: AuthContextType = signedOut) {
   render(
-    <AuthContext.Provider value={signedOut}>
+    <AuthContext.Provider value={auth}>
       <MemoryRouter initialEntries={[path]}>
         <AppRouter />
       </MemoryRouter>
@@ -43,6 +49,11 @@ describe("AppRouter screen loading", () => {
   it("still sends a signed-out launch at / to the login screen", async () => {
     openAt("/");
     expect(await screen.findByRole("heading", { name: "Login screen" })).toBeInTheDocument();
+  });
+
+  it("sends a signed-in launch at / with no profile yet to onboarding", async () => {
+    openAt("/", signedInNoProfile);
+    expect(await screen.findByRole("heading", { name: "Onboarding screen" })).toBeInTheDocument();
   });
 
   it("still sends the old /register link to onboarding", async () => {
