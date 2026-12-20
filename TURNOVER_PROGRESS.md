@@ -58,7 +58,10 @@ in `REFACTOR_PLAN.md`.
 - Phase: **7 run without Docker (2026-12-20)**. It found one problem that
   would have broken `docker compose up --build`; fixed in `323b5fe`. The
   Docker part and the final report wait for Docker Desktop.
-- Nothing since `000b144` is pushed: 12 commits wait for your go-ahead.
+- 2026-12-21, on your "did you check it all?": the checks that don't need
+  Docker were redone exactly as written (below). Two more fixes:
+  `f0bbd90`, `052f578`.
+- Nothing since `000b144` is pushed: 14 commits wait for your go-ahead.
 
 ## Safety rule setup
 
@@ -258,6 +261,14 @@ in `REFACTOR_PLAN.md`.
     never ran `prisma generate`; they do now, and troubleshooting covers both
     error messages. Render is not affected: it has `DATABASE_URL` when it
     builds.
+- Second pass, 2026-12-21 (your "did you check it all?"):
+  - Found and fixed (`f0bbd90`): the README's knowledge-base sample command
+    printed "Ingestion complete! Knowledge chunks are ready" and exited 0
+    when every chunk failed (no Gemini key), leaving 0 chunks. It now says
+    how many chunks weren't stored and exits 1. Only the person running the
+    script sees this, so I fixed it under your "you pick".
+  - Fixed (`052f578`): the package README printed the build date in UTC,
+    one day behind Philippine time in the morning.
 
 ## Deploy notes for the team (when `turnover/main` reaches Render)
 
@@ -537,6 +548,13 @@ the throwaway PostgreSQL 18; `backend/.env` was moved aside.
 | Backend from the copy: `docker-start.cjs` on a new empty database | 20 migrations, demo data loaded, API healthy, both missing-key warnings logged; 42 / 42 screen endpoints answered 200 |
 | Frontend from the copy: lint, tests | 0 problems; **212 / 212** (33 files) |
 | Frontend from the copy: demo and production builds | Both pass. The emulator URL is in the demo build only. |
+| **Second pass, 2026-12-21** | Package rebuilt from `052f578`: 454 files, scan clean, date right |
+| Backend image steps exactly (`npm ci --omit=dev`, then the Dockerfile's build) | Pass: TypeScript and Prisma are runtime packages, so production-only packages build it; `dist/server.js`, `dist/scripts/seedDemo.js` and `dist/scripts/ingest-knowledge.js` exist |
+| That production-only build: `docker-start.cjs` on a database with nothing in it (not even the vector extension) | Healthy in 9 s; 20 migrations, demo data; 42 / 42 screen endpoints 200 |
+| README knowledge command in that build, no Gemini key | Before `f0bbd90`: "Ingestion complete", exit 0, 0 chunks. After: "4 of 4 chunks were not stored", exit 1 |
+| `02_Database/README.md` followed word for word | All three ways work: `npm ci` + `npm run db:migrate:deploy`; `schema.sql` on an empty database (it creates the vector extension itself), then `prisma migrate resolve --applied` for all 20; `createdb` + `psql -f tarabaymais_demo.sql` (0 errors). `migrate status` "up to date" for each. All three structures identical. |
+| Package README: `.env` copy "optional" | True: every setting in `docker-compose.yml` has a default |
+| Backend type check, tests after `f0bbd90` | Pass, 204 / 204 |
 | `npm ci` in the frontend | npm 11.19 skipped 3 install scripts it hasn't been told to allow (esbuild, protobufjs, @firebase/util); lint, tests and builds still passed. The Docker image uses its own npm. |
 
 ## Open questions
