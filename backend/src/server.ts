@@ -23,6 +23,7 @@ import { closeCache } from "./lib/cache";
 import { startInactivitySweep } from "./lib/inactivity";
 import { knowledgeQueue } from "./lib/knowledge/processor";
 import { isAllowedOrigin } from "./lib/cors";
+import { aiConfigured, storageConfigured } from "./lib/features";
 
 // Migrations run once per deploy via `npm run db:migrate:deploy` (prestart /
 // Render pre-deploy command), not inside every server process.
@@ -104,6 +105,13 @@ app.use(errorMiddleware);
 
 const server = app.listen(port, () => {
   console.info(`[Server] Running at http://localhost:${port}`);
+  // Only possible in development (config/env.ts): say which features are off.
+  if (!aiConfigured()) {
+    console.warn("[Server] GEMINI_API_KEY is not set: the plant scanner, Maisy's chat and knowledge uploads answer 503 AI_NOT_CONFIGURED.");
+  }
+  if (!storageConfigured()) {
+    console.warn("[Server] Supabase Storage is not set: photo and document uploads answer 503 STORAGE_NOT_CONFIGURED.");
+  }
   startInactivitySweep();
   knowledgeQueue.start();
 });

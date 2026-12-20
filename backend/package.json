@@ -18,6 +18,7 @@
     "start": "node dist/server.js",
     "db:init": "tsx src/scripts/initDb.ts",
     "admin:provision": "tsx src/scripts/provisionAdminUser.ts",
+    "demo:seed": "tsx src/scripts/seedDemo.ts",
     "knowledge:seed-sample": "tsx src/scripts/ingest-knowledge.ts",
     "knowledge:test-extract": "tsx src/scripts/test-extract.ts",
     "knowledge:test-chunks": "tsx src/scripts/test-chunks.ts",
