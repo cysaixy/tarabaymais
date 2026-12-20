@@ -155,7 +155,7 @@ See `TURNOVER_PROGRESS.md` for the commits and tests. H4 is Phases 4 and 5.
 
 | # | Item | Where | Effort | Risk |
 | --- | --- | --- | --- | --- |
-| B2 | **Bug found in Phase 2; decided 2026-12-20 to fix it in Phase 3 with the Medium items.** Same cause as B1 for the other offline records. A retried sync can still save a crop activity or disaster report twice, because those tables have no idempotency key. Confirmed on a real Postgres. A duplicate damage report also shows up as a 2nd damage case for the technician and sends a 2nd alert; a duplicate activity only doubles a cost line. Fix: a **new** migration adding a nullable unique `idempotency_key` to both tables, the same as observations, then the same check in `/sync`. It needs a migration, so test it on a throwaway database. | `backend/prisma/`, `backend/src/services/sync.service.ts` | S | M (schema change) |
+| B2 | **Fixed 2026-12-20 (`932cbf7`), new migration `20261220120000_add_idempotency_key_to_activities_and_reports`.** Found in Phase 2 and fixed in Phase 3 with the Medium items. Same cause as B1 for the other offline records. A retried sync can still save a crop activity or disaster report twice, because those tables have no idempotency key. Confirmed on a real Postgres. A duplicate damage report also shows up as a 2nd damage case for the technician and sends a 2nd alert; a duplicate activity only doubles a cost line. Fix: a **new** migration adding a nullable unique `idempotency_key` to both tables, the same as observations, then the same check in `/sync`. It needs a migration, so test it on a throwaway database. | `backend/prisma/`, `backend/src/services/sync.service.ts` | S | M (schema change) |
 | M1 | Split oversized files into components and hooks with no UI change. `FarmerDashboardPage.tsx` 2126 lines, `TechnicianDashboardPage.tsx` 1318, `officerAnalyticsController.ts` 987, `FarmerOnboardingPage.tsx` 985, `FarmDetailsPage.tsx` 871, `FarmerScannerPage.tsx` 798, `weather.service.ts` 708. | frontend pages, backend controller | L | M |
 | M2 | The same GPS-to-barangay autofill block (accuracy levels and toast text) is copied in two pages. Extract a shared hook. | `FarmerOnboardingPage.tsx`, `AddFarmPage.tsx` | S | L |
 | M3 | Merge duplicated helpers: `friendlyAuthError` (3 copies), `toNumber` (2 backend, 2 frontend), `formatDate`/`dateLabel`, `inputClass`/`labelClass`, `KpiCard`, `StatusPill`, `ReviewDialog`, `LocationMapController` (2 each). | frontend `src/`, backend `src/` | M | L |
@@ -163,6 +163,62 @@ See `TURNOVER_PROGRESS.md` for the commits and tests. H4 is Phases 4 and 5.
 | M5 | Generated files are tracked: `frontend/dev-dist/` (2 Workbox builds, about 360 KB). Local branch `chore/ignore-dev-dist` already does this. | `frontend/dev-dist`, `.gitignore` | S | L |
 | M7 | **Production's structure differs from `schema.prisma`** (found 2026-12-20, read-only `prisma migrate diff`). Production was built before Prisma tracked it, and it differs in these ways:<br>- `text` columns where the schema says `VARCHAR(n)`;<br>- `json` instead of `jsonb` for `observations.ai_diagnosis`;<br>- other foreign-key names, and no foreign key from `observations.scan_id`;<br>- 4 columns optional instead of required, but none hold empty values;<br>- an extra index on `knowledge_chunks.title`.<br>All harmless today. But `prisma migrate dev` or `db push` against it would generate a large, destructive "fix", and Prisma's diff can't be trusted to describe production. Write future migrations by hand with `IF NOT EXISTS` guards, and test them on a structure-only copy of production. Document this for PA-ISD (Phase 5). | `backend/prisma/` | S (docs) | L |
 | M6 | Backend scripts have no npm script or docs: `ingest-knowledge`, `initDb`, `model-list`, `provisionAdminUser`, `test-chunks`, `test-extract`, `test-rag-search`, `ai-speed-check`, `scan-accuracy`. There's also a stray `backend/test-cache-standalone.mjs`. Add npm scripts and docs, or remove after proof. | `backend/src/scripts/` | S | L |
+
+### Phase 3 Medium: status (2026-12-20)
+
+All local on `turnover/main`; nothing pushed.
+
+| # | Status | Commits |
+| --- | --- | --- |
+| B2 | Fixed. Resent activities and damage reports are saved once, with no second case or alert. | `932cbf7` |
+| M1 | Done for all 7 files; see the next table. | `5f976a5`, `b40b71d`, `b7c685e`, `1653b18`, `7fda8c6`, `890ed2f`, `7428e9c`, `ebae89d`, `28291fd` |
+| M2 | Done: `hooks/useLocationAutofill.ts`, used by onboarding and Add Farm. Each page keeps its own wording ("Bayan" or "Munisipyo"). | `841ae34` |
+| M3 | Merged where the copies really were the same: backend `toNumber` (`lib/toNumber.ts`), the admin review lists' date label (`monthDayLabel`), the farmer form classes (`B.fieldLabel`, `B.input`). The rest stay apart on purpose (below). | `7bed21c`, `d9e6d3a`, `3ea0e67` |
+| M4 | Done: each screen loads when first opened, and Leaflet only with the screens that show a map. Offline still works (below). | `649dd18`, `a1d55ac` |
+| M5 | Done fresh on `turnover/main` (decision 7). | `d4de8f0` |
+| M6 | Done: an npm command for each script and `src/scripts/README.md`. The stray `test-cache-standalone.mjs` was removed after proof that nothing uses it. | `178352e` |
+| M7 | No code change, as recommended. Already in the deploy notes; to be written up for PA-ISD in Phase 5. | — |
+
+M1, line counts before and after:
+
+| File | Before | After | What moved out |
+| --- | --- | --- | --- |
+| `FarmerDashboardPage.tsx` | 2126 | 803 | The scanner, activity, observation, chat and disaster windows, which could never open, were removed (proof in `5f976a5`). The weather card moved to `components/farmer/DynamicWeatherCard.tsx`, the growth-stage helpers to `lib/farmerStage.ts`. |
+| `TechnicianDashboardPage.tsx` | 1318 | 1039 | Data loading to `hooks/useTechnicianDashboardData.ts`; sidebar and phone tab bar to `components/admin/AdminNav.tsx` |
+| `officerAnalyticsController.ts` | 987 | 9 | Now only re-exports `controllers/officerAnalytics/`: `shared` 115, `overview` 285, `charts` 299, `farmsAndQueue` 322 |
+| `FarmerOnboardingPage.tsx` | 985 | 848 | GPS autofill to `useLocationAutofill` (M2); map picker to `components/farmer/OnboardingLocationPicker.tsx` |
+| `FarmDetailsPage.tsx` | 871 | 720 | Both dialogs to `components/farmer/FarmDetailsDialogs.tsx`; crop status names and colors to `lib/cropCycleStatus.ts` |
+| `FarmerScannerPage.tsx` | 798 | 704 | The "Pagsusuri ng Dahon" screen to `components/farmer/ScanCheckingScreen.tsx` |
+| `weather.service.ts` | 708 | 365 | Types, weather codes, labels and prediction rules to `services/weather/` |
+
+How "no UI change" was checked:
+
+- **Whole declarations moved:** a script compared each moved declaration with the original. All were identical apart from an added `export`.
+- **Screen parts moved:** throwaway tests rendered the old page and the new one with the same data and compared the HTML. It was identical in every state tried: 21 farm-dialog states, 58 technician-page states (4 kinds of user, every tab from both menus) and 6 scanner states.
+- **Chunk sizes:** each page's built chunk changed by under 0.5 KB.
+
+Left as they are: what remains in each page is mostly one screen's state and layout. Examples are the technician page's filters and derived lists, the onboarding steps, and the scanner's result and camera screens. Splitting further would mean passing 15 to 30 values through props, which is harder to follow, not easier. Split them when those screens next change.
+
+M3, kept apart on purpose (they look alike, but merging would change what users see):
+
+- `friendlyAuthError` (3 copies): the wording differs per screen. The copy in `FarmerLoginPage.tsx` is in a file nothing uses (L2).
+- Frontend `toNumber` in `PinsalaView` and `weather.service`: they treat Infinity differently.
+- `formatDate` in `AccountsView` uses a short month; the one in `csvExport` uses a long month and catches bad dates.
+- The kaalaman `dateLabel` shows the year and uses UTC.
+- `KpiCard`, `StatusPill`, `ReviewDialog`: different components that share a name.
+- `LocationMapController` in onboarding and Add Farm: onboarding's copy reports the pin back each time it places one; Add Farm's removes the pin and recenters on Cagayan when the location is cleared.
+- `computeDAP` in `FarmerChatPage` accepts a missing date and lives inside the component.
+
+M4 results:
+
+- Main JS 1,289 KB → 512 KB (gzip 163 KB). Start CSS 147 KB → 131 KB.
+- Precache 22 → 92 entries. All 73 built JS and CSS files are in it, checked again after the last M1 commit.
+- Offline, checked on `vite preview` in the browser pane:
+  - the service worker precached every chunk, including the map's;
+  - with the server stopped, every JS and CSS file came from the cache;
+  - a full reload of `/login` still rendered.
+- After a new deploy, an open app that asks for a chunk that no longer exists reloads itself once (`lib/staleChunkReload.ts`, at most once in 10 s).
+- The build still warns about the 512 KB main chunk. React, Firebase sign-in, the router and axios are all needed for the first screen. The warning was left visible, not silenced.
 
 ### Low
 

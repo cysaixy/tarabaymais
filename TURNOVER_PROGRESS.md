@@ -27,8 +27,11 @@ in `REFACTOR_PLAN.md`.
 - Startup-script fix (`a4bbf8c`, H1 follow-up), committed locally.
 - Everything a deploy would do was checked on 2026-12-20 (see "Check before
   Phase 3" under Test results).
-- Phase: **3 (Medium) in progress**, started on your go-ahead ("proceed to
-  phase 3"). Nothing pushed since Phase 2.
+- Phase: **3 Medium done (2026-12-20), stopped for your review.** Started on
+  your go-ahead ("proceed to phase 3"). The Low items come after your review.
+- Nothing pushed since Phase 2. Waiting for your approval to push:
+  `turnover/main` is 25 commits ahead of the pushed branch (B3, the
+  startup-script fix, docs, and Phase 3 Medium with this update).
 
 ## Safety rule setup
 
@@ -36,7 +39,7 @@ in `REFACTOR_PLAN.md`.
 | --- | --- |
 | 1. Work committed, tag `v1.0-championship`, branch `turnover/main` | Done. The only uncommitted files were two untracked pitch PDFs (`PGC-Pitch-Best-Answers.pdf`, `PGC-Pitch-Questions.pdf`). They were never committed, and the team has since deleted them. |
 | 2. One phase at a time, stop for approval, no push without it | Phases 0 and 1 approved and pushed. Phase 2 was pushed by your own terminal `git push` (2026-12-19); left in place rather than force-pushed. B3, the startup-script fix and Phase 3 are local; their push waits for approval. |
-| 3. Test before and after major changes | Phase 2: every fix was checked before and after, and the B1 tests were shown to fail without the fix. The H1 migration change was tested on throwaway databases in three states. |
+| 3. Test before and after major changes | Phase 2: every fix was checked before and after, and the B1 tests were shown to fail without the fix. The H1 migration change was tested on throwaway databases in three states. Phase 3: type check, lint, tests and build before and after every commit; B2's tests failed before the fix; moved screen parts were rendered old and new and gave identical HTML. |
 | 4. Local or disposable databases only | Backend tests ran with `.env` replaced by an empty file and `DATABASE_URL` pointed at a dead local port. The new HTTP tests (`backend/src/test/`) isolate themselves even with a real `.env`: fake DB, fake sign-in, fake Gemini, all outside network blocked (checked 2026-12-19). `backend/.env` on this machine points at the team's shared hosted DB, so never run `npm start` (its `prestart` touches the DB), the seed or `initDb` with it. The seed and `initDb` now refuse a non-local DB themselves (H5). Phase 2's migration tests used a throwaway PostgreSQL 18 started from the installed programs in a scratch folder on port 55432. It was deleted afterwards, the installed service was untouched, and `.env` was moved aside during the runs. |
 | 5. No secrets printed or committed | Secret scan printed file names and commits only. |
 | 9. Keep this file updated | Yes |
@@ -115,6 +118,27 @@ in `REFACTOR_PLAN.md`.
     `backend/.env` (git-ignored) with the two numbers, so local behavior is
     unchanged.
 
+- Phase 3, Medium items (2026-12-20). One item per commit, local only. Full
+  status, M1 line counts, the M3 helpers kept apart and the M4 numbers are in
+  `REFACTOR_PLAN.md` ("Phase 3 Medium: status").
+
+  | Item | Commits | What changed |
+  | --- | --- | --- |
+  | M5 | `d4de8f0` | `frontend/dev-dist` (generated service worker) is no longer tracked. |
+  | B2 | `932cbf7` | Resent offline activities and damage reports are saved once, with no second damage case or alert. New migration adds a nullable unique `idempotency_key` to both tables. |
+  | M6 | `178352e` | Each backend script has an npm command, plus `src/scripts/README.md`. The sample-knowledge seed refuses a non-local DB. The unused `test-cache-standalone.mjs` was removed. |
+  | M2 | `841ae34` | Onboarding and Add Farm share `useLocationAutofill`. |
+  | M3 | `7bed21c`, `d9e6d3a`, `3ea0e67` | Shared backend `toNumber`, `monthDayLabel` and the farmer form classes. Copies that behave differently were kept apart. |
+  | M4 | `649dd18`, `a1d55ac` | Each screen's code loads when first opened, and Leaflet only with map screens. Main JS 1,289 KB → 512 KB. Offline opening checked. |
+  | M1 | `5f976a5` to `28291fd` (9 commits) | All 7 oversized files split; the farmer dashboard went from 2126 to 803 lines. Screens render the same HTML before and after. |
+  | — | `a7847ef` | Docs only: the check before Phase 3 and the secrets answer. |
+
+  - Not changed: what users see, API paths and payloads, the database apart
+    from B2's new columns.
+  - Local only, not committed: `.claude/launch.json` (git-ignored) got a
+    `frontend-preview` entry (`vite preview` on port 4173) for the offline
+    check.
+
 ## Deploy notes for the team (when `turnover/main` reaches Render)
 
 - Optional: set `DEMO_FARMER_PHONES` on Render to the two farmer test
@@ -134,6 +158,11 @@ in `REFACTOR_PLAN.md`.
   copy of the live database's structure and migration history: it changes
   **nothing** there (structure byte-identical before and after), and the new
   baseline step does nothing either.
+- **A second new migration (B2,
+  `20261220120000_add_idempotency_key_to_activities_and_reports`).** On the
+  same copy of production's structure it adds exactly 2 nullable columns and
+  2 unique indexes, and changes no data. The app already sends the key with
+  every queued action; actions without one are saved as before.
 - `schema.prisma` now marks `plant_scans.raw_result` as `@db.Json`, which is
   what production has. The database client is unchanged.
 - Never run `prisma migrate dev` or `prisma db push` against production: it
@@ -181,11 +210,9 @@ Firebase web keys are public by design.
 - **You:** sign in to Render in the browser pane, if you want me to add
   `DEMO_FARMER_PHONES` there with "Save only".
 - **You:** send John Alex the note about the `opencode.json` password.
-- **You:** after the Phase 3 Medium review, approve pushing B3, the
-  startup-script fix and Phase 3.
-- **B2** (duplicate activities and damage reports): decided 2026-12-20 to fix
-  it in Phase 3 with the Medium items, since it is in that list. It needs a
-  new migration, tested the same way as B3.
+- **You:** review Phase 3 Medium, then approve pushing `turnover/main` (B3,
+  the startup-script fix and Phase 3 Medium). The Low items (L1–L11) start
+  after that.
 - **`TODO` (team):** which branch Render deploys, and its env vars. Not
   checked: it needs a Render sign-in.
 - Before Phase 4: install Docker Desktop. It isn't installed on this machine,
@@ -283,6 +310,23 @@ would do, plus your "did you check what needed?".
 | Backend: tsc, tests, build | Pass, 180 / 180, pass |
 | Frontend: tsc, lint, tests (Phase 3 "before") | Pass, 0 problems, 171 / 171 |
 
+After Phase 3 Medium, 2026-12-20. Every commit was checked on its own before
+the next one; these are the totals. Backend runs had `.env` moved aside.
+
+| Check | Before Phase 3 | After Phase 3 Medium |
+| --- | --- | --- |
+| Backend type check, build | Pass | Pass |
+| Backend tests | 180 / 180 | **187 / 187** (B2 +4, of which 3 failed before the fix; `toNumber` +3) |
+| Frontend type check | Pass | Pass |
+| Frontend lint | 0 problems | 0 problems |
+| Frontend tests | 171 / 171 (23 files) | **208 / 208** (32 files) |
+| Frontend build | Pass, 1.29 MB chunk warning | Pass. Main chunk 512 KB, still warned (see M4) |
+| PWA precache | 22 entries | 92 entries; all 73 built JS and CSS files listed |
+| Opening offline (`vite preview`, server stopped) | — | `/login` renders after a full reload; every JS and CSS file came from the cache |
+| B2 migration on throwaway DBs (fresh, legacy) | — | 20/20, no differences from `schema.prisma` |
+| B2 migration on a copy of production's structure | — | Adds exactly 2 columns and 2 unique indexes; smoke Run 3 passes 12/12 with the whole offline batch resent |
+| Screens before and after M1 | — | Identical HTML: 21 farm-dialog states, 58 technician-page states, 6 scanner states |
+
 ## Open questions
 
 - `TODO` (team): which accounts and credentials PA-ISD will actually receive
@@ -294,8 +338,8 @@ would do, plus your "did you check what needed?".
   This is worth documenting as a known limitation in Phase 5 (free hosting
   tier).
 - **B1** fixed in Phase 2, approved by "Approve, push, Phase 2".
-- **B2** (activities and disaster reports can still duplicate on a retried
-  sync): fix in Phase 3? Rule 6 says ask first.
+- **B2** fixed in Phase 3 (`932cbf7`). It was in the Medium list you
+  approved with "proceed to phase 3".
 - **B3** fixed (approved by "Fix B3 here") and checked read-only against the
   live DB (approved by "check that first"): it changes nothing there.
 - **M7** (production's structure differs harmlessly from `schema.prisma`):
