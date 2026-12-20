@@ -389,7 +389,7 @@ const MOODS = {
       sprite(SPARKLE, 40, 760, 14),
   },
 
-  // Falling rain is animated in CSS (MaisyGreeting), so none is baked in here.
+  // The rain image draws only her umbrella, no falling rain.
   rain: {
     erase: [],
     back: () => heldUmbrella().back,

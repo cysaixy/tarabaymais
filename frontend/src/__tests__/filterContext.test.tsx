@@ -45,18 +45,6 @@ vi.mock("../context/authContext", async (importOriginal) => {
   };
 });
 
-// Analytics hooks — return empty/loading states so no network calls are made
-vi.mock("../hooks/useOfficerAnalytics", () => ({
-  useOverview: () => ({ data: null, loading: true, error: null }),
-  useCropStages: () => ({ data: null, loading: true, error: null }),
-  useScanTrends: () => ({ data: null, loading: true, error: null }),
-  useTopIssues: () => ({ data: null, loading: true, error: null }),
-  useDisasters: () => ({ data: null, loading: true, error: null }),
-  useFarmsGeo: () => ({ data: null, loading: true, error: null }),
-  useQueue: () => ({ data: null, loading: true, error: null }),
-  useBarangays: () => ({ data: null, loading: true, error: null }),
-}));
-
 // Leaflet / react-leaflet — jsdom has no canvas/SVG support
 vi.mock("react-leaflet", () => ({
   MapContainer: ({ children }: { children: React.ReactNode }) => (
