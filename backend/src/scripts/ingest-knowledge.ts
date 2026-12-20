@@ -1,4 +1,16 @@
+/**
+ * Adds 4 sample corn-advice chunks to the knowledge base (knowledge_chunks),
+ * with Gemini embeddings, so Maisy's chat has something to search on a new
+ * database. Writes to the database and uses Gemini quota. It does not check for
+ * duplicates, so running it twice adds the chunks twice.
+ *
+ *   npm run knowledge:seed-sample
+ *
+ * Local databases only, unless ALLOW_REMOTE_DB=true. Real documents go through
+ * the officer's knowledge-base screen instead.
+ */
 import { EmbeddingService } from "../services/embedding.service";
+import { assertLocalDatabase } from "../lib/localDatabase";
 
 const cagayanCornKnowledge = [
   {
@@ -41,6 +53,7 @@ const cagayanCornKnowledge = [
 ];
 
 async function runIngestion() {
+  assertLocalDatabase("the sample knowledge seed");
   console.log("🚀 Starting Knowledge Base Vector Embedding Ingestion...\n");
 
   for (const doc of cagayanCornKnowledge) {

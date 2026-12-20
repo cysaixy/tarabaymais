@@ -12,7 +12,16 @@
     "db:baseline:win": "node scripts/baseline-migrations.cjs",
     "db:baseline:check": "node scripts/baseline-migrations.cjs --check",
     "prestart": "npm run db:baseline && npm run db:migrate:deploy",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "db:init": "tsx src/scripts/initDb.ts",
+    "admin:provision": "tsx src/scripts/provisionAdminUser.ts",
+    "knowledge:seed-sample": "tsx src/scripts/ingest-knowledge.ts",
+    "knowledge:test-extract": "tsx src/scripts/test-extract.ts",
+    "knowledge:test-chunks": "tsx src/scripts/test-chunks.ts",
+    "knowledge:test-search": "tsx src/scripts/test-rag-search.ts",
+    "ai:models": "tsx src/scripts/model-list.ts",
+    "ai:speed-check": "tsx src/scripts/ai-speed-check.ts",
+    "ai:scan-accuracy": "tsx src/scripts/scan-accuracy.ts"
   },
   "keywords": [],
   "author": "",

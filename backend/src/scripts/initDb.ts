@@ -1,3 +1,12 @@
+/**
+ * Turns on the pgvector extension the knowledge base needs. Migrations do this
+ * too; this is for a database set up by hand.
+ *
+ *   npm run db:init
+ *
+ * From a dev machine, local databases only (ALLOW_REMOTE_DB=true to override).
+ */
+import "dotenv/config";
 import { Client } from "pg";
 import { assertLocalDatabase } from "../lib/localDatabase";
 
