@@ -69,7 +69,14 @@ export interface RagChatResponse {
 export function aiErrorMessage(err: unknown): string {
   if (err instanceof ApiError) {
     const code = (err.details as { code?: string } | undefined)?.code;
-    if (code === "AI_BUSY" || code === "AI_ERROR" || code === "AI_DAILY_LIMIT") {
+    if (
+      code === "AI_BUSY" ||
+      code === "AI_ERROR" ||
+      code === "AI_DAILY_LIMIT" ||
+      // A server without a Gemini key (e.g. the Docker demo): retrying never helps,
+      // so say why instead of "Maisy is busy".
+      code === "AI_NOT_CONFIGURED"
+    ) {
       return err.message;
     }
     if (err.status === 503 || err.status === 429) {
