@@ -112,11 +112,14 @@ below written before then use the old names: `TURNOVER_PROGRESS.md`,
     `ab0c523..28e7ecf` (5 commits) and the record `d1eee2f`, local only.
     **Approved** on your "Approve Phase 8" (not pushed: no push was asked).
     See "Phase 8: documents" under Test results.
-  - Phase 10, the form, package and final report: started. The sample
-    numbers in `auth.service.ts` are now `0900 000 0000` (`bc0e254`, comment
-    only; lint clean, 235 / 235 tests). Waiting for the registered team name
-    and the official `PGC_DIC_2026_System_Turnover_Certification.pdf`: not
-    found in the project folder or Downloads on 2026-12-21.
+  - Phase 10, the form, package and final report: `bc0e254..` on this
+    branch, local only. **Waiting for your approval.** The registered team
+    name is `TeamTarabayMais`. The package is at
+    `../TeamTarabayMais_TarabayMais/` (outside the project, as you asked).
+    On your "go answer it", the official form in it has the header and
+    Section A typed in; the turnover date, Section B and the signatures
+    stay for the handover. See "Phase 10: package" and "Final report: the
+    8 PA-ISD checks" under Test results.
 
 ## Safety rule setup
 
@@ -438,13 +441,12 @@ Firebase web keys are public by design.
   leaves the repository. Git deletes it from their folder on the next pull.
   Anyone whose AI tool uses it gets it back with
   `git restore --source=e8f1a21 -- AGENTS.md` (it is ignored from then on).
-- **You:** put the official turnover certification document in the project
-  folder. `System_Turnover_Form` (Phase 5) is built from it and waits for it.
-  Then I rebuild the package so `03_Documentation` has both PDFs.
-- Done in Phase 9: the Docker test from the package copy (empty volumes,
-  only the README), the three demo logins, the emulator's log line, a second
-  demo farmer's sign-in and the knowledge-base load command. The final 8-point
-  report comes in Phase 10.
+- **You (at the handover):** on the printed form
+  (`03_Documentation/System_Turnover_Form.pdf` in the package), write the
+  turnover date, tick "System turnover form (this signed certification)"
+  when it is signed, and sign. Section B is for PA-ISD.
+- **You:** read Item 5 of the competition mechanics before your authorized
+  representative signs.
 
 ## Where each decision lands
 
@@ -461,6 +463,9 @@ Firebase web keys are public by design.
 | `AGENTS.md`: rules kept in `docs/UX_Guidelines.md`, the file untracked and ignored (local copies stay) | 8 |
 | AI-tool files (`AGENTS.md`, `.claude/`, `.agents/`, `graphify-out/`, …) never go in the package | 8 |
 | The package scan ignores placeholder passwords such as `[PASSWORD]` in database URLs | 8 |
+| The official PGC form goes in the package with the header and Section A typed in, as an update appended to the original file (its bytes kept); the date, the "signed" box and the signatures by hand | 10 |
+| Package folder `TeamTarabayMais_TarabayMais`, the registered team name | 10 |
+| The demo dump comes from a fresh database (migrations and seed only), not from one the checks signed in to | 10 |
 
 ## Test results
 
@@ -729,6 +734,63 @@ Commits `ab0c523..28e7ecf` on `turnover/final-cleanup`, local only.
 | Package from `28e7ecf` | 467 files. Root as above, no AI-tool files, no old root documents. |
 | Package scan | Secret scan clean (the placeholder addresses no longer count). Left for Phase 10: the 4 numbers in `auth.service.ts` and the missing form. |
 
+### Phase 10: package, 2026-12-21
+
+Commits `bc0e254..` on `turnover/final-cleanup`, local only. The package is
+`../TeamTarabayMais_TarabayMais/`, built from this branch's latest commit (the
+package's `README.md` names it), with the typed-in form:
+
+```sh
+node docs/tools/build-package.cjs --team TeamTarabayMais \
+  --demo-dump tarabaymais_demo.sql \
+  --form System_Turnover_Form.pdf
+```
+
+| What | Result |
+| --- | --- |
+| Changes | `auth.service.ts` comment numbers now `0900 000 0000` (`bc0e254`); `--form` copies the official form (`73813fd`); the overview's open items lost the already-fixed AI label row, and the README no longer says the accounts are "recorded in the turnover form" (`2d255ed`); the database README states the dump's real `pg_dump` version (`4b0b1bb`); `--form` wording (`d67de70`) |
+| `--form` and `--demo-dump` with a missing file, a file that is not a PDF, or a file that is not a dump | Refused before anything is written, exit 1 |
+| Package layout | `README.md`, `01_Source_Code/` (467 files), `02_Database/` (schema, 20 migrations, `schema.sql`, `tarabaymais_demo.sql`), `03_Documentation/` (`System_Technical_Overview.pdf`, `System_Turnover_Form.pdf`); 7.9 MB |
+| `System_Turnover_Form.pdf` | The official PDF (SHA-256 `2aeaa7ba…`) with an update appended: its 99,474 bytes unchanged, then the header (TeamTarabayMais; the title from Cyrus's draft form, "TarabayMais - AI-Powered Agricultural Assistant for Corn Farmers"; Champion, your choice) and ticks for source code, database files, README, technical overview. Blank: turnover date, "N/A", "this signed certification", Section B, signatures. Rendered and checked; every new object is where its cross-reference entry points. Made by a one-off script outside the project, which keeps no copy of the form. |
+| Secret scan, phone numbers | Nothing found; only fictional or example numbers. The Firebase web key of the demo project is the one reviewed and allowed item. |
+| Not in the package | No `.env`, `node_modules`, `AGENTS.md`, `.claude/`, `opencode.json` |
+| Docker, from a copy of the package, its own project name (`-p tarabaymais-final`, new volumes, no `.env`) | Ready in 68 s with Phase 9's build cache: 5 services healthy, 20 migrations, demo data, both missing-key warnings, the three demo logins |
+| The screens' 42 endpoints, signed in through the emulator as farmer, technician, officer | 42 / 42 answered 200 with the demo data |
+| Browser, farmer `0900 000 0101` | Code from `docker compose logs firebase`; signed in; home with farm, crop day, actions, weather |
+| Demo dump | Made from a second database in that stack with only the 20 migrations and `demo:seed` (the checks above had updated three users' `last_active_at` in the first). `pg_dump` 17.12, plain, no owners or grants. |
+| Demo dump restored as the package README says, `psql -v ON_ERROR_STOP=1` | 0 errors; 13 users, 11 farms, 12 cases, 20 migrations, pgvector 0.8.7; `prisma migrate status`: up to date |
+| Package code vs. what ran in Docker | Identical except documents (`README.md`, the overview, this log) and the package script |
+| From a clean copy of the package, no `.env`: `npm ci`, builds, tests | Backend: 631 packages, build passes (placeholder `DATABASE_URL`), tests **204 / 204**. Frontend: lint clean, tests **235 / 235** (37 files), build passes. npm 11 skipped the same 3 install scripts as in Phase 9. |
+| Clean-up | The test stack's containers, volume, network and 3 images removed. Your `tarabaymais_db-data` volume was not touched. |
+
+### Final report: the 8 PA-ISD checks
+
+Section B of the official form, as far as the team can check it. PA-ISD
+verifies these itself; "pass" here means the evidence is in the package.
+
+| # | Check | Status | Evidence |
+| --- | --- | --- | --- |
+| 1 | Complete and editable source code provided | **Pass** | `01_Source_Code/`: every committed file at `4b0b1bb`, TypeScript sources, lock files, Docker files, `.env.example`. A clean copy installs, builds and passes its tests (Phase 10). |
+| 2 | Required dependencies and software versions identified | **Pass** | README section 4 and overview section 2; Node 24 in `.nvmrc` and `engines`; lock files; pinned Docker images. The Docker build used exactly these. |
+| 3 | Database recreated or restored | **Pass** | Empty database: 20 migrations and demo data (Docker, Phase 9 and 10). `tarabaymais_demo.sql` restored with 0 errors (Phase 10). `schema.sql` and the Prisma route both rebuild it (Phase 5–7 second pass). |
+| 4 | Prototype installed and run in an independent test environment | **Pass on our side; PA-ISD to repeat** | From the package alone, with no `.env`: 5 min 28 s from nothing (Phase 9), 68 s with cache (Phase 10). "Independent" means PA-ISD's own machine. |
+| 5 | Major demonstrated functionalities operational | **Partly** | Without keys, everything works: sign-in, the farmer's 15 screens, the technician's 6 and the officer's 7 sections, offline save and send (Phase 9), 42 / 42 screen endpoints (Phase 10). **Not testable without real keys:** plant scanner, Maisy's answers, knowledge uploads, photo uploads, SMS, push. **Not done:** the real-phone test (`docs/Smoke_Test.md`, A12 offline reopening). **Unknown:** whether the production site (Render, Vercel) still works. |
+| 6 | Required access and credentials securely transferred or recreated | **Open (team and PA-ISD)** | By design the package has no credentials. `.env.example` and README sections 3 and 7 say what each key turns on, and "Secrets to rotate" above lists what to change. Which accounts move to PA-ISD, and which it recreates, is not decided. |
+| 7 | Known limitations and third-party restrictions documented | **Pass, with `TODO`s** | Overview section 9 (services, plans, Open-Meteo non-commercial terms, OpenStreetMap tile policy, licences including react-leaflet's Hippocratic License and Redis), section 10 (limitations), section 11 (open items). Still `TODO`: the plans in use, the project's licence, PA-ISD's legal review. |
+| 8 | Sufficient information provided to continue development | **Pass** | README (set-up, configuration, tests, deployment, troubleshooting), `docs/API.md` (63 endpoints, checked against the code by a script), `docs/Database.md`, `docs/UX_Guidelines.md`, scripts README, overview; 439 tests (204 API, 235 web app). |
+
+On the form (typed in Phase 10):
+
+- Team Name: TeamTarabayMais. Project/System Title: "TarabayMais - AI-Powered
+  Agricultural Assistant for Corn Farmers" (from the team's draft form).
+  Award/Rank: Champion (your choice in this session). Turnover Date: blank,
+  for the day of the handover.
+- Section A, ticked because the package contains them: complete editable
+  source code and project files; database files (schema, migrations, export,
+  sample data); README and installation guide; system technical overview.
+  Not ticked: "N/A" (the database files are included), and "System
+  turnover form (this signed certification)" until it is signed.
+
 ## Open questions
 
 - Found in Phase 8, not fixed (your call, both small):
@@ -776,7 +838,8 @@ Commits `ab0c523..28e7ecf` on `turnover/final-cleanup`, local only.
   - **Team name for the package folder:** `TeamTarabay`, so the folder is
     `TeamTarabay_TarabayMais/`. This is my pick, not the team's registered
     name, which isn't in the repo; the Phase 6 script takes the name as a
-    setting, so changing it is one word.
+    setting, so changing it is one word. (Phase 10: the registered name is
+    `TeamTarabayMais`, now the default.)
   - **Demo mode = `NODE_ENV=development`.** The Docker API runs in development
     mode, the same rule that already gates the simulated sign-in, rather than
     a new mode. The cost: error replies include stack traces in the demo.
