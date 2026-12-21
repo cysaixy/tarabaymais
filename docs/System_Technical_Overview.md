@@ -475,13 +475,7 @@ code's ownership and terms.
 **Features**
 
 - **Announcements have no screen.** They work through the API only
-  (`backend/OFFICER_API_DOCS.md`).
-- **The AI result doesn't show in the observation history** (found during the
-  turnover, not yet fixed).
-  - The history screen and Maisy's mood text read `aiDiagnosis.condition`,
-    but the scanner saves `diseaseNameFil` and `diseaseDetected`.
-  - The fix is one line in `FarmerObservationsHistoryPage.tsx` and
-    `lib/maisyMood.ts`, and waits for the team's approval.
+  (`docs/API.md`, section 9).
 - **Cagayan only.** Places, technician areas and maps cover Cagayan's
   municipalities. Another province needs its location lists extended.
 - **The AI can be wrong.** Scan results and answers are advice, not a

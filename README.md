@@ -207,13 +207,11 @@ Other documents in the repository:
 
 | File | What |
 | --- | --- |
-| `FRONTEND_INTEGRATION_GUIDE.md` | API endpoints, headers and payloads |
-| `flowchart.md` | The whole user flow as a Mermaid flowchart |
+| [`docs/API.md`](docs/API.md) | Every API endpoint: who may call it, what to send, what comes back |
 | `AGENTS.md` | UX rules for farmer screens (Filipino, large buttons, offline first) |
-| `backend/OFFICER_API_DOCS.md` | Officer and technician API |
-| `backend/src/scripts/README.md` | Every backend script and what it touches |
-| `SMOKE_TEST.md` | Manual test steps on a real phone |
-| `TURNOVER_PROGRESS.md`, `REFACTOR_PLAN.md` | The turnover work log, decisions and open questions |
+| [`backend/src/scripts/README.md`](backend/src/scripts/README.md) | Every backend script and what it touches |
+| [`docs/Smoke_Test.md`](docs/Smoke_Test.md) | Manual test steps on a real phone |
+| [`docs/turnover/`](docs/turnover/) | The turnover work log (`TURNOVER_PROGRESS.md`), its plan, decisions and open questions |
 | `backend/PRISMA_DEPLOYMENT_FIX.md` | Fixing migration error P3005 on an existing database (Render) |
 | `docs/history/` | Earlier working notes, kept for reference |
 | `docs/tools/` | Scripts that build the turnover package, its PDFs and the ERD (below) |
