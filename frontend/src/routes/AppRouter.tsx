@@ -118,12 +118,18 @@ const farmerRoutes = (
 const municipalRoutes = (
   <>
     <Route path="/technician" element={<TechnicianDashboardPage />} />
+    <Route path="/officer/dashboard" element={<OfficerDashboardPage />} />
+  </>
+);
+
+// Legacy municipal URLs. They stay outside GlobalFilterProvider: its first URL
+// sync (?range=30d) would replace the redirect and leave a blank page.
+const municipalRedirects = (
+  <>
     <Route
       path="/technician/dashboard"
       element={<Navigate to="/technician" replace />}
     />
-    <Route path="/officer/dashboard" element={<OfficerDashboardPage />} />
-    {/* Legacy municipal URLs */}
     <Route
       path="/officer/cases"
       element={<Navigate to="/officer/dashboard" replace />}
@@ -178,6 +184,7 @@ export const AppRouter: React.FC = () => {
             >
               {municipalRoutes}
             </Route>
+            {municipalRedirects}
           </Route>
 
           {/* A stale saved route should recover to the current user's home. */}
