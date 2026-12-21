@@ -91,6 +91,17 @@ in `REFACTOR_PLAN.md`.
   opened. Then, on your "no pr merge it to main", PR #2 was merged into
   `main` right away with a merge commit, without waiting for a review.
   Frontend only, so Render is not affected; Vercel deploys the web app.
+- 2026-12-21: Phases 8–10 ("Final Turnover Phases (8 to 10)") started on the
+  new branch `turnover/final-cleanup`, made from `main` at `e8f1a21`
+  (Cyrus's turnover documents). Local only, not pushed.
+  - Phase 8 step 1, the document inventory and target layout: **approved**
+    on your "approve the document table". The moves, merges and link fixes
+    come after the Docker test, so the test doesn't run on files that are
+    moving.
+  - Phase 9, the Docker test, on your "do the phase 9": see "Phase 9: Docker
+    test" under Test results. It found three app bugs and one missing
+    troubleshooting row, fixed in `6b13230`, `c99c102`, `e4cfdb0` and
+    `40b1075`.
 
 ## Safety rule setup
 
@@ -394,17 +405,15 @@ Firebase web keys are public by design.
 - **You:** send John Alex the note about the `opencode.json` password.
 - **`TODO` (team):** which branch Render deploys, and its env vars. Not
   checked: it needs a Render sign-in.
-- **You:** install Docker Desktop (with WSL 2) and tell me when it runs.
-  Neither is installed on this machine. Then I run Phase 4's full test:
-  `docker compose down -v`, `docker compose up --build`, and every screen
-  with the three demo logins.
+- Docker Desktop and WSL 2 are installed (2026-12-21) and the full Docker
+  test ran in Phase 9.
 - **You:** put the official turnover certification document in the project
   folder. `System_Turnover_Form` (Phase 5) is built from it and waits for it.
   Then I rebuild the package so `03_Documentation` has both PDFs.
-- **Me, once Docker runs:** Phase 7's Docker part from the package copy (empty
-  volumes, only the README), the three demo logins in the browser, the
-  emulator's log line, a second demo farmer's sign-in, the knowledge-base load
-  command, and the final 8-point report.
+- Done in Phase 9: the Docker test from the package copy (empty volumes,
+  only the README), the three demo logins, the emulator's log line, a second
+  demo farmer's sign-in and the knowledge-base load command. The final 8-point
+  report comes in Phase 10.
 
 ## Where each decision lands
 
@@ -557,7 +566,7 @@ Phase 4, 2026-12-20, without Docker (not installed yet). Backend runs had
 | Built API on the demo data, no Gemini or Supabase keys | — | 42 / 42 screen endpoints answered 200 with data, as farmer, technician and officer; scan and chat answered 503 `AI_NOT_CONFIGURED`; the start log names both features that are off |
 | Docker start script (`docker-start.cjs`) | — | Waited while the database didn't exist, applied 20 migrations, loaded the demo data, started the API (`/api/health` ok) |
 | `docker-compose.yml` | — | Parses as intended (5 services, health checks, dependencies) |
-| `docker compose down -v`, `up --build`, screens in the browser | — | ⏳ Waits for Docker Desktop |
+| `docker compose down -v`, `up --build`, screens in the browser | — | Done in Phase 9 (below) |
 
 Phases 5–7, 2026-12-20, without Docker. Database checks used new databases on
 the throwaway PostgreSQL 18; `backend/.env` was moved aside.
@@ -585,6 +594,81 @@ the throwaway PostgreSQL 18; `backend/.env` was moved aside.
 | Package README: `.env` copy "optional" | True: every setting in `docker-compose.yml` has a default |
 | Backend type check, tests after `f0bbd90` | Pass, 204 / 204 |
 | `npm ci` in the frontend | npm 11.19 skipped 3 install scripts it hasn't been told to allow (esbuild, protobufjs, @firebase/util); lint, tests and builds still passed. The Docker image uses its own npm. |
+
+### Phase 9: Docker test, 2026-12-21
+
+Machine: Windows 11, Docker Desktop 29.10.2, Compose v5.8.1, engine on WSL 2
+(12 CPUs, 7.6 GB). Browser: the Claude app's browser pane (Chromium 156).
+Codes were read from the Auth emulator; no SMS, no real account.
+
+Run 1, the working copy at `e8f1a21`, with nothing in Docker (no images,
+no build cache, no volumes):
+
+```sh
+cp .env.example .env
+docker compose down -v
+docker compose up --build
+```
+
+| Check | Result |
+| --- | --- |
+| Start from nothing | **Ready in 328 s (5 min 28 s)**: API healthy, web page 200. This includes downloading every base image. |
+| Start-up log | 20 migrations applied, demo data loaded, the three demo logins listed, both missing-key warnings (Gemini, Supabase) |
+| Image sizes | frontend 107 MB, backend 1.58 GB, firebase 651 MB, redis 144 MB, pgvector 653 MB |
+| One-time code | Found both ways the README gives: the `docker compose logs firebase` line ("To verify the phone number +639000000101, use the code …") and the `verificationCodes` address |
+| Farmer `0900 000 0101` | Signed in. All 15 farmer screens open with the demo data: home (weather loads), Maisy, observation, damage report, expert request, scanner, activity, history and its 4 lists, farms, a farm's page, new farm (map loads). The scanner asks for the camera; the test browser blocks it, and the screen says so and offers "Pumili ng litrato". |
+| Maisy without a Gemini key | **Failed**: said "Maraming gumagamit kay Maisy ngayon" (busy, try later), not the README's "Hindi pa naka-set up ang AI…". Fixed in `6b13230`; after it, the README's message. |
+| Technician `0900 000 0201` | Signed in. All 6 sections open (Buod, Analitika, Pinsala, Konsultasyon, Ulat, Mga Account), Baggao only (7 farms). |
+| Sign-in notice for staff | **Failed**: "Account ng kawani" showed three times. Fixed in `e4cfdb0`; after it, once (checked again with the officer). |
+| `/technician/dashboard`, `/officer/cases`, `/officer/exports` | **Failed**: a blank page. These old addresses redirect, but the dashboard's date filter (`?range=30d`) overwrote the redirect. Present since `9f818cd` (October). Fixed in `c99c102`; after it, each opens the right dashboard. |
+| Officer `0900 000 0301` | Signed in. All 7 sections open, including Kaalaman, for the whole province (11 farms). The login sends every staff account to `/technician`, which adapts to the role; that is how it was built. |
+| API errors | None. The only failed requests were expected: 503 for the chat without a key, and 501 from the emulator's reCAPTCHA settings call, which sign-in skips. |
+| Offline: `docker compose stop backend`, then save an activity | Kept on the device; the farmer is sent home with "1 tala ang hindi pa naipapadala". The queue page lists it as "Hindi pa"; its automatic retry failed politely. The banner says "May signal na!" because the browser was online and only the API was down. |
+| `docker compose start backend` | Healthy in 15 s. No migration to apply, and the demo data was not added again. |
+| "Ipadala ang 1 tala ngayon" | Queue empty; the farmer's activities went from 3 to 4, the new one marked "Naipadala". The database holds it once. |
+| Frontend after the three fixes | Type check and lint clean, **235 / 235** tests (37 files). 8 are new: 5 fail on the old code, and 3 check that the other chat messages stay the same, build passes |
+| Rebuilt web container | The three fixes checked again in the browser |
+
+Not app faults, recorded so nobody chases them:
+
+- The service worker doesn't register in the Claude browser pane ("unknown
+  error when fetching the script"). The same page in headless Edge registers
+  and activates it, and `/sw.js` is served as JavaScript with status 200.
+- nginx serves `manifest.webmanifest` as `application/octet-stream` (its
+  type list has no `.webmanifest`). Browsers still read it. Left as is.
+- npm 11.21 (in `node:24.24`) warns that it hasn't been told to allow some
+  install scripts: protobufjs and re2 in firebase-tools, and @firebase/util,
+  esbuild and protobufjs in the frontend. All images build and run. A later
+  npm may block these scripts; see then whether anything breaks.
+
+Run 2, a package copy built with `docs/tools/build-package.cjs --team
+TeamName` (a placeholder name) into a new folder outside the project,
+following only its README. First the working copy's stack was taken down
+(`docker compose down -v`), and the three built images and the whole build
+cache were deleted, so the package had to build everything from its own
+files. Only the Redis and pgvector images stayed downloaded.
+
+```sh
+cd 01_Source_Code
+cp .env.example .env
+docker compose up --build
+```
+
+| Check | Result |
+| --- | --- |
+| First try, package from `e4cfdb0` | **Failed** after 83 s: the frontend's `npm ci` lost its connection to the npm registry (`ECONNRESET`, "network aborted") while three images downloaded packages at once. A network failure, not the package: the same files built in run 1. The README had no advice for it; a troubleshooting row was added in `40b1075` ("run the same command again"). |
+| Second try, new package from `40b1075` (464 files), empty build cache again | **Ready in 229 s (3 min 49 s)**. Faster than run 1 mainly because the Redis and pgvector images were already downloaded; the Node and nginx images and every npm package were downloaded again. |
+| Start-up log | 20 migrations, demo data added (13 users, 11 farms, 12 crop cycles, 76 activities …), the three logins, both missing-key warnings |
+| The browser's old sign-in after `down -v` | Still worked: the demo data makes the emulator logins with the same IDs. Signed out and in again anyway. |
+| One-time codes | Read from `docker compose logs firebase` in the package folder, as its README says |
+| Farmer `0900 000 0101` | All 15 screens show content. Maisy says the README's "Hindi pa naka-set up ang AI…". |
+| Offline round trip | API stopped, activity saved: "Naitabi muna sa telepono", banner "1 tala ang hindi pa naipapadala". API started (healthy in 14 s, no migrations, no data added again), sent from the home banner's "Ipadala ngayon": activities 3 → 4, "Naipadala", banner gone. |
+| Second demo farmer `0900 000 0102` | Signed in as Josefina with her own farm and a nitrogen-deficiency reminder |
+| Technician | One "Account ng kawani" notice; all 6 sections; the three old addresses open the right dashboard |
+| Officer | All 7 sections, Kaalaman included, province-wide |
+| Failed API requests over the whole session | Only the chat's expected 503 |
+| README knowledge command, `docker compose exec backend node dist/scripts/ingest-knowledge.js` | "4 of 4 chunks were not stored … (a Gemini key is required)", exit 1, `knowledge_chunks` still 0 rows. As the README says. |
+| Package scan | Same two known items as before: the `[PASSWORD]` placeholder addresses in `DATABASE-SETUP.md` (Phase 8 moves that file) and the sample number in `auth.service.ts` (Phase 10 replaces it). The turnover form is missing until Phase 10. |
 
 ## Open questions
 
