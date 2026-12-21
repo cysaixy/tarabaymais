@@ -44,6 +44,10 @@ const friendlyAuthError = (err: unknown): string => {
   return "May problemang teknikal. Pakisubukan muli.";
 };
 
+// Both the sign-in step and the signed-in check below raise this notice; one
+// id makes the second call update the first instead of stacking a copy.
+const STAFF_NOTICE_ID = "staff-redirect";
+
 export const UnifiedLoginPage: React.FC = () => {
   const navigate = useNavigate();
   const { user, profile, role, loading: authLoading, refreshProfile } = useAuth();
@@ -57,6 +61,7 @@ export const UnifiedLoginPage: React.FC = () => {
       } else {
         // TECHNICIAN or OFFICER → technician dashboard
         toast.info("Account ng kawani", {
+          id: STAFF_NOTICE_ID,
           description: "Dinala ka namin sa pahina ng mga kawani.",
         });
         navigate("/technician", { replace: true });
@@ -159,6 +164,7 @@ export const UnifiedLoginPage: React.FC = () => {
           // A technician/officer logged in through the unified portal — send
           // them to their own area instead.
           toast.info("Account ng kawani", {
+            id: STAFF_NOTICE_ID,
             description: "Dinala ka namin sa pahina ng mga kawani.",
           });
           navigate("/technician", { replace: true });
