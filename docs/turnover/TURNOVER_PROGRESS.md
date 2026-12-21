@@ -112,7 +112,8 @@ below written before then use the old names: `TURNOVER_PROGRESS.md`,
     **Approved** (not pushed: no push was asked).
     See "Phase 8: documents" under Test results.
   - Phase 10, the form, package and final report: `bc0e254..` on this
-    branch, local only. **Waiting for your approval.** The registered team
+    branch, local only. **Approved** (not pushed: no push was asked). All
+    three phases (8, 9, 10) are done. The registered team
     name is `TeamTarabayMais`. The package is at
     `../TeamTarabayMais_TarabayMais/` (outside the project).
     The official form in it has the header and
