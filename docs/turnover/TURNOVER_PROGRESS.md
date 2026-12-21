@@ -120,6 +120,17 @@ below written before then use the old names: `TURNOVER_PROGRESS.md`,
     Section A typed in; the turnover date, Section B and the signatures
     stay for the handover. See "Phase 10: package" and "Final report: the
     8 PA-ISD checks" under Test results.
+- 2026-12-21, as requested: `turnover/final-cleanup` pushed to GitHub, and
+  `main` moved to `c2b744c`, a fast-forward from `e8f1a21` (21 commits; no
+  force, nothing rewritten). `main` had no new commits, so there was nothing
+  to merge. The package scan at `c2b744c` covers every committed file: no
+  secrets, no real-looking phone numbers.
+  - Vercel: both production deployments of `c2b744c` completed
+    successfully (`tarabaymais` and `tarabaymains`).
+  - Render: still unknown which branch it deploys. The push changes no
+    backend code (two backend documents moved to `docs/history/`), so a
+    redeploy would run the same API.
+  - This record was pushed right after, the same way.
 
 ## Safety rule setup
 
@@ -437,8 +448,9 @@ Firebase web keys are public by design.
   checked: it needs a Render sign-in.
 - Docker Desktop and WSL 2 are installed (2026-12-21) and the full Docker
   test ran in Phase 9.
-- **You (after Phase 8 reaches `main`):** tell the team that `AGENTS.md`
-  leaves the repository. Git deletes it from their folder on the next pull.
+- **You (now: Phase 8 reached `main` on 2026-12-21):** tell the team that
+  `AGENTS.md` left the repository. Git deletes it from their folder on the
+  next pull.
   Anyone whose AI tool uses it gets it back with
   `git restore --source=e8f1a21 -- AGENTS.md` (it is ignored from then on).
 - **You (at the handover):** on the printed form
