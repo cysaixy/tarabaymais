@@ -108,6 +108,9 @@ below written before then use the old names: `TURNOVER_PROGRESS.md`,
     test" under Test results. It found three app bugs and one missing
     troubleshooting row, fixed in `6b13230`, `c99c102`, `e4cfdb0` and
     `40b1075`.
+  - Phase 8, the document moves and merges, on your "Start Phase 8":
+    `ab0c523..28e7ecf` (5 commits), local only. **Waiting for your
+    approval.** See "Phase 8: documents" under Test results.
 
 ## Safety rule setup
 
@@ -425,6 +428,10 @@ Firebase web keys are public by design.
   checked: it needs a Render sign-in.
 - Docker Desktop and WSL 2 are installed (2026-12-21) and the full Docker
   test ran in Phase 9.
+- **You (after Phase 8 reaches `main`):** tell the team that `AGENTS.md`
+  leaves the repository. Git deletes it from their folder on the next pull.
+  Anyone whose AI tool uses it gets it back with
+  `git restore --source=e8f1a21 -- AGENTS.md` (it is ignored from then on).
 - **You:** put the official turnover certification document in the project
   folder. `System_Turnover_Form` (Phase 5) is built from it and waits for it.
   Then I rebuild the package so `03_Documentation` has both PDFs.
@@ -444,6 +451,10 @@ Firebase web keys are public by design.
 | Pin Node 24 (`.nvmrc`, `engines`, `node:24` image) | 3, 4 |
 | Stop tracking `frontend/dev-dist` fresh; don't merge the old branch | 3 |
 | Push branch and tag after each approved phase | every phase |
+| One document per subject in `docs/`; the replaced ones go to `docs/history/` with what changed | 8 |
+| `AGENTS.md`: rules kept in `docs/UX_Guidelines.md`, the file untracked and ignored (local copies stay) | 8 |
+| AI-tool files (`AGENTS.md`, `.claude/`, `.agents/`, `graphify-out/`, …) never go in the package | 8 |
+| The package scan ignores placeholder passwords such as `[PASSWORD]` in database URLs | 8 |
 
 ## Test results
 
@@ -688,8 +699,42 @@ docker compose up --build
 | README knowledge command, `docker compose exec backend node dist/scripts/ingest-knowledge.js` | "4 of 4 chunks were not stored … (a Gemini key is required)", exit 1, `knowledge_chunks` still 0 rows. As the README says. |
 | Package scan | Same two known items as before: the `[PASSWORD]` placeholder addresses in `DATABASE-SETUP.md` (Phase 8 moves that file) and the sample number in `auth.service.ts` (Phase 10 replaces it). The turnover form is missing until Phase 10. |
 
+### Phase 8: documents, 2026-12-21
+
+Commits `ab0c523..28e7ecf` on `turnover/final-cleanup`, local only.
+
+| What | Result |
+| --- | --- |
+| Project root | Only `README.md`, `.env.example`, `.gitignore`, `.nvmrc`, `docker-compose.yml`, `vercel.json` and the folders `backend/`, `frontend/`, `docker/`, `docs/` |
+| Moved to `docs/turnover/` | `TURNOVER_PROGRESS.md`, `REFACTOR_PLAN.md`, `TarabayMais_Turnover_Agent_Plan.md`. `SMOKE_TEST.md` is `docs/Smoke_Test.md`. |
+| New, one per subject | `docs/API.md` (from `FRONTEND_INTEGRATION_GUIDE.md` and `backend/OFFICER_API_DOCS.md`), `docs/Database.md` (from `DATABASE-SETUP.md` and `backend/PRISMA_DEPLOYMENT_FIX.md`), `docs/UX_Guidelines.md` (from `AGENTS.md`) |
+| Moved to `docs/history/`, unchanged | Those four originals, Cyrus's `QUICK-START-GUIDE`, `TURNOVER-README`, `TECHNICAL-OVERVIEW`, `TURNOVER-CHECKLIST`, `SYSTEM-TURNOVER-CERTIFICATION`, and `flowchart.md`. Its index says what each got wrong and what replaces it. Nothing deleted. |
+| `AGENTS.md` | Untracked and ignored; the local copy is unchanged. Restoring it in a fresh clone with the documented command works, and the file stays ignored. |
+| `docs/API.md` | All 63 endpoints with roles, from the code. `docs/tools/check-api-doc.cjs` confirms the match, and reports a wrong role and a missing row when one is planted. The old guides covered 23. |
+| Wrong in the old API guides (fixed in `API.md`) | `auth/sync` replies `data.user`; observation `description` is optional; `sync` is farmer-only; the barangay analytics path is `/analytics/barangays`; only case changes and offline sync clear the officer dashboard cache |
+| Wrong in the old database guide (fixed in `Database.md`) | Embedding model `gemini-embedding-001`, not `text-embedding-004`; invented migration names; SQL with uppercase enum values, which match nothing |
+| `Database.md` backup steps, run on the local Docker demo database | Dump, copy out, restore into a scratch database: same 11 farms, 13 users, 20 migrations, pgvector 0.8.7. `pg_dump` refuses `?schema=public` ("invalid URI query parameter"), as the guide says. Scratch database removed. |
+| Technical overview | The "AI result missing from the observation history" limitation removed: `baf77b9` fixed it |
+| Link check, every tracked Markdown file | 73 links and anchors, 0 broken |
+| File paths named in the current documents | 131; the 31 not found by the checker are generated or local files (`frontend/dist`, `sw.js`, `backend/.env`), short names that exist under `backend/src/lib/` and `backend/prisma/`, or intended mentions of the replaced documents |
+| `npm run` and `node` commands in the current documents | 45, all exist |
+| Backend, before and after (`.env` moved aside) | Type check 0 errors; tests **204 / 204**; build passes. Same before and after. |
+| Frontend, before and after | Type check and lint clean; tests **235 / 235** (37 files); build passes, main chunk 511.81 kB, 92 precache entries (1391.98 KiB). Same before and after. |
+| Package from `28e7ecf` | 467 files. Root as above, no AI-tool files, no old root documents. |
+| Package scan | Secret scan clean (the placeholder addresses no longer count). Left for Phase 10: the 4 numbers in `auth.service.ts` and the missing form. |
+
 ## Open questions
 
+- Found in Phase 8, not fixed (your call, both small):
+  - A photo over 5 MB is refused with status 500 ("File too large") instead
+    of 413, and a file that is not an image with 500 instead of 400: the
+    image upload doesn't turn these errors into an `ApiError` as the document
+    upload does. Checked with the real middleware (1 MB image 200, 6 MB 500,
+    PDF 500). The app shrinks photos first, so farmers rarely see it.
+  - `GET /officer/queue?history=false` turns history on: `z.coerce.boolean()`
+    reads any text as true. The app never sends `history`, so nothing
+    visible changes.
+  Both are written down in `docs/API.md`.
 - `TODO` (team): which accounts and credentials PA-ISD will actually receive
   (Firebase, Supabase, Gemini, Vercel, Render). Work goes ahead assuming
   source code only, so this blocks nothing.

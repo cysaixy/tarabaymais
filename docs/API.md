@@ -103,7 +103,7 @@ Other status codes:
 | `/auth` and `/ai` | 60 requests per 15 minutes per IP address |
 | Everything else | 300 requests per 15 minutes per IP address |
 | JSON body | 1 MB |
-| Photos (`image`, `photos`) | Images only, 5 MB each. The app shrinks photos before sending (`frontend/src/lib/compressImage.ts`). A larger photo is refused with status 500, not 413 (see the turnover log). |
+| Photos (`image`, `photos`) | Images only, 5 MB each. The app shrinks photos before sending (`frontend/src/lib/compressImage.ts`). A larger photo, or a file that is not an image, is refused with status 500 ("File too large", "Only image files are allowed") instead of 413 or 400 (see the turnover log). |
 | Knowledge documents | PDF, DOCX or TXT, 20 MB |
 
 ### Fixed values
