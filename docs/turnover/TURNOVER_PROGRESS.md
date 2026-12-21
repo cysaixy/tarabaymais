@@ -33,9 +33,8 @@ below written before then use the old names: `TURNOVER_PROGRESS.md`,
 - Startup-script fix (`a4bbf8c`, H1 follow-up).
 - Everything a deploy would do was checked on 2026-12-20 (see "Check before
   Phase 3" under Test results).
-- Phase: **3 Medium done (2026-12-20).** Started on your go-ahead ("proceed
-  to phase 3"). The Low items start on your go-ahead.
-- Pushed on 2026-12-20 on your "push it" (`e0dd2c1..58c17ca`, 26 commits):
+- Phase: **3 Medium done (2026-12-20).** Started after approval. The Low items start on your go-ahead.
+- Pushed on 2026-12-20, after approval (`e0dd2c1..58c17ca`, 26 commits):
   B3, the startup-script fix, docs, Phase 3 Medium and the hand checks
   (`docs/Smoke_Test.md` Run 4).
   - It was a fast-forward with no conflicts. No secrets or phone numbers were
@@ -43,17 +42,17 @@ below written before then use the old names: `TURNOVER_PROGRESS.md`,
   - `main` was not touched (`6883919`), and the tag still points to
     `a5b0bb3`.
   - This record of the push was pushed right after it.
-- Phase: **3 Low done (2026-12-20)**, on your "Start Phase 3 Low" and
-  "Continue from L5". 11 commits (`9f5f412..aff51ca`) plus the docs.
-- Pushed on 2026-12-20 on your "Push it" (`b0c6df7..11fd346`, 12 commits).
+- Phase: **3 Low done (2026-12-20)**, after approval (resumed once from
+  L5). 11 commits (`9f5f412..aff51ca`) plus the docs.
+- Pushed on 2026-12-20, after approval (`b0c6df7..11fd346`, 12 commits).
   It was a fast-forward, and no secrets or phone numbers were in the 255 added
   lines. `main` (`6883919`) and the tag (`a5b0bb3`) were not touched. Both
   Vercel preview builds of `11fd346` succeeded (11:02 and 11:04 UTC), the first
   builds since the Node 24 pin. Their logs need a Vercel sign-in, so the Node
   version they used was not read; per Vercel's docs, `engines` sets it. This record was pushed right after.
-- Phases 4–7 started on 2026-12-20, on your "proceed to next phase 4-7" and
-  your answers: you install Docker; I decide the open items ("you pick") and
-  the team name ("pick"); you add the official turnover form.
+- Phases 4–7 started on 2026-12-20, after approval. Agreed then: you install
+  Docker; I decide the open items and the team name; you add the official
+  turnover form.
 - Phase: **4 built and tested without Docker (2026-12-20)**, 8 commits
   (`45bdf2a..adc6d85`), local only. The full `docker compose down -v` then
   `up --build` run waits for Docker Desktop, which isn't installed yet.
@@ -64,16 +63,16 @@ below written before then use the old names: `TURNOVER_PROGRESS.md`,
 - Phase: **7 run without Docker (2026-12-20)**. It found one problem that
   would have broken `docker compose up --build`; fixed in `323b5fe`. The
   Docker part and the final report wait for Docker Desktop.
-- 2026-12-21, on your "did you check it all?": the checks that don't need
+- 2026-12-21, a full re-check: the checks that don't need
   Docker were redone exactly as written (below). Two more fixes:
   `f0bbd90`, `052f578`.
-- Pushed on 2026-12-21 on your "Push it" (`000b144..ce4b81e`, 16 commits).
+- Pushed on 2026-12-21, after approval (`000b144..ce4b81e`, 16 commits).
   It was a fast-forward, the branch still merges into `main` without
   conflicts, and no secrets or real-looking phone numbers were in the added
   lines. `main` (`6883919`) and the tag (`a5b0bb3`) were not touched. Both
   Vercel preview builds of `ce4b81e` succeeded (16:43 and 16:45 UTC on
   2026-12-20). This record was pushed right after.
-- 2026-12-21, on your "Open a PR for the team": pull request
+- 2026-12-21, as requested: pull request
   [cysaixy/tarabaymais#1](https://github.com/cysaixy/tarabaymais/pull/1),
   `turnover/main` into `main` at `2e90df2` (74 commits). GitHub reports it
   mergeable with no conflicts, and the 3 Vercel checks passed. Nothing was
@@ -81,7 +80,7 @@ below written before then use the old names: `TURNOVER_PROGRESS.md`,
   merges it, with "Create a merge commit" so every commit keeps its author.
   Merging most likely deploys the web app to production on Vercel; see
   "Deploy notes for the team" below.
-- 2026-12-21, on your "merge it to main": PR #1 merged with a merge commit
+- 2026-12-21, as requested: PR #1 merged with a merge commit
   (`ab1f739`, 75 commits, head `3ecb4cd`). Before merging it was still
   mergeable, `main` had no new commits, and the 3 Vercel checks on
   `3ecb4cd` passed. `main` was `6883919` and now holds all of
@@ -90,33 +89,33 @@ below written before then use the old names: `TURNOVER_PROGRESS.md`,
   branch stays. Vercel started production builds of `ab1f739` for both
   projects right after. Render: still unknown whether it deploys `main` (see
   Pending); if it does, the B3 and B2 migrations apply at its next start.
-- 2026-12-21, on your "Push and open PR": the two AI-result fixes and their
+- 2026-12-21, as requested: the two AI-result fixes and their
   notes (`9ae1351..0821ced`, 4 commits) pushed to `turnover/main`, after a
   check: no conflicts with `main`, no secrets or phone numbers in the added
   lines. PR [cysaixy/tarabaymais#2](https://github.com/cysaixy/tarabaymais/pull/2)
-  opened. Then, on your "no pr merge it to main", PR #2 was merged into
+  opened. Then, as requested, PR #2 was merged into
   `main` right away with a merge commit, without waiting for a review.
   Frontend only, so Render is not affected; Vercel deploys the web app.
 - 2026-12-21: Phases 8–10 ("Final Turnover Phases (8 to 10)") started on the
   new branch `turnover/final-cleanup`, made from `main` at `e8f1a21`
   (Cyrus's turnover documents). Local only, not pushed.
-  - Phase 8 step 1, the document inventory and target layout: **approved**
-    on your "approve the document table". The moves, merges and link fixes
+  - Phase 8 step 1, the document inventory and target layout: **approved**.
+    The moves, merges and link fixes
     come after the Docker test, so the test doesn't run on files that are
     moving.
-  - Phase 9, the Docker test, on your "do the phase 9": see "Phase 9: Docker
+  - Phase 9, the Docker test: see "Phase 9: Docker
     test" under Test results. It found three app bugs and one missing
     troubleshooting row, fixed in `6b13230`, `c99c102`, `e4cfdb0` and
     `40b1075`.
-  - Phase 8, the document moves and merges, on your "Start Phase 8":
+  - Phase 8, the document moves and merges:
     `ab0c523..28e7ecf` (5 commits) and the record `d1eee2f`, local only.
-    **Approved** on your "Approve Phase 8" (not pushed: no push was asked).
+    **Approved** (not pushed: no push was asked).
     See "Phase 8: documents" under Test results.
   - Phase 10, the form, package and final report: `bc0e254..` on this
     branch, local only. **Waiting for your approval.** The registered team
     name is `TeamTarabayMais`. The package is at
-    `../TeamTarabayMais_TarabayMais/` (outside the project, as you asked).
-    On your "go answer it", the official form in it has the header and
+    `../TeamTarabayMais_TarabayMais/` (outside the project).
+    The official form in it has the header and
     Section A typed in; the turnover date, Section B and the signatures
     stay for the handover. See "Phase 10: package" and "Final report: the
     8 PA-ISD checks" under Test results.
@@ -126,7 +125,7 @@ below written before then use the old names: `TURNOVER_PROGRESS.md`,
 | Rule | Status |
 | --- | --- |
 | 1. Work committed, tag `v1.0-championship`, branch `turnover/main` | Done. The only uncommitted files were two untracked pitch PDFs (`PGC-Pitch-Best-Answers.pdf`, `PGC-Pitch-Questions.pdf`). They were never committed, and the team has since deleted them. |
-| 2. One phase at a time, stop for approval, no push without it | Phases 0 and 1 approved and pushed. Phase 2 was pushed by your own terminal `git push` (2026-12-19); left in place rather than force-pushed. B3, the startup-script fix and Phase 3 Medium pushed on 2026-12-20 on your "push it", and Phase 3 Low on your "Push it". You said to go on through Phases 4–7 without stopping between them. Phases 4–7 so far (`000b144..ce4b81e`) pushed on 2026-12-21 on your "Push it". |
+| 2. One phase at a time, stop for approval, no push without it | Phases 0 and 1 approved and pushed. Phase 2 was pushed by your own terminal `git push` (2026-12-19); left in place rather than force-pushed. B3, the startup-script fix and Phase 3 Medium pushed on 2026-12-20 after approval, and Phase 3 Low the same way. Phases 4–7 were approved to run without stopping between them. Phases 4–7 so far (`000b144..ce4b81e`) pushed on 2026-12-21 after approval. |
 | 3. Test before and after major changes | Phase 2: every fix was checked before and after, and the B1 tests were shown to fail without the fix. The H1 migration change was tested on throwaway databases in three states. Phase 3: type check, lint, tests and build before and after every commit; B2's tests failed before the fix; moved screen parts were rendered old and new and gave identical HTML. |
 | 4. Local or disposable databases only | Phases 6 and 7: the demo dump, its restore, `schema.sql` and the packaged API all used new databases on the same throwaway PostgreSQL 18, with `backend/.env` moved aside whenever a command could read it; the package itself has no `.env`. Phase 4: the demo seed and the Docker start script ran only on a throwaway PostgreSQL 18 (port 55432) with `backend/.env` moved aside, because the script's steps read `.env` and the real one points at the shared database. The demo seed itself refuses any database that isn't this machine or a Docker service, even with `ALLOW_REMOTE_DB=true`. Earlier: backend tests ran with `.env` replaced by an empty file and `DATABASE_URL` pointed at a dead local port. The new HTTP tests (`backend/src/test/`) isolate themselves even with a real `.env`: fake DB, fake sign-in, fake Gemini, all outside network blocked (checked 2026-12-19). `backend/.env` on this machine points at the team's shared hosted DB, so never run `npm start` (its `prestart` touches the DB), the seed or `initDb` with it. The seed and `initDb` now refuse a non-local DB themselves (H5). Phase 2's migration tests used a throwaway PostgreSQL 18 started from the installed programs in a scratch folder on port 55432. It was deleted afterwards, the installed service was untouched, and `.env` was moved aside during the runs. |
 | 5. No secrets printed or committed | Secret scan printed file names and commits only. |
@@ -248,7 +247,7 @@ below written before then use the old names: `TURNOVER_PROGRESS.md`,
   - Not changed: what users see, API paths and payloads, the database.
 
 - Phase 4, Docker and demo data (2026-12-20), local only. The first two are
-  the Phase 3 Low findings you left to me ("you pick").
+  the Phase 3 Low findings left to my decision.
 
   | Commit | What changed |
   | --- | --- |
@@ -319,12 +318,12 @@ below written before then use the old names: `TURNOVER_PROGRESS.md`,
     never ran `prisma generate`; they do now, and troubleshooting covers both
     error messages. Render is not affected: it has `DATABASE_URL` when it
     builds.
-- Second pass, 2026-12-21 (your "did you check it all?"):
+- Second pass, 2026-12-21 (a full re-check):
   - Found and fixed (`f0bbd90`): the README's knowledge-base sample command
     printed "Ingestion complete! Knowledge chunks are ready" and exited 0
     when every chunk failed (no Gemini key), leaving 0 chunks. It now says
     how many chunks weren't stored and exits 1. Only the person running the
-    script sees this, so I fixed it under your "you pick".
+    script sees this, so I fixed it as one of the items left to my decision.
   - Fixed (`052f578`): the package README printed the build date in UTC,
     one day behind Philippine time in the morning.
 
@@ -520,8 +519,7 @@ B3 fix, 2026-12-20. Throwaway PostgreSQL 18; `.env` moved aside; full `prestart`
 | **Copy of the live database's structure and history** (read-only dump, no data) | Has all 5; history 18/18 | Baseline step does nothing; 19/19; structure **byte-identical** before and after. The first B3 version (`f8f2f6a`) changed one line there (`raw_result` json → jsonb), which is why it was corrected. |
 | Backend tests, type check, build | 180 / 180, pass | 180 / 180, pass; `prisma validate` OK |
 
-Read-only check of the live database, 2026-12-20, approved by "check that
-first". It used one `READ ONLY` transaction that was rolled back, `prisma migrate diff`
+Read-only check of the live database, 2026-12-20, after approval. It used one `READ ONLY` transaction that was rolled back, `prisma migrate diff`
 (which only inspects), and a structure-only `pg_dump` (no data) that was
 deleted after the test. Nothing was written.
 
@@ -534,7 +532,7 @@ deleted after the test. Nothing was written.
 | Observations pointing at a missing scan | 0 |
 
 Check before Phase 3, 2026-12-20: everything a deploy of `turnover/main`
-would do, plus your "did you check what needed?".
+would do, plus the follow-up checks that were asked for.
 
 | Check | Result |
 | --- | --- |
@@ -565,7 +563,7 @@ the next one; these are the totals. Backend runs had `.env` moved aside.
 | B2 migration on a copy of production's structure | — | Adds exactly 2 columns and 2 unique indexes; smoke Run 3 passes 12/12 with the whole offline batch resent |
 | Screens before and after M1 | — | Identical HTML: 21 farm-dialog states, 58 technician-page states, 6 scanner states |
 
-Hand checks after Phase 3 Medium, 2026-12-20 (your "check this"). Details are
+Hand checks after Phase 3 Medium, 2026-12-20 (as requested). Details are
 in `docs/Smoke_Test.md` Run 4 and `REFACTOR_PLAN.md` (M4 results).
 
 | Item | Result |
@@ -783,7 +781,7 @@ On the form (typed in Phase 10):
 
 - Team Name: TeamTarabayMais. Project/System Title: "TarabayMais - AI-Powered
   Agricultural Assistant for Corn Farmers" (from the team's draft form).
-  Award/Rank: Champion (your choice in this session). Turnover Date: blank,
+  Award/Rank: Champion (the team's answer). Turnover Date: blank,
   for the day of the handover.
 - Section A, ticked because the package contains them: complete editable
   source code and project files; database files (schema, migrations, export,
@@ -811,15 +809,15 @@ On the form (typed in Phase 10):
 - Render cold start: the backend took 2 min 20 s to answer after being idle.
   This is worth documenting as a known limitation in Phase 5 (free hosting
   tier).
-- **B1** fixed in Phase 2, approved by "Approve, push, Phase 2".
-- **B2** fixed in Phase 3 (`932cbf7`). It was in the Medium list you
-  approved with "proceed to phase 3".
-- **B3** fixed (approved by "Fix B3 here") and checked read-only against the
-  live DB (approved by "check that first"): it changes nothing there.
+- **B1** fixed in Phase 2, after approval.
+- **B2** fixed in Phase 3 (`932cbf7`). It was in the Medium list that was
+  approved.
+- **B3** fixed (approved) and checked read-only against the
+  live DB (also approved): it changes nothing there.
 - **M7** (production's structure differs harmlessly from `schema.prisma`):
   align them later, or just document it? Recommendation: document it for
   PA-ISD (Phase 5), and don't change production during the turnover.
-- Decided on 2026-12-20 (you said "you pick" and "pick"):
+- Decided on 2026-12-20 (left to my decision):
   - **Empty `DIRECT_URL=`:** fixed (`45bdf2a`). Small, safe, and a copied
     `.env` with an empty line would otherwise break migrations.
   - **Sync error message:** fixed (`f7f8bcf`). Farmers shouldn't see database
@@ -870,7 +868,7 @@ On the form (typed in Phase 10):
     left it: allowing them is a decision about running their code.
 - Found in Phase 4:
   - **The AI result never shows in the observation history.** Fixed on
-    2026-12-21 in `baf77b9`, on your "Fix it". The history, its "Nasuri"
+    2026-12-21 in `baf77b9`, after approval. The history, its "Nasuri"
     count, the Excel export and Maisy's message read `aiDiagnosis.condition`,
     which nothing sets; the scanner saves `diseaseNameFil` and
     `diseaseDetected`. New `lib/aiResult.ts` reads the result in the
@@ -882,7 +880,7 @@ On the form (typed in Phase 10):
     test renders the real screen instead).
 - Found while fixing it:
   - **A healthy scan was saved with the title "None".** Fixed on 2026-12-21
-    in `5292107`, on your "Fix it too". The scanner now titles a saved scan
+    in `5292107`, after approval. The scanner now titles a saved scan
     with `aiResultLabel`, so a healthy one is "Malusog ang mais" (with a
     help request: "[Hinihinging Tulong sa LGU Technician] Malusog ang
     mais"). Scans that name a problem keep the same title as before.
