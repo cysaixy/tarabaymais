@@ -8,7 +8,8 @@
  *  D. Online & empty queue        → hidden
  *
  * Dark text on a light background stays readable in bright sunlight.
- * Copy is in conversational Filipino per docs/UX_Guidelines.md. Placed at the top of the
+ * Copy is in conversational Filipino per the screen rules in
+ * docs/System_Technical_Overview.md (section 3). Placed at the top of the
  * layout (sticky) so it is visible on every route.
  */
 import { useCallback, useEffect, useRef, useState } from "react";

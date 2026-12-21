@@ -131,6 +131,22 @@ Versions are the ones installed from the committed lock files
 Staff also review the AI: they confirm or correct scan results, and confirm or
 correct Maisy's answers. The review queues feed the AI accuracy numbers.
 
+### Screen rules
+
+Every screen follows these rules. Keep them when changing or adding one.
+
+| Rule | What it means |
+| --- | --- |
+| Simple | Few things and few text fields per screen; more appears only when needed. It is clear what can be tapped, and anything that cannot be undone asks for confirmation first. |
+| Photo first | Big buttons to take or choose a leaf or field photo. The photo shows at once, with progress while the AI checks it. |
+| Big, clear buttons | At least 48 to 56 px tall, bold text, strong contrast for bright sunlight, and space between buttons. |
+| Filipino | Screens, menus, messages and Maisy use everyday Filipino (Tagalog) and the words farmers know, such as "Kuhanan ng Litrato", "Suriin ang Pananim" and "Ulat ng Pinsala". |
+| Works offline | Observations, activities and damage reports are kept on the phone without signal and sent when it returns. The screen always shows what is only on the phone and what was sent (section 7, Offline sync). |
+| Phone first | Built for a small screen, with the main actions in thumb reach at the bottom. Tablets and computers get the same screens, scaled up. |
+| Same tools | React with Tailwind CSS 4 (Vite). No second styling system. |
+| Toasts | `sonner` toasts for sign-in results, network errors, and offline and sync changes. |
+| Follow the API | Endpoints, fields and fixed values come from `docs/API.md`. Fill any gap so it fits the existing API and data. |
+
 ## 4. User roles and access
 
 Roles are stored in `users.role` (`farmer`, `technician`, `officer`). The API

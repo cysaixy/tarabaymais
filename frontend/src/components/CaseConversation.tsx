@@ -19,7 +19,8 @@ interface CaseConversationProps {
 /**
  * Farmer-side follow-up conversation on one case: shows replies after the
  * first recommendation and lets the farmer send a question back.
- * Large tap targets and plain Filipino per docs/UX_Guidelines.md.
+ * Large tap targets and plain Filipino per the screen rules in
+ * docs/System_Technical_Overview.md (section 3).
  */
 export const CaseConversation: React.FC<CaseConversationProps> = ({
   caseType,

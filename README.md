@@ -209,12 +209,11 @@ Other documents, one per subject:
 
 | File | What |
 | --- | --- |
-| [`docs/System_Technical_Overview.md`](docs/System_Technical_Overview.md) | How the system is built: architecture, database tables and ERD, workflows, security, third-party services, known limitations |
+| [`docs/System_Technical_Overview.md`](docs/System_Technical_Overview.md) | How the system is built: features and screen rules, architecture, database tables and ERD, workflows, security, third-party services, known limitations |
 | [`docs/API.md`](docs/API.md) | Every API endpoint: who may call it, what to send, what comes back |
 | [`docs/Database.md`](docs/Database.md) | Database setup, migrations, error P3005, backup and restore |
-| [`docs/UX_Guidelines.md`](docs/UX_Guidelines.md) | Rules for the screens: Filipino, large buttons, photo first, offline first |
 | [`backend/src/scripts/README.md`](backend/src/scripts/README.md) | Every backend script and what it touches |
-| [`docs/tools/`](docs/tools/) | Scripts that build the turnover package, its PDFs and the ERD, and check `docs/API.md` against the code (below) |
+| [`docs/tools/`](docs/tools/) | Scripts that build the turnover package, its PDFs and the ERD, and check `docs/API.md` against the code and the documents' links (below) |
 
 To build the turnover package (needs Edge or Chrome for the PDFs):
 
@@ -232,9 +231,10 @@ scans the copy for secrets and stops if it finds one.
 `--form` copies a turnover certification PDF unchanged into
 `03_Documentation/System_Turnover_Form.pdf`: the official PGC form, blank or
 with its header typed in. The signatures are added by hand at the handover.
-`node docs/tools/scan-package.cjs <folder>` runs the scan alone, and
+`node docs/tools/scan-package.cjs <folder>` runs the scan alone,
 `node docs/tools/check-api-doc.cjs` checks that `docs/API.md` lists every
-endpoint with the right roles.
+endpoint with the right roles, and `node docs/tools/check-links.cjs` checks
+every link and file path in the documents.
 
 ## 6. Running without Docker (development)
 

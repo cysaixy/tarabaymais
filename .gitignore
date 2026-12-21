@@ -40,7 +40,7 @@ temp/
 .agents
 .claude
 .windsurf
-# Instructions for AI coding tools; the UX rules in it are in docs/UX_Guidelines.md
+# Instructions for AI coding tools; the screen rules in it are in docs/System_Technical_Overview.md (section 3)
 AGENTS.md
 skills-lock.json
 
