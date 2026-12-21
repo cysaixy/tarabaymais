@@ -222,15 +222,19 @@ Other documents, one per subject:
 To build the turnover package (needs Edge or Chrome for the PDFs):
 
 ```bash
-node docs/tools/build-package.cjs --team TeamTarabay --demo-dump tarabaymais_demo.sql
+node docs/tools/build-package.cjs --team TeamTarabayMais --demo-dump tarabaymais_demo.sql \
+  --form PGC_DIC_2026_System_Turnover_Certification.pdf
 ```
 
-It copies the committed files into `../TeamTarabay_TarabayMais/`, outside
+It copies the committed files into `../TeamTarabayMais_TarabayMais/`, outside
 this folder (`01_Source_Code`, `02_Database`, `03_Documentation`), and never
 changes this folder. It leaves out `.env` files, keys, `node_modules`, builds,
 logs, uploads and AI coding-tool files (`AGENTS.md`, `.claude/`, …), then
 scans the copy for secrets and stops if it finds one.
 `--demo-dump` is optional: a `pg_dump` of a freshly seeded demo database.
+`--form` copies the official PGC turnover certification PDF, blank, into
+`03_Documentation/System_Turnover_Form.pdf`; the team fills it in and signs
+it by hand at the handover.
 `node docs/tools/scan-package.cjs <folder>` runs the scan alone, and
 `node docs/tools/check-api-doc.cjs` checks that `docs/API.md` lists every
 endpoint with the right roles.

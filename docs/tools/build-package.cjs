@@ -8,8 +8,14 @@
  *     02_Database/            schema.prisma, migrations, schema.sql, optional demo dump
  *     03_Documentation/       System_Technical_Overview.pdf, System_Turnover_Form.pdf
  *
- *   node docs/tools/build-package.cjs [--team TeamTarabay] [--out <folder>]
- *        [--demo-dump <file.sql>] [--browser <path to Edge or Chrome>]
+ *   node docs/tools/build-package.cjs [--team TeamTarabayMais] [--out <folder>]
+ *        [--demo-dump <file.sql>] [--form <official form.pdf>]
+ *        [--browser <path to Edge or Chrome>]
+ *
+ * --form copies the official PGC turnover certification PDF, unchanged, as
+ * 03_Documentation/System_Turnover_Form.pdf. The team fills it in and signs
+ * it by hand. Without --form, docs/System_Turnover_Form.md is used if it
+ * exists.
  *
  * It copies the files as committed at HEAD (git), so local changes, ignored
  * files (.env, node_modules, builds, logs, uploads) and .git never enter the
@@ -30,9 +36,10 @@ const opt = (name, fallback) => {
   const k = args.indexOf(name);
   return k === -1 ? fallback : args[k + 1];
 };
-const team = opt("--team", "TeamTarabay");
+const team = opt("--team", "TeamTarabayMais");
 const out = path.resolve(opt("--out", path.join(repo, "..", `${team}_TarabayMais`)));
 const demoDump = opt("--demo-dump");
+const formPdf = opt("--form");
 const browser = opt("--browser");
 
 const fail = (message) => {
@@ -53,6 +60,10 @@ if (fs.existsSync(out) && fs.readdirSync(out).length > 0) {
   fail(`${out} already has files in it. Choose another --out folder, or empty it yourself first.`);
 }
 if (demoDump && !fs.existsSync(demoDump)) fail(`--demo-dump file not found: ${demoDump}`);
+if (formPdf) {
+  if (!fs.existsSync(formPdf)) fail(`--form file not found: ${formPdf}`);
+  if (fs.readFileSync(formPdf).subarray(0, 5).toString("latin1") !== "%PDF-") fail(`--form is not a PDF: ${formPdf}`);
+}
 
 const commit = git(["rev-parse", "HEAD"]).toString().trim();
 const branch = git(["rev-parse", "--abbrev-ref", "HEAD"]).toString().trim();
@@ -201,9 +212,13 @@ console.log(`✓ 02_Database: schema.prisma, ${migrationSql.length} migrations, 
 // ── 03_Documentation ────────────────────────────────────────────────────────
 const docsOut = path.join(out, "03_Documentation");
 const missing = [];
+if (formPdf) {
+  write(path.join(docsOut, "System_Turnover_Form.pdf"), fs.readFileSync(formPdf));
+  console.log(`✓ 03_Documentation/System_Turnover_Form.pdf (copied unchanged from ${path.basename(formPdf)})`);
+}
 for (const [md, pdf] of [
   ["docs/System_Technical_Overview.md", "System_Technical_Overview.pdf"],
-  ["docs/System_Turnover_Form.md", "System_Turnover_Form.pdf"],
+  ...(formPdf ? [] : [["docs/System_Turnover_Form.md", "System_Turnover_Form.pdf"]]),
 ]) {
   const input = path.join(src, md);
   if (!fs.existsSync(input)) {
@@ -231,7 +246,7 @@ commit \`${commit}\`.
 | --- | --- |
 | \`01_Source_Code/\` | All source code, with the Docker files and \`.env.example\`. Its \`README.md\` is the full guide: installation, configuration, demo logins, troubleshooting. |
 | \`02_Database/\` | Database structure (Prisma schema, migrations, one SQL file)${demoDump ? " and a demo database copy" : ""}; see its \`README.md\` |
-| \`03_Documentation/\` | \`System_Technical_Overview.pdf\` (architecture, database, workflows, services, limitations) and \`System_Turnover_Form.pdf\` |
+| \`03_Documentation/\` | \`System_Technical_Overview.pdf\` (architecture, database, workflows, services, limitations) and \`System_Turnover_Form.pdf\`${formPdf ? " (the official certification form, filled in and signed by hand at the handover)" : ""} |
 
 ## Try it
 
