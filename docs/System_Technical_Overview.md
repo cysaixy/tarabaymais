@@ -535,5 +535,4 @@ From `docs/turnover/TURNOVER_PROGRESS.md` at the time of writing:
 | Open-Meteo terms for government use, and the react-leaflet license review | PA-ISD |
 | Real-phone test (`docs/Smoke_Test.md`), including offline reopening | Team |
 | Render: no `NODE_VERSION` override, or one set to 24 | Team |
-| The observation-history AI label fix (section 10) | Team approval |
 | The Firebase, Supabase and Render plans in use | Team |

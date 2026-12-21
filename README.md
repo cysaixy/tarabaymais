@@ -386,8 +386,10 @@ How the team ran it during the project:
 | AI | Google Gemini API | |
 
 A new owner sets up their own accounts for each of these and fills in the
-settings in section 7. Which existing accounts are handed over is recorded in
-the turnover form.
+settings in section 7. Which existing accounts are handed over, and which
+PA-ISD recreates, is agreed at the handover; it is an open item in
+[`docs/System_Technical_Overview.md`](docs/System_Technical_Overview.md#11-open-items),
+section 11.
 
 ## 12. Troubleshooting
 
