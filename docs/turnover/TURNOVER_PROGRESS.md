@@ -131,6 +131,28 @@ below written before then use the old names: `TURNOVER_PROGRESS.md`,
     backend code (two backend documents moved to `docs/history/`), so a
     redeploy would run the same API.
   - This record was pushed right after, the same way.
+- 2026-12-21, as requested: `26cb457` (an optional `GEMINI_MODEL` setting
+  for the Docker demo, in `docker-compose.yml` and `.env.example`) pushed to
+  `turnover/final-cleanup`, and `main` moved to it, a fast-forward from
+  `228f305` (1 commit; no force, nothing rewritten).
+  - Why: with the Gemini and Supabase keys from `backend/.env` copied into
+    the root `.env` (git-ignored), the Docker demo's plant scanner failed
+    three times. `gemini-3.8-flash` did not answer (nothing within 45 s in a
+    direct call), and the API's 20 s budget ran out before the lighter
+    models got a turn. With `GEMINI_MODEL=gemini-flash-lite-latest` in the
+    root `.env`, the scan and Maisy's chat both answered on the first try.
+    Empty keeps the API's default, so Render and Vercel behave as before.
+  - Tested with real keys in the Docker demo: Maisy's chat answers (with no
+    source, since the demo database has no knowledge-base documents), the
+    scanner answers (on a drawn test leaf only, not a real photo), and the
+    Supabase bucket exists (checked read-only; nothing uploaded).
+  - Vercel: both production deployments of `26cb457` completed
+    successfully (`tarabaymais` and `tarabaymains`).
+  - Render: still unknown which branch it deploys. The push changes no
+    backend code.
+  - The package's `01_Source_Code` was built before this commit, so its
+    `docker-compose.yml` and `.env.example` have no `GEMINI_MODEL`.
+  - This record was pushed right after, the same way.
 
 ## Safety rule setup
 
