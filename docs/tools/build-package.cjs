@@ -12,10 +12,10 @@
  *        [--demo-dump <file.sql>] [--form <official form.pdf>]
  *        [--browser <path to Edge or Chrome>]
  *
- * --form copies the official PGC turnover certification PDF, unchanged, as
- * 03_Documentation/System_Turnover_Form.pdf. The team fills it in and signs
- * it by hand. Without --form, docs/System_Turnover_Form.md is used if it
- * exists.
+ * --form copies a turnover certification PDF, unchanged, as
+ * 03_Documentation/System_Turnover_Form.pdf: the official PGC form, blank or
+ * with its header typed in. The signatures are added by hand. Without --form,
+ * docs/System_Turnover_Form.md is used if it exists.
  *
  * It copies the files as committed at HEAD (git), so local changes, ignored
  * files (.env, node_modules, builds, logs, uploads) and .git never enter the
@@ -250,7 +250,7 @@ commit \`${commit}\`.
 | --- | --- |
 | \`01_Source_Code/\` | All source code, with the Docker files and \`.env.example\`. Its \`README.md\` is the full guide: installation, configuration, demo logins, troubleshooting. |
 | \`02_Database/\` | Database structure (Prisma schema, migrations, one SQL file)${demoDump ? " and a demo database copy" : ""}; see its \`README.md\` |
-| \`03_Documentation/\` | \`System_Technical_Overview.pdf\` (architecture, database, workflows, services, limitations) and \`System_Turnover_Form.pdf\`${formPdf ? " (the official certification form, filled in and signed by hand at the handover)" : ""} |
+| \`03_Documentation/\` | \`System_Technical_Overview.pdf\` (architecture, database, workflows, services, limitations) and \`System_Turnover_Form.pdf\`${formPdf ? " (the official certification form, signed by hand at the handover)" : ""} |
 
 ## Try it
 

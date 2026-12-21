@@ -232,9 +232,9 @@ changes this folder. It leaves out `.env` files, keys, `node_modules`, builds,
 logs, uploads and AI coding-tool files (`AGENTS.md`, `.claude/`, …), then
 scans the copy for secrets and stops if it finds one.
 `--demo-dump` is optional: a `pg_dump` of a freshly seeded demo database.
-`--form` copies the official PGC turnover certification PDF, blank, into
-`03_Documentation/System_Turnover_Form.pdf`; the team fills it in and signs
-it by hand at the handover.
+`--form` copies a turnover certification PDF unchanged into
+`03_Documentation/System_Turnover_Form.pdf`: the official PGC form, blank or
+with its header typed in. The signatures are added by hand at the handover.
 `node docs/tools/scan-package.cjs <folder>` runs the scan alone, and
 `node docs/tools/check-api-doc.cjs` checks that `docs/API.md` lists every
 endpoint with the right roles.
