@@ -78,6 +78,10 @@ const EXCLUDE = [
   [/\.log$/i, "log"],
   [/(^|\/)(node_modules|dist|dev-dist|build|coverage|uploads|\.git)\//, "generated or private folder"],
   [/(^|\/)opencode\.json$/, "personal tool config"],
+  // AI coding-tool files: instructions and memory for the team's tools, not part
+  // of the system. Git ignores them too; this keeps them out if one is committed.
+  [/(^|\/)(AGENTS|CLAUDE|GEMINI)\.md$/, "AI tool instructions"],
+  [/(^|\/)(\.agents|\.claude|\.windsurf|\.cursor|graphify-out)\//, "AI tool folder"],
 ];
 const excluded = [];
 const files = tree.filter((e) => {

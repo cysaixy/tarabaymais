@@ -40,6 +40,8 @@ temp/
 .agents
 .claude
 .windsurf
+# Instructions for AI coding tools; the UX rules in it are in docs/UX_Guidelines.md
+AGENTS.md
 skills-lock.json
 
 backend/firebase-service-account.json

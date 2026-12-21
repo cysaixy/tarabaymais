@@ -184,7 +184,9 @@ Versions are the ones installed from the committed lock files.
 ├── docker-compose.yml           the local demo (section 1)
 ├── .env.example                 settings for the demo
 ├── .nvmrc                       Node 24
-├── docs/                        technical overview and turnover documents
+├── .gitignore
+├── vercel.json                  web app build on Vercel (section 11)
+├── docs/                        every other document (table below)
 ├── docker/auth-emulator/        Firebase Auth emulator image (demo only)
 ├── frontend/                    React web app (PWA)
 │   ├── src/pages/               screens: auth/, farmer/, technician/, officer/
@@ -203,18 +205,19 @@ Versions are the ones installed from the committed lock files.
     └── .env.example
 ```
 
-Other documents in the repository:
+Other documents, one per subject:
 
 | File | What |
 | --- | --- |
+| [`docs/System_Technical_Overview.md`](docs/System_Technical_Overview.md) | How the system is built: architecture, database tables and ERD, workflows, security, third-party services, known limitations |
 | [`docs/API.md`](docs/API.md) | Every API endpoint: who may call it, what to send, what comes back |
-| `AGENTS.md` | UX rules for farmer screens (Filipino, large buttons, offline first) |
-| [`backend/src/scripts/README.md`](backend/src/scripts/README.md) | Every backend script and what it touches |
-| [`docs/Smoke_Test.md`](docs/Smoke_Test.md) | Manual test steps on a real phone |
-| [`docs/turnover/`](docs/turnover/) | The turnover work log (`TURNOVER_PROGRESS.md`), its plan, decisions and open questions |
 | [`docs/Database.md`](docs/Database.md) | Database setup, migrations, error P3005, backup and restore |
-| `docs/history/` | Earlier working notes, kept for reference |
-| `docs/tools/` | Scripts that build the turnover package, its PDFs and the ERD (below) |
+| [`docs/UX_Guidelines.md`](docs/UX_Guidelines.md) | Rules for the screens: Filipino, large buttons, photo first, offline first |
+| [`docs/Smoke_Test.md`](docs/Smoke_Test.md) | Manual test steps on a real phone |
+| [`backend/src/scripts/README.md`](backend/src/scripts/README.md) | Every backend script and what it touches |
+| [`docs/turnover/`](docs/turnover/) | The turnover work log ([`TURNOVER_PROGRESS.md`](docs/turnover/TURNOVER_PROGRESS.md)), its plan, decisions and open questions |
+| [`docs/history/`](docs/history/README.md) | Earlier documents that the ones above replace, kept for reference, with what changed |
+| [`docs/tools/`](docs/tools/) | Scripts that build the turnover package, its PDFs and the ERD, and check `docs/API.md` against the code (below) |
 
 To build the turnover package (needs Edge or Chrome for the PDFs):
 
@@ -225,9 +228,12 @@ node docs/tools/build-package.cjs --team TeamTarabay --demo-dump tarabaymais_dem
 It copies the committed files into `../TeamTarabay_TarabayMais/`, outside
 this folder (`01_Source_Code`, `02_Database`, `03_Documentation`), and never
 changes this folder. It leaves out `.env` files, keys, `node_modules`, builds,
-logs and uploads, then scans the copy for secrets and stops if it finds one.
+logs, uploads and AI coding-tool files (`AGENTS.md`, `.claude/`, …), then
+scans the copy for secrets and stops if it finds one.
 `--demo-dump` is optional: a `pg_dump` of a freshly seeded demo database.
-`node docs/tools/scan-package.cjs <folder>` runs the scan alone.
+`node docs/tools/scan-package.cjs <folder>` runs the scan alone, and
+`node docs/tools/check-api-doc.cjs` checks that `docs/API.md` lists every
+endpoint with the right roles.
 
 ## 6. Running without Docker (development)
 
