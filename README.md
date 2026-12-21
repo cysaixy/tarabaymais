@@ -383,6 +383,7 @@ the turnover form.
 
 | Problem | What to do |
 | --- | --- |
+| `npm error code ECONNRESET` or `network aborted` during `docker compose up --build` | The internet connection dropped while packages were downloading. Run `docker compose up --build` again: Docker keeps the steps that already finished and continues from the one that failed. |
 | `port is already allocated` | Another program uses 8080, 3000 or 9099. Change the port in `.env` (section 7) and run `docker compose up --build`. |
 | `Cannot resolve environment variable: DATABASE_URL` from `prisma generate` | Set `DATABASE_URL` in `backend/.env` first. Generating never connects, so any well-formed URL works. |
 | `Module "@prisma/client" has no exported member …` | The database client isn't generated yet: run `npx prisma generate` in `backend/`. |
