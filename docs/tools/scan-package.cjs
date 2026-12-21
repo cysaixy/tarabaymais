@@ -37,6 +37,17 @@ const REVIEWED = [
       'Firebase web keys are public by design (docs/turnover/TURNOVER_PROGRESS.md, "Secrets to rotate")',
   },
 ];
+// A database URL counts only when its password is not a placeholder such as
+// [PASSWORD], <password>, YOUR_PASSWORD or your-db-password.
+const hasRealPassword = (url) => {
+  const password = url.replace(/^postgres(?:ql)?:\/\/[^:]+:/, "").replace(/@[^@]*$/, "");
+  const placeholder =
+    /^[[<{][^\]>}]*[\]>}]$/.test(password) || // [PASSWORD], <password>, {password}
+    /^[A-Z_-]*PASS(?:WORD)?[A-Z_-]*$/.test(password) || // PASSWORD, YOUR_DB_PASSWORD
+    /^(?:your|my)[-_][a-z_-]*$/i.test(password) || // your-password, your_db_pass
+    password === "password";
+  return !placeholder;
+};
 // A JWT counts only when its payload says it is a server key.
 const isSecretJwt = (token) => {
   try {
@@ -78,6 +89,7 @@ function scanFolder(out) {
     for (const [re, label] of SECRET) {
       for (const m of text.matchAll(re)) {
         if (label === "secret token (JWT)" && !isSecretJwt(m[0])) continue;
+        if (label === "hosted database URL with a password" && !hasRealPassword(m[0])) continue;
         const at = `${where}:${text.slice(0, m.index).split("\n").length} ${label}`;
         const hash = crypto.createHash("sha256").update(m[0]).digest("hex");
         const known = REVIEWED.find((r) => r.file === where && r.label === label && r.sha256 === hash);

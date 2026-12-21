@@ -212,7 +212,7 @@ Other documents in the repository:
 | [`backend/src/scripts/README.md`](backend/src/scripts/README.md) | Every backend script and what it touches |
 | [`docs/Smoke_Test.md`](docs/Smoke_Test.md) | Manual test steps on a real phone |
 | [`docs/turnover/`](docs/turnover/) | The turnover work log (`TURNOVER_PROGRESS.md`), its plan, decisions and open questions |
-| `backend/PRISMA_DEPLOYMENT_FIX.md` | Fixing migration error P3005 on an existing database (Render) |
+| [`docs/Database.md`](docs/Database.md) | Database setup, migrations, error P3005, backup and restore |
 | `docs/history/` | Earlier working notes, kept for reference |
 | `docs/tools/` | Scripts that build the turnover package, its PDFs and the ERD (below) |
 
@@ -323,6 +323,8 @@ web app is built with the API and emulator addresses, so run
   as applied. It does nothing on an empty or already tracked database.
 - Sample data: `npm run demo:seed` (section 6), or the Docker demo.
 - The ERD and table descriptions are in the technical overview.
+- Hosting it, changing the structure, backups and error fixes:
+  [`docs/Database.md`](docs/Database.md).
 
 ## 9. AI knowledge base
 
@@ -393,4 +395,4 @@ the turnover form.
 | The API refuses to start: "FIREBASE_AUTH_EMULATOR_HOST is set…" | The emulator only works with `NODE_ENV=development`. This is on purpose, so it can't be switched on in production. |
 | `npm run demo:seed` refuses to run | It runs only with `NODE_ENV=development` and a database on this machine or in Docker. This is on purpose. |
 | Migrations fail with "Connection url is empty" | Use a current copy of the code; an empty `DIRECT_URL=` line now counts as unset. |
-| Migration error P3005 ("The database schema is not empty") | The database has tables but no migration history. See `backend/PRISMA_DEPLOYMENT_FIX.md`. |
+| Migration error P3005 ("The database schema is not empty") | The database has tables but no migration history. See [`docs/Database.md`](docs/Database.md), section 4. |
