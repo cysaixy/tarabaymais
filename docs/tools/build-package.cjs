@@ -60,6 +60,10 @@ if (fs.existsSync(out) && fs.readdirSync(out).length > 0) {
   fail(`${out} already has files in it. Choose another --out folder, or empty it yourself first.`);
 }
 if (demoDump && !fs.existsSync(demoDump)) fail(`--demo-dump file not found: ${demoDump}`);
+const dumpVersion = demoDump
+  ? (fs.readFileSync(demoDump, "utf8").match(/Dumped by pg_dump version (\d+(?:\.\d+)?)/) || [])[1]
+  : undefined;
+if (demoDump && !dumpVersion) fail(`--demo-dump is not a plain pg_dump file: ${demoDump}`);
 if (formPdf) {
   if (!fs.existsSync(formPdf)) fail(`--form file not found: ${formPdf}`);
   if (fs.readFileSync(formPdf).subarray(0, 5).toString("latin1") !== "%PDF-") fail(`--form is not a PDF: ${formPdf}`);
@@ -190,7 +194,7 @@ createdb tarabaymais_demo
 psql -d tarabaymais_demo -f tarabaymais_demo.sql
 \`\`\`
 
-It was made with \`pg_dump\` 18 (plain format, no owners or grants), so it
+It was made with \`pg_dump\` ${dumpVersion} (plain format, no owners or grants), so it
 needs PostgreSQL 17 or newer with pgvector, and \`psql\` 17.6 or newer. All
 names and phone numbers in it are fictional.
 `
