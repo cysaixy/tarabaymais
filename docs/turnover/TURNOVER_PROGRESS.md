@@ -112,7 +112,11 @@ below written before then use the old names: `TURNOVER_PROGRESS.md`,
     `ab0c523..28e7ecf` (5 commits) and the record `d1eee2f`, local only.
     **Approved** on your "Approve Phase 8" (not pushed: no push was asked).
     See "Phase 8: documents" under Test results.
-  - Phase 10, the form, package and final report: started.
+  - Phase 10, the form, package and final report: started. The sample
+    numbers in `auth.service.ts` are now `0900 000 0000` (`bc0e254`, comment
+    only; lint clean, 235 / 235 tests). Waiting for the registered team name
+    and the official `PGC_DIC_2026_System_Turnover_Certification.pdf`: not
+    found in the project folder or Downloads on 2026-12-21.
 
 ## Safety rule setup
 
