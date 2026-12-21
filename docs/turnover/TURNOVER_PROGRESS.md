@@ -396,6 +396,18 @@ Firebase web keys are public by design.
 
 ## Pending
 
+- **Team items from Cyrus's checklist** (`docs/history/TURNOVER-CHECKLIST.md`,
+  moved there in Phase 8). Only the team can do these:
+  - Offer PA-ISD knowledge-transfer sessions: overview and architecture,
+    installation, the AI parts, deployment and operations.
+  - Walk through the documents with PA-ISD, and give a contact sheet with how
+    long the team can answer questions.
+  - Printed copies of the signed turnover form (one for the team, one for
+    PA-ISD); optionally a one-page summary, a slide deck or a short demo video.
+  - On the day: the printed form, the package on a USB drive or a link, a
+    laptop for a live demo, the team lead and one technical member.
+  - Afterwards: keep a signed copy, have PA-ISD confirm what it received, and
+    agree on how to reach the team.
 - **You:** run `docs/Smoke_Test.md` A1–C7 and fill in its results table.
   - The app URL and the farmer test numbers are already filled in.
   - Fill in the technician and officer test numbers, which are not in the

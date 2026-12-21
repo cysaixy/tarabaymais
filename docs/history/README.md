@@ -6,4 +6,10 @@ written, and the current documents replace them:
 | File | Written | Replaced by |
 | --- | --- | --- |
 | `INTEGRATION_MAP.md` | 29 October 2026, when the web app was first wired to the API | `FRONTEND_INTEGRATION_GUIDE.md` (endpoints) and `docs/System_Technical_Overview.md` (how the parts fit) |
+| `flowchart.md` | 28 September 2026 (Jotham Baquiran), the planned user flow as a Mermaid flowchart. Its labels are dated (for example Gemini 3.6). | `docs/System_Technical_Overview.md` (workflows and diagrams) |
+| `QUICK-START-GUIDE.md` | 21 December 2026 (Cyrus), a short setup guide. It asks for Node 20 or 22, gives a different health reply, has no Docker and tells PA-ISD to get the team's real keys. | `README.md`, sections 1 to 3 |
+| `TURNOVER-README.md` | 21 December 2026 (Cyrus), a longer setup and deployment guide. Same differences as the quick-start guide; it points to `backend/FRONTEND_INTEGRATION_GUIDE.md`, which never existed. | `README.md` |
+| `TECHNICAL-OVERVIEW.md` | 21 December 2026 (Cyrus), a short architecture summary (Node 20+, `text-embedding-004`, fewer tables, no ERD) | `docs/System_Technical_Overview.md` |
+| `TURNOVER-CHECKLIST.md` | 21 December 2026 (Cyrus), the team's handover checklist. Its open team items (knowledge-transfer sessions, printed copies, the day of the turnover) are copied to `docs/turnover/TURNOVER_PROGRESS.md`, under Pending. It mentions a `TEST-RESULTS.md` that does not exist. | `docs/turnover/TURNOVER_PROGRESS.md` |
+| `SYSTEM-TURNOVER-CERTIFICATION.md` | 21 December 2026 (Cyrus), a draft of the certification with Section A ticked by the team. It names files that do not exist (`ai.service.ts` in the backend, `auth.middleware.ts`, `frontend/src/services/api.ts`, `syncService.ts`). | `System_Turnover_Form` in Phase 10, from the official form |
 | `PHASE-1-ROLE-TESTS.md` | 3 December 2026, manual checks after officer and technician access was tightened | The access rules in the technical overview, section 4, and the API tests in `backend/src/test/` |
