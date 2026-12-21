@@ -22,8 +22,8 @@ export interface RegisterProfilePayload {
  * Normalizes a user-entered PH mobile number to E.164 (`+63XXXXXXXXXX`),
  * which is what Firebase Phone Auth expects.
  *
- * Accepts common local formats: "0917 584 9201", "09175849201",
- * "+639175849201", "639175849201".
+ * Accepts common local formats: "0900 000 0000", "09000000000",
+ * "+639000000000", "639000000000".
  */
 export const toE164PH = (input: string): string => {
   const digits = input.replace(/\D/g, "");
