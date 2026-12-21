@@ -162,6 +162,10 @@ below written before then use the old names: `TURNOVER_PROGRESS.md`,
   - The package's `01_Source_Code` was built before this commit, so its
     `docker-compose.yml` and `.env.example` have no `GEMINI_MODEL`.
   - This record was pushed right after, the same way.
+- 2026-12-22: package cleanup on `turnover/package-cleanup`, local only.
+  Tag `v1.1-docker-ready` on `7c686be`, local only. Step 1 (inventory)
+  approved; Step 2 (internal files out) done and waiting for approval. See
+  "Cleanup Step 2" under Test results.
 
 ## Safety rule setup
 
@@ -509,6 +513,10 @@ Firebase web keys are public by design.
 | The official PGC form goes in the package with the header and Section A typed in, as an update appended to the original file (its bytes kept); the date, the "signed" box and the signatures by hand | 10 |
 | Package folder `TeamTarabayMais_TarabayMais`, the registered team name | 10 |
 | The demo dump comes from a fresh database (migrations and seed only), not from one the checks signed in to | 10 |
+| Internal working files leave git for `../TarabayMais_internal_archive/` (exact copies; the tag `v1.1-docker-ready` keeps them too). Only this log stays, in `docs/internal/`, because the cleanup steps still record here; the package script leaves the folder out | Cleanup 2 |
+| The screen rules (`docs/UX_Guidelines.md`) become a table in the overview, section 3; two frontend comments point there (comment-only change, approved) | Cleanup 2 |
+| `docs/tools/` stays in the repo and out of the package: the cleanup steps need it | Cleanup 2 |
+| `AGENTS.md`, `opencode.json`, `.claude/` stay in place (git-ignored, never packaged) so the AI tools keep working; copies in the archive | Cleanup 2 |
 
 ## Test results
 
@@ -804,6 +812,32 @@ node docs/tools/build-package.cjs --team TeamTarabayMais \
 | Package code vs. what ran in Docker | Identical except documents (`README.md`, the overview, this log) and the package script |
 | From a clean copy of the package, no `.env`: `npm ci`, builds, tests | Backend: 631 packages, build passes (placeholder `DATABASE_URL`), tests **204 / 204**. Frontend: lint clean, tests **235 / 235** (37 files), build passes. npm 11 skipped the same 3 install scripts as in Phase 9. |
 | Clean-up | The test stack's containers, volume, network and 3 images removed. Your `tarabaymais_db-data` volume was not touched. |
+
+### Cleanup Step 2: internal files out, 2026-12-22
+
+Branch `turnover/package-cleanup`, local only, from `main` at `7c686be`
+(tag `v1.1-docker-ready`, local). Step 1's inventory and its four decisions
+were approved ("Where each decision lands", Cleanup 2). Commits `2dac418`
+(moves and link fixes), `19f62e5` (screen rules into the overview),
+`0c33e17` (`docs/tools/check-links.cjs`). Repo docs now: `README.md`,
+`docs/System_Technical_Overview.md`, `docs/diagrams/`, `docs/Database.md`,
+`docs/API.md`; plus `docs/tools/` and this log.
+
+| Check | Before (`7c686be`) | After (`0c33e17`) |
+| --- | --- | --- |
+| Backend type check, build | Pass, pass | Pass, pass |
+| Backend tests | 204 / 204 | 204 / 204 |
+| Backend lint | Not configured | Not configured |
+| Frontend type check, lint | Pass, 0 problems | Pass, 0 problems |
+| Frontend tests | 235 / 235 (37 files), 52 s | 235 / 235 (37 files), 32 s, twice. The first two runs timed out (7 tests, then 1 other, each "timed out in 5000ms", 100 to 112 s) while other programs held the CPU at about 71%; with a 20 s limit, 235 / 235 |
+| Frontend build | Pass; `index-CeyUw9e1.js` 511.81 kB, 92 precache entries | Identical: same file hash, size and entries |
+| `check-api-doc.cjs` | 63 endpoints match | 63 endpoints match |
+| `docker compose build` | 3 images built | 3 images built; the frontend image rebuilt (its `COPY` and build steps ran, not cached) |
+| `check-links.cjs` | 27 problems: 23 inside `docs/history/` and `docs/turnover/`, 2 old file names in `API.md` and `Database.md`, 2 for the optional `docs/System_Turnover_Form.md` (now allowed) | 0 problems (5 Markdown files, 417 other files). It caught a broken anchor and a missing file in a test change, undone. |
+| Frontend code change | — | Two comments only (`CaseConversation.tsx`, `OfflineBanner.tsx`); 0 non-comment lines changed |
+
+The archive `../TarabayMais_internal_archive/` holds 20 files, each checked
+byte for byte against the original, plus its `README.md`.
 
 ### Final report: the 8 PA-ISD checks
 
