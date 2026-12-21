@@ -1,10 +1,9 @@
 # TarabayMais API
 
 The backend's HTTP API, for developers who maintain the app or build on it.
-It merges and replaces the earlier `FRONTEND_INTEGRATION_GUIDE.md` and
-`backend/OFFICER_API_DOCS.md` (both kept in `docs/history/`). Every path,
-role, field and limit below was checked against the code in `backend/src/`
-on 21 December 2026. When the two disagree, the code is right.
+It replaces the team's earlier API guides. Every path, role, field and limit
+below was checked against the code in `backend/src/` on 21 December 2026.
+When the two disagree, the code is right.
 
 - [1. Basics](#1-basics)
 - [2. All endpoints](#2-all-endpoints)

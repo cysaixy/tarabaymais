@@ -1,9 +1,9 @@
 # TarabayMais database
 
 How to set up, change, back up and repair the database. It replaces the
-earlier `DATABASE-SETUP.md` and `backend/PRISMA_DEPLOYMENT_FIX.md` (both kept
-in `docs/history/`). The tables, the ERD and what each table holds are in the
-technical overview, [section 6](System_Technical_Overview.md#6-database).
+team's earlier database guides. The tables, the ERD and what each table
+holds are in the technical overview,
+[section 6](System_Technical_Overview.md#6-database).
 
 - [1. What it is](#1-what-it-is)
 - [2. Getting a database](#2-getting-a-database)

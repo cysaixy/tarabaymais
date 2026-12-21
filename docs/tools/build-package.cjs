@@ -93,6 +93,8 @@ const EXCLUDE = [
   [/\.log$/i, "log"],
   [/(^|\/)(node_modules|dist|dev-dist|build|coverage|uploads|\.git)\//, "generated or private folder"],
   [/(^|\/)opencode\.json$/, "personal tool config"],
+  // The team's turnover work log; internal, never handed over.
+  [/^docs\/internal\//, "internal working file"],
   // AI coding-tool files: instructions and memory for the team's tools, not part
   // of the system. Git ignores them too; this keeps them out if one is committed.
   [/(^|\/)(AGENTS|CLAUDE|GEMINI)\.md$/, "AI tool instructions"],

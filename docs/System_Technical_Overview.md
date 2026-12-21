@@ -427,8 +427,11 @@ their area.
 - **Secrets.** All secrets live in environment variables. The `.env` files are
   git-ignored and kept out of Docker images by `.dockerignore`.
   - The turnover scanned the full git history (Phase 0 and 20 December 2026)
-    and found no production secret. See `docs/turnover/TURNOVER_PROGRESS.md`, "Secrets to
-    rotate".
+    and found no production secret. The Firebase web key in
+    `frontend/src/firebase.ts` belongs to the demo project
+    (`tarabay-mais-demo`), and Firebase web keys are public by design. An old
+    commit holds a password for one developer's local database only; that
+    developer should change it.
 - **Database.** Row-level security is on for every table (section 6). Scripts
   that write demo or setup data refuse a non-local database.
 - **AI cost.** There are per-user daily limits on scans and chat.
@@ -490,7 +493,7 @@ code's ownership and terms.
 - Offline use needs one sign-in with signal first. The one-time code needs SMS.
 - Weather, place search and map tiles need internet.
 - Keeping the sign-in offline can only be checked on a real phone. That test
-  is in `docs/Smoke_Test.md` (A12) and was still pending at turnover.
+  (reopening the app with no signal) was still pending at turnover.
 
 **Hosting and operations**
 
@@ -526,13 +529,13 @@ code's ownership and terms.
 
 ## 11. Open items
 
-From `docs/turnover/TURNOVER_PROGRESS.md` at the time of writing:
+Still open at the time of writing:
 
 | Item | Owner |
 | --- | --- |
 | Which accounts PA-ISD receives (Firebase, Supabase, Gemini, Vercel, Render), and which it recreates | Team, PA-ISD |
 | The project's license and ownership terms (section 9) | Team, PA-ISD |
 | Open-Meteo terms for government use, and the react-leaflet license review | PA-ISD |
-| Real-phone test (`docs/Smoke_Test.md`), including offline reopening | Team |
+| Real-phone test, including reopening the app offline | Team |
 | Render: no `NODE_VERSION` override, or one set to 24 | Team |
 | The Firebase, Supabase and Render plans in use | Team |

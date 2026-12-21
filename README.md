@@ -213,10 +213,7 @@ Other documents, one per subject:
 | [`docs/API.md`](docs/API.md) | Every API endpoint: who may call it, what to send, what comes back |
 | [`docs/Database.md`](docs/Database.md) | Database setup, migrations, error P3005, backup and restore |
 | [`docs/UX_Guidelines.md`](docs/UX_Guidelines.md) | Rules for the screens: Filipino, large buttons, photo first, offline first |
-| [`docs/Smoke_Test.md`](docs/Smoke_Test.md) | Manual test steps on a real phone |
 | [`backend/src/scripts/README.md`](backend/src/scripts/README.md) | Every backend script and what it touches |
-| [`docs/turnover/`](docs/turnover/) | The turnover work log ([`TURNOVER_PROGRESS.md`](docs/turnover/TURNOVER_PROGRESS.md)), its plan, decisions and open questions |
-| [`docs/history/`](docs/history/README.md) | Earlier documents that the ones above replace, kept for reference, with what changed |
 | [`docs/tools/`](docs/tools/) | Scripts that build the turnover package, its PDFs and the ERD, and check `docs/API.md` against the code (below) |
 
 To build the turnover package (needs Edge or Chrome for the PDFs):

@@ -2,7 +2,16 @@
 
 Read this file first in every new session. The task and rules are in
 `TarabayMais_Turnover_Agent_Plan.md`, and the scan results and work list are
-in `REFACTOR_PLAN.md`, both in this folder (`docs/turnover/`).
+in `REFACTOR_PLAN.md`.
+
+On 2026-12-22 (cleanup Step 2) this log moved to `docs/internal/`, the only
+internal file left in git; the package script leaves that folder out. The
+other working files are now outside the repository, in
+`../TarabayMais_internal_archive/` (same folder names; its `README.md` lists
+them): `docs/history/`, the agent plan and `REFACTOR_PLAN.md` (were in
+`docs/turnover/`), `docs/Smoke_Test.md` and `docs/UX_Guidelines.md`. They can
+also be restored from git with the tag `v1.1-docker-ready`. Paths in older
+entries below are as they were then.
 
 On 2026-12-21 (Phase 8) the documents moved out of the project root. Entries
 below written before then use the old names: `TURNOVER_PROGRESS.md`,
