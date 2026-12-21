@@ -109,8 +109,10 @@ below written before then use the old names: `TURNOVER_PROGRESS.md`,
     troubleshooting row, fixed in `6b13230`, `c99c102`, `e4cfdb0` and
     `40b1075`.
   - Phase 8, the document moves and merges, on your "Start Phase 8":
-    `ab0c523..28e7ecf` (5 commits), local only. **Waiting for your
-    approval.** See "Phase 8: documents" under Test results.
+    `ab0c523..28e7ecf` (5 commits) and the record `d1eee2f`, local only.
+    **Approved** on your "Approve Phase 8" (not pushed: no push was asked).
+    See "Phase 8: documents" under Test results.
+  - Phase 10, the form, package and final report: started.
 
 ## Safety rule setup
 
