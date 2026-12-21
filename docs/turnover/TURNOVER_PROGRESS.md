@@ -2,7 +2,13 @@
 
 Read this file first in every new session. The task and rules are in
 `TarabayMais_Turnover_Agent_Plan.md`, and the scan results and work list are
-in `REFACTOR_PLAN.md`.
+in `REFACTOR_PLAN.md`, both in this folder (`docs/turnover/`).
+
+On 2026-12-21 (Phase 8) the documents moved out of the project root. Entries
+below written before then use the old names: `TURNOVER_PROGRESS.md`,
+`REFACTOR_PLAN.md` and the agent plan are now in `docs/turnover/`,
+`SMOKE_TEST.md` is `docs/Smoke_Test.md`, and the rest is listed in
+`docs/history/README.md`.
 
 ## Current state
 
@@ -31,7 +37,7 @@ in `REFACTOR_PLAN.md`.
   to phase 3"). The Low items start on your go-ahead.
 - Pushed on 2026-12-20 on your "push it" (`e0dd2c1..58c17ca`, 26 commits):
   B3, the startup-script fix, docs, Phase 3 Medium and the hand checks
-  (`SMOKE_TEST.md` Run 4).
+  (`docs/Smoke_Test.md` Run 4).
   - It was a fast-forward with no conflicts. No secrets or phone numbers were
     in the changes.
   - `main` was not touched (`6883919`), and the tag still points to
@@ -130,7 +136,7 @@ in `REFACTOR_PLAN.md`.
 - Phase 0 pushed to `cysaixy/tarabaymais` (branch and tag), 2026-12-19.
 
 - Phase 1 (2026-12-19). Tests only; no app code was changed.
-  - `SMOKE_TEST.md`: a hands-on checklist for farmer, technician and officer,
+  - `docs/Smoke_Test.md`: a hands-on checklist for farmer, technician and officer,
     including offline logging, reopening the app offline while signed in,
     and sync.
   - `backend/src/test/harness.ts`: runs the real routes in memory with a fake
@@ -182,7 +188,7 @@ in `REFACTOR_PLAN.md`.
 - Smoke test Run 1 (2026-12-19, no phone): the real backend ran on a throwaway
   Postgres with the pretend sign-in. B1 is confirmed fixed on a real
   database, B2 is confirmed, and B3 was found. Results are in
-  `SMOKE_TEST.md`. The local backend and the throwaway database were removed
+  `docs/Smoke_Test.md`. The local backend and the throwaway database were removed
   afterwards.
   - Local only: `DEMO_FARMER_PHONES` was added to this machine's
     `backend/.env` (git-ignored) with the two numbers, so local behavior is
@@ -390,7 +396,7 @@ Firebase web keys are public by design.
 
 ## Pending
 
-- **You:** run `SMOKE_TEST.md` A1–C7 and fill in its results table.
+- **You:** run `docs/Smoke_Test.md` A1–C7 and fill in its results table.
   - The app URL and the farmer test numbers are already filled in.
   - Fill in the technician and officer test numbers, which are not in the
     repo.
@@ -500,8 +506,8 @@ would do, plus your "did you check what needed?".
 | --- | --- |
 | Startup step on the live DB, check-only (`--check`), with `DIRECT_URL` and with `DATABASE_URL` alone | "Migration history is in place: no baseline needed." Read-only. |
 | Startup step when the DB can't be reached | Before `a4bbf8c`: exit 1, so the backend wouldn't start. Now: warns and continues; `migrate deploy` then fails with P1001, as before H1. |
-| Startup, then the current backend, on a copy of production's structure and history (no data) | 12/12, see `SMOKE_TEST.md` Run 3 |
-| What the 2026-12-20 push (`58c17ca`) triggered | Vercel preview builds of `turnover/main` for both Vercel projects, both successful (07:13 and 07:15 UTC). No production deploy on Vercel: `main` is still `6883919`. Render posts nothing to GitHub (on `main` or this branch), so whether it deploys this branch is still the `TODO` below. If it does, B3 and B2 apply at startup; both were checked safe on production's structure the same day (`SMOKE_TEST.md` Run 4). |
+| Startup, then the current backend, on a copy of production's structure and history (no data) | 12/12, see `docs/Smoke_Test.md` Run 3 |
+| What the 2026-12-20 push (`58c17ca`) triggered | Vercel preview builds of `turnover/main` for both Vercel projects, both successful (07:13 and 07:15 UTC). No production deploy on Vercel: `main` is still `6883919`. Render posts nothing to GitHub (on `main` or this branch), so whether it deploys this branch is still the `TODO` below. If it does, B3 and B2 apply at startup; both were checked safe on production's structure the same day (`docs/Smoke_Test.md` Run 4). |
 | What the 2026-12-19 push triggered | Vercel preview builds of `turnover/main` for both Vercel projects, both successful. No production deploy: `main` is still `6883919`. |
 | Render: which branch it deploys, env vars | Not checked: needs a Render sign-in (`TODO`) |
 | Secrets in all git history | None of the current secrets; see "Secrets to rotate" |
@@ -526,7 +532,7 @@ the next one; these are the totals. Backend runs had `.env` moved aside.
 | Screens before and after M1 | — | Identical HTML: 21 farm-dialog states, 58 technician-page states, 6 scanner states |
 
 Hand checks after Phase 3 Medium, 2026-12-20 (your "check this"). Details are
-in `SMOKE_TEST.md` Run 4 and `REFACTOR_PLAN.md` (M4 results).
+in `docs/Smoke_Test.md` Run 4 and `REFACTOR_PLAN.md` (M4 results).
 
 | Item | Result |
 | --- | --- |
@@ -676,7 +682,7 @@ docker compose up --build
   (Firebase, Supabase, Gemini, Vercel, Render). Work goes ahead assuming
   source code only, so this blocks nothing.
 - `TODO` (team): the technician and officer Firebase test numbers for
-  `SMOKE_TEST.md`. The app URL and the farmer numbers are filled in.
+  `docs/Smoke_Test.md`. The app URL and the farmer numbers are filled in.
 - Render cold start: the backend took 2 min 20 s to answer after being idle.
   This is worth documenting as a known limitation in Phase 5 (free hosting
   tier).

@@ -110,7 +110,7 @@ codes in this file; number plus code is enough to sign in to the live app.
 
 Announcements are not tested here. The backend has
 `POST /officer/announcements` and `GET /notifications/announcements`, but no
-screen in the app uses them yet (see `REFACTOR_PLAN.md`, L10).
+screen in the app uses them yet (see `turnover/REFACTOR_PLAN.md`, L10).
 
 ---
 
@@ -141,7 +141,7 @@ This covers the server side of A11–A15 and B4, not the screens.
 
 | Check | Result | Notes |
 | --- | --- | --- |
-| Fresh database built from the migrations | ❌ | Every signed-in request failed: `users.password_hash` does not exist. The migrations are missing 5 changes that the code expects (**B3** in `REFACTOR_PLAN.md`). They were added to the throwaway database to continue. Fixed by B3 (Run 2). |
+| Fresh database built from the migrations | ❌ | Every signed-in request failed: `users.password_hash` does not exist. The migrations are missing 5 changes that the code expects (**B3** in `turnover/REFACTOR_PLAN.md`). They were added to the throwaway database to continue. Fixed by B3 (Run 2). |
 | A11–A14 offline observation (HIGH), activity and damage report synced | ✅ | All 3 `SUCCESS`. Cost saved as 350.00, date taken from the phone's time. |
 | A15 same batch sent again (dropped connection) | ✅ / ❌ | Observation saved **once**, 1 case (B1 fixed). Activity and damage report saved **twice** (B2); the damage report also made a 2nd damage case and a 2nd technician alert. |
 | Photo observation path sent twice | ✅ | Saved once, 1 case; the repeat got the same 201 answer. |

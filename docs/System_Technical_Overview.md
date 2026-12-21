@@ -427,7 +427,7 @@ their area.
 - **Secrets.** All secrets live in environment variables. The `.env` files are
   git-ignored and kept out of Docker images by `.dockerignore`.
   - The turnover scanned the full git history (Phase 0 and 20 December 2026)
-    and found no production secret. See `TURNOVER_PROGRESS.md`, "Secrets to
+    and found no production secret. See `docs/turnover/TURNOVER_PROGRESS.md`, "Secrets to
     rotate".
 - **Database.** Row-level security is on for every table (section 6). Scripts
   that write demo or setup data refuse a non-local database.
@@ -496,7 +496,7 @@ code's ownership and terms.
 - Offline use needs one sign-in with signal first. The one-time code needs SMS.
 - Weather, place search and map tiles need internet.
 - Keeping the sign-in offline can only be checked on a real phone. That test
-  is in `SMOKE_TEST.md` (A12) and was still pending at turnover.
+  is in `docs/Smoke_Test.md` (A12) and was still pending at turnover.
 
 **Hosting and operations**
 
@@ -532,14 +532,14 @@ code's ownership and terms.
 
 ## 11. Open items
 
-From `TURNOVER_PROGRESS.md` at the time of writing:
+From `docs/turnover/TURNOVER_PROGRESS.md` at the time of writing:
 
 | Item | Owner |
 | --- | --- |
 | Which accounts PA-ISD receives (Firebase, Supabase, Gemini, Vercel, Render), and which it recreates | Team, PA-ISD |
 | The project's license and ownership terms (section 9) | Team, PA-ISD |
 | Open-Meteo terms for government use, and the react-leaflet license review | PA-ISD |
-| Real-phone test (`SMOKE_TEST.md`), including offline reopening | Team |
+| Real-phone test (`docs/Smoke_Test.md`), including offline reopening | Team |
 | Render: no `NODE_VERSION` override, or one set to 24 | Team |
 | The observation-history AI label fix (section 10) | Team approval |
 | The Firebase, Supabase and Render plans in use | Team |

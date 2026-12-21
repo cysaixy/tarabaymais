@@ -34,7 +34,7 @@ const REVIEWED = [
     sha256: "61a39cd3e95930f2202f7d270ab57ea42ae63bc8c334fce256ec73ad1538989c",
     why:
       "the Firebase web key of the demo project tarabay-mais-demo, used when VITE_FIREBASE_API_KEY is unset; " +
-      'Firebase web keys are public by design (TURNOVER_PROGRESS.md, "Secrets to rotate")',
+      'Firebase web keys are public by design (docs/turnover/TURNOVER_PROGRESS.md, "Secrets to rotate")',
   },
 ];
 // A JWT counts only when its payload says it is a server key.
