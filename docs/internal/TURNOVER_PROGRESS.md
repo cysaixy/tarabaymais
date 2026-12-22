@@ -162,14 +162,15 @@ below written before then use the old names: `TURNOVER_PROGRESS.md`,
   - The package's `01_Source_Code` was built before this commit, so its
     `docker-compose.yml` and `.env.example` have no `GEMINI_MODEL`.
   - This record was pushed right after, the same way.
-- 2026-12-22: package cleanup on `turnover/package-cleanup`, local only.
-  Tag `v1.1-docker-ready` on `7c686be`, local only. Step 1 (inventory)
+- 2026-12-22: package cleanup on `turnover/package-cleanup`.
+  Tag `v1.1-docker-ready` on `7c686be`. Step 1 (inventory)
   approved; Step 2 (internal files out) approved; Step 3 (overview against
   the official list) approved; Step 4 (turnover form) approved, with the
   team name TeamTarabayMais; Step 5 (package) approved; Step 6 (final test)
   approved, with the package as it is. It found wrong claims in the documents,
-  so the package was rebuilt from `c7e38b3`. All six steps are done. Not
-  pushed: no push was asked.
+  so the package was rebuilt from `c7e38b3`. All six steps are done.
+  Pushed the same day, as requested: this branch, the tag, and `main` as a
+  fast-forward from `7c686be` (no force, nothing rewritten).
   See "Cleanup Step 2" to "Cleanup Step 6" under Test results.
 
 ## Safety rule setup
