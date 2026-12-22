@@ -164,8 +164,9 @@ below written before then use the old names: `TURNOVER_PROGRESS.md`,
   - This record was pushed right after, the same way.
 - 2026-12-22: package cleanup on `turnover/package-cleanup`, local only.
   Tag `v1.1-docker-ready` on `7c686be`, local only. Step 1 (inventory)
-  approved; Step 2 (internal files out) done and waiting for approval. See
-  "Cleanup Step 2" under Test results.
+  approved; Step 2 (internal files out) approved; Step 3 (overview against
+  the official list) done and waiting for approval. See "Cleanup Step 2" and
+  "Cleanup Step 3" under Test results.
 
 ## Safety rule setup
 
@@ -517,6 +518,9 @@ Firebase web keys are public by design.
 | The screen rules (`docs/UX_Guidelines.md`) become a table in the overview, section 3; two frontend comments point there (comment-only change, approved) | Cleanup 2 |
 | `docs/tools/` stays in the repo and out of the package: the cleanup steps need it | Cleanup 2 |
 | `AGENTS.md`, `opencode.json`, `.claude/` stay in place (git-ignored, never packaged) so the AI tools keep working; copies in the archive | Cleanup 2 |
+| The overview keeps its numbering; a contents table maps each section to the official item, so no links break | Cleanup 3 |
+| Screenshots live in `docs/diagrams/screens/`, inside the approved `docs/diagrams/`; the three phone screens are one image so the PDF stays short | Cleanup 3 |
+| Bugs found while checking (the stage mismatch) are documented, not fixed: no application code in this cleanup | Cleanup 3 |
 
 ## Test results
 
@@ -838,6 +842,40 @@ were approved ("Where each decision lands", Cleanup 2). Commits `2dac418`
 
 The archive `../TarabayMais_internal_archive/` holds 20 files, each checked
 byte for byte against the original, plus its `README.md`.
+
+### Cleanup Step 3: overview against the official list, 2026-12-22
+
+Commits `2a9bdd5` (fixes) and `384e15d` ("How to verify"). Docs only; no
+code changed.
+
+| Official section | Overview | Present | Accurate against the code | Fixed |
+| --- | --- | --- | --- | --- |
+| 1. System overview | 1 | Yes | Yes (29 places in `municipalities.ts`) | — |
+| 2. Technology stack | 2 | Yes | All versions match the lock files, Dockerfiles and `.nvmrc`, except `@prisma/adapter-pg` (7.10, not 7.9) | Version |
+| 3. System features | 3 | Yes | Every route in `AppRouter.tsx`; all 7 dashboard tabs | — |
+| 4. User roles and access | 4 | Yes | `authorize()` on knowledge, AI review, account changes; role and suspension read from the database | — |
+| 5. System architecture | 5 | Yes | Route prefixes, rate limits (60 and 300 per 15 min), health check, diagram labels | — |
+| 6. Database structure | 6 | Yes | 16 tables, 9 enums, 768-dim vectors, 20 migrations; demo seed 208 rows in 14 tables (counted in Docker) | Seed: `NODE_ENV` development or test |
+| 7. System workflow | 7 | Yes | Mostly. Staff land on `/technician`, not `/officer/dashboard`; the farmer's home has its own 4-stage rule; sync also answers `ORPHANED`; `/officer/exports` is a web page, not an API route | All four |
+| 8. Third-party services | 9 | Yes | Licence table matches the lock files (only `buffers` has no licence at all) | — |
+| 9. Known limitations | 10, 11 | Yes | Missing 4 known bugs: the stage mismatch (new), the healthy scan saved as HIGH, upload errors as 500, `history=false` | "Known bugs, not fixed" table |
+
+Also: the header no longer names `turnover/main` and is dated 22 December;
+the contents are a table mapping each section to the official item (8 and 9
+are sections 9 and 10, not renumbered); section 8 (Security) says the
+emulator is allowed with `NODE_ENV` development or test.
+
+"How to verify" (section 12): demo logins, 12 checks, 3 images in
+`docs/diagrams/screens/` (a farmer phone strip, the technician's Buod, the
+officer's Pinsala). Taken with headless Edge from a clean Docker demo of
+`07ac218` (project `tarabaymais-verify`, fresh volumes, no `.env`; up in
+104 s; removed afterwards with its volumes and images). Seen working there:
+health check, the three sign-ins, the farmer's Tahanan and Talaan, the
+technician's Buod (Baggao), the officer's Buod (province, with Kaalaman) and
+Pinsala. Checks 6, 7, 9, 10 and 12 were checked against the code and were
+run in Phases 9 and 10; not clicked again today. The scanner screenshot was
+left out: headless Edge has no camera, so it only showed the camera
+message. Link check clean; the overview's PDF renders (18 pages, 1.1 MB).
 
 ### Final report: the 8 PA-ISD checks
 
