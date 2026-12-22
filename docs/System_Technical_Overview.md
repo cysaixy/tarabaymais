@@ -4,8 +4,8 @@
 | --- | --- |
 | System | TarabayMais, a corn-farming assistant for Cagayan, Region II |
 | Prepared for | PA-ISD, as part of the system turnover |
-| Source | Branch `turnover/main` of the TarabayMais repository |
-| Date | 20 December 2026 |
+| Source | The TarabayMais repository. The turnover package's `README.md` names the exact commit. |
+| Date | 22 December 2026 |
 | How to install and run | `README.md` in the source code |
 
 This document describes how the system is built. Every fact here was checked
@@ -14,17 +14,19 @@ in section 11.
 
 ## Contents
 
-1. [System overview](#1-system-overview)
-2. [Technology stack and versions](#2-technology-stack-and-versions)
-3. [Features](#3-features)
-4. [User roles and access](#4-user-roles-and-access)
-5. [Architecture](#5-architecture)
-6. [Database](#6-database)
-7. [Workflows](#7-workflows)
-8. [Security](#8-security)
-9. [Third-party services and licenses](#9-third-party-services-and-licenses)
-10. [Known limitations](#10-known-limitations)
-11. [Open items](#11-open-items)
+| Section | PA-ISD checklist item |
+| --- | --- |
+| 1. [System overview](#1-system-overview) | 1. System overview |
+| 2. [Technology stack and versions](#2-technology-stack-and-versions) | 2. Technology stack |
+| 3. [Features](#3-features) | 3. System features |
+| 4. [User roles and access](#4-user-roles-and-access) | 4. User roles and access |
+| 5. [Architecture](#5-architecture) | 5. System architecture |
+| 6. [Database](#6-database) | 6. Database structure |
+| 7. [Workflows](#7-workflows) | 7. System workflow |
+| 8. [Security](#8-security) | (extra) |
+| 9. [Third-party services and licenses](#9-third-party-services-and-licenses) | 8. Third-party services |
+| 10. [Known limitations](#10-known-limitations) | 9. Known limitations |
+| 11. [Open items](#11-open-items) | 9. Known limitations (what is still undecided) |
 
 ## 1. System overview
 
@@ -79,7 +81,7 @@ Versions are the ones installed from the committed lock files
 | | lucide-react | 1.49 | Icons |
 | API | Express | 5.2 | HTTP server |
 | | TypeScript | 7.0 | Type checking and build |
-| | Prisma (with `@prisma/adapter-pg`, `pg`) | 7.9 | Database access and migrations |
+| | Prisma (with `@prisma/adapter-pg`, `pg`) | 7.9 (adapter 7.10, `pg` 8.23) | Database access and migrations |
 | | zod | 4.6 | Checking settings and request bodies |
 | | helmet, cors, express-rate-limit | 8.3, 2.8, 8.7 | HTTP security headers, allowed origins, rate limits |
 | | firebase-admin | 14.3 | Checking sign-in tokens, roles, push |
@@ -288,8 +290,8 @@ Enums: `Role`, `CropStatus`, `ActivityType`, `SeverityLevel`, `CaseStatus`,
 
 **Sample data:** `npm run demo:seed` (`backend/src/scripts/seedDemo.ts`) loads
 fictional data covering every screen. It adds 208 rows in 14 tables and three
-demo logins. It runs only with `NODE_ENV=development` and a database on the
-same machine or in Docker.
+demo logins. It runs only with `NODE_ENV` set to `development` or `test`, and
+a database on the same machine or in Docker.
 
 ## 7. Workflows
 
@@ -299,8 +301,9 @@ same machine or in Docker.
    code by SMS. The Docker demo uses the Auth emulator instead, which shows the
    code in its log.
 2. The app receives a Firebase ID token and calls `GET /auth/me`.
-3. A known user goes to their area: `/farmer`, `/technician` or
-   `/officer/dashboard`.
+3. A known farmer goes to `/farmer`. Technicians and officers go to
+   `/technician`, a dashboard that adapts to the role (`/officer/dashboard`
+   shows the same screen).
 4. A new person goes to `/onboarding`:
    1. names and RSBSA number (`POST /auth/sync`, which creates the user as a
       farmer);
@@ -311,20 +314,34 @@ same machine or in Docker.
 
 ### Crop timeline
 
-The growth stage comes from the days after planting of the active crop cycle
-(`backend/src/lib/growthStage.ts`):
+The growth stage comes from the days after planting of the active crop
+cycle. There are two rules.
+
+**Staff dashboards** use the API's rule (`backend/src/lib/growthStage.ts`,
+computed in SQL). Its six stages are shown as four groups:
+
+| Days after planting | Stage (API) | Shown as |
+| --- | --- | --- |
+| up to 30 | Seedling | Pagtatanim |
+| up to 60 | Vegetative | Paglago |
+| up to 80 | Tasseling | Pagbubunga |
+| up to 100 | Silking | Pagbubunga |
+| up to 120 | Grain fill | Pagbubunga |
+| more than 120 | Harvest-ready | Pag-ani |
+
+**The farmer's home screen** works the stage out in the browser
+(`frontend/src/lib/farmerStage.ts`), with other limits and harvest expected
+at day 110:
 
 | Days after planting | Stage |
 | --- | --- |
-| up to 30 | Seedling |
-| up to 60 | Vegetative |
-| up to 80 | Tasseling |
-| up to 100 | Silking |
-| up to 120 | Grain fill |
-| more than 120 | Harvest-ready |
+| 0 to 14 | Pagtatanim |
+| 15 to 45 | Paglago |
+| 46 to 90 | Pagbubunga |
+| 91 and later | Pag-ani |
 
-The dashboard shows the stage with stage-based advice. Dashboards group farms
-by the same rule, computed in SQL.
+The weather advice on that screen uses a finer five-stage label from the
+same file. The two rules disagree for some fields (section 10).
 
 ### Plant scanner
 
@@ -405,17 +422,19 @@ The Docker demo starts with no documents (README section 9).
    `POST /sync`.
 3. The API saves each action on its own and answers per action:
    - `SUCCESS`;
+   - `ORPHANED`, when the farm or crop cycle it belongs to no longer exists;
    - `FAILED`, with a short Filipino reason. Unexpected errors are logged on
      the server only.
 4. An action sent twice is saved once (idempotency keys on observations,
    activities and damage reports).
-5. Failed actions stay in the queue, with their reason, for another try.
+5. Successful actions leave the phone. The others stay in the queue, with
+   their reason, for the farmer to see and try again.
 
 ### Reports and exports
 
 Technicians and officers download damage reports for a date range as Excel,
-CSV or PDF (`/analytics/export`, `/officer/exports`). The data is limited to
-their area.
+CSV or PDF, from the "Ulat" tab (`GET /analytics/export`). The data is
+limited to their area.
 
 ### Notifications and announcements
 
@@ -430,8 +449,8 @@ their area.
   The role always comes from the database.
   - Simulated sign-in exists for local development only, and only with
     `NODE_ENV` set to `development` or `test`.
-  - The Auth emulator is refused unless `NODE_ENV` is `development`, and the
-    web app connects to it only in a `--mode demo` build.
+  - The Auth emulator is refused unless `NODE_ENV` is `development` or
+    `test`, and the web app connects to it only in a `--mode demo` build.
 - **Access.** Every route checks the role. Staff queries are limited to the
   staff member's municipality (`jurisdiction.ts`, `farmSqlScope.ts`).
 - **HTTP.** helmet headers, a CORS allow-list (`CLIENT_ORIGINS`, plus the
@@ -543,6 +562,15 @@ code's ownership and terms.
 - **Unused officer filter.** One officer filter component
   (`GlobalFilterProvider`) is still mounted but no longer read by anything.
 
+**Known bugs, not fixed**
+
+| Bug | Effect | Where |
+| --- | --- | --- |
+| The farmer's home and the staff dashboards use different day limits for the four stages (section 7, Crop timeline) | A field at day 20 is "Paglago" for the farmer and "Pagtatanim" for staff | `frontend/src/lib/farmerStage.ts`, `backend/src/lib/growthStage.ts` |
+| A healthy scan that the farmer sends to a technician is saved with high severity | For 14 days the farmer's home screen says "May problema sa mais mo: … Malusog ang mais" | `frontend/src/lib/maisyMood.ts` |
+| A photo over 5 MB, or a file that is not an image, is refused with status 500 | It should be 413 or 400. The app shrinks photos first, so farmers rarely meet it. | `backend/src/middlewares/uploadMiddleware.ts` |
+| `GET /officer/queue?history=false` turns history on | Any value counts as true. The app never sends it, so nothing visible changes. | `backend/src/controllers/officerAnalytics/farmsAndQueue.ts` |
+
 ## 11. Open items
 
 Still open at the time of writing:
@@ -555,3 +583,4 @@ Still open at the time of writing:
 | Real-phone test, including reopening the app offline | Team |
 | Render: no `NODE_VERSION` override, or one set to 24 | Team |
 | The Firebase, Supabase and Render plans in use | Team |
+
