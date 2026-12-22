@@ -165,8 +165,9 @@ below written before then use the old names: `TURNOVER_PROGRESS.md`,
 - 2026-12-22: package cleanup on `turnover/package-cleanup`, local only.
   Tag `v1.1-docker-ready` on `7c686be`, local only. Step 1 (inventory)
   approved; Step 2 (internal files out) approved; Step 3 (overview against
-  the official list) done and waiting for approval. See "Cleanup Step 2" and
-  "Cleanup Step 3" under Test results.
+  the official list) approved; Step 4 (turnover form) done, waiting for the
+  team name to be confirmed and for approval. See "Cleanup Step 2" to
+  "Cleanup Step 4" under Test results.
 
 ## Safety rule setup
 
@@ -876,6 +877,29 @@ Pinsala. Checks 6, 7, 9, 10 and 12 were checked against the code and were
 run in Phases 9 and 10; not clicked again today. The scanner screenshot was
 left out: headless Edge has no camera, so it only showed the camera
 message. Link check clean; the overview's PDF renders (18 pages, 1.1 MB).
+
+### Cleanup Step 4: turnover form, 2026-12-22
+
+`../System_Turnover_Form.pdf` (outside the repository; Step 5 passes it to
+`build-package.cjs --form`). SHA-256 `8263d77e…`. Made from the official
+certification (`2aeaa7ba…`) by a one-off script that appends an update: the
+99,474 official bytes are unchanged.
+
+| Field | On the form | Why |
+| --- | --- | --- |
+| Team Name | TeamTarabayMais | Registered name from Phase 10; to be confirmed by the user |
+| Project/System Title | TarabayMais - AI-Powered Agricultural Assistant for Corn Farmers | The team's draft form, as in Phase 10 |
+| Award/Rank | Champion | The user's choice in Phase 10 |
+| Turnover Date | Blank | Written on the day of the handover |
+| Section A: source code, database files, README, technical overview | Ticked | Each has its source in the repository; Step 5 checks them in the built package |
+| Section A: "this signed certification" | Blank | True only once it is signed |
+| "N/A", Section B, signatures and their dates | Blank | N/A does not apply; the rest is for PA-ISD and the signers |
+
+Rendered next to the official form and compared pixel by pixel: only the
+three values and four ticks were added, and no official text is missing.
+Two differences from the Phase 10 form: the title is 9.7 pt, not 10, because
+it ran past the end of its line; and the stream length is exact (it was one
+byte too long).
 
 ### Final report: the 8 PA-ISD checks
 
