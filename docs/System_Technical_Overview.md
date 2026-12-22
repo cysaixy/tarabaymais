@@ -27,6 +27,7 @@ in section 11.
 | 9. [Third-party services and licenses](#9-third-party-services-and-licenses) | 8. Third-party services |
 | 10. [Known limitations](#10-known-limitations) | 9. Known limitations |
 | 11. [Open items](#11-open-items) | 9. Known limitations (what is still undecided) |
+| 12. [How to verify](#12-how-to-verify) | (extra) |
 
 ## 1. System overview
 
@@ -584,3 +585,44 @@ Still open at the time of writing:
 | Render: no `NODE_VERSION` override, or one set to 24 | Team |
 | The Firebase, Supabase and Render plans in use | Team |
 
+## 12. How to verify
+
+A hands-on check of the main functions in about 20 minutes. It uses the
+Docker demo and its fictional data, so no outside account is needed.
+
+1. Start the demo as `README.md`, section 1, says, and open
+   <http://localhost:8080>.
+2. Sign in with a number below: type it, tap "Ipadala ang code", then type the
+   6-digit code shown by `docker compose logs firebase` (`README.md`,
+   section 2).
+
+| Role | Number | Demo person | Opens on |
+| --- | --- | --- | --- |
+| Farmer | `0900 000 0101` | Pedro Bautista, 2 farms in Baggao | "Tahanan" (`/farmer`) |
+| Technician | `0900 000 0201` | Ramon Villanueva, Baggao only | "Buod" (`/technician`) |
+| Officer | `0900 000 0301` | Luz Cabrera, the whole province | "Buod" (`/technician`), with the "Kaalaman" tab |
+
+![Farmer screens on a phone: sign-in, home and records](diagrams/screens/farmer-phone.jpg)
+
+| # | Who | Do this | You should see |
+| --- | --- | --- | --- |
+| 1 | Anyone | Open <http://localhost:3000/api/health> | `{"success":true,"data":{"status":"ok"}}` |
+| 2 | Farmer | Sign in | "Tahanan": a greeting for Pedro, his crop's day count and stage, Maisy's weather tip (the tip needs internet) |
+| 3 | Farmer | "Sakahan" in the bottom bar | His 2 farms in Baggao |
+| 4 | Farmer | The yellow camera button | "Suriin ang Pananim", with large "Kuhanan" and "Pumili ng litrato" buttons. Without a Gemini key a scan answers "Hindi pa naka-set up ang AI…" |
+| 5 | Farmer | "Talaan" in the bottom bar | Activities, observations and damage reports, each case with its status |
+| 6 | Farmer, offline | Run `docker compose stop backend`. On "Tahanan" tap "Magtala ng Gawain", fill it in and tap "I-save ang Gawain" | It stays on the phone: "Tahanan" counts it as not sent ("hindi pa naipapadala"), and "Talaan", "Hindi pa naipapadala" lists it |
+| 7 | Farmer | Run `docker compose start backend`, then tap "Ipadala ngayon" on "Tahanan" | The activity is sent and leaves the list |
+| 8 | Technician | Sign in | "Buod" for "Bayan ng Baggao" only: counts, cases waiting for an answer, a map of farms |
+| 9 | Technician | "Pinsala", choose a report, move it on (for example "Simulan ang pagsusuri") | The status changes, and the farmer gets a notification under the bell |
+| 10 | Technician | "Ulat", choose dates, "I-download ang Ulat" | An Excel, CSV or PDF file of Baggao's damage reports |
+| 11 | Officer | Sign in | "Buod" for "Lalawigan ng Cagayan", with more farms than the technician sees, and the "Kaalaman" tab |
+| 12 | Officer | "Mga Account", choose a person | The role can be changed; only an officer can. A technician can only confirm RSBSA numbers. |
+
+![Technician dashboard: Baggao only](diagrams/screens/technician-buod.jpg)
+
+![Officer: damage reports for the whole province](diagrams/screens/officer-pinsala.jpg)
+
+Without real keys, the plant scanner, Maisy's answers, document and photo
+uploads, SMS and push can't be checked (`README.md`, section 3). Reopening the
+app offline needs a real phone and is still open (section 11).
