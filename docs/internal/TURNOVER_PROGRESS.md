@@ -166,8 +166,10 @@ below written before then use the old names: `TURNOVER_PROGRESS.md`,
   Tag `v1.1-docker-ready` on `7c686be`, local only. Step 1 (inventory)
   approved; Step 2 (internal files out) approved; Step 3 (overview against
   the official list) approved; Step 4 (turnover form) approved, with the
-  team name TeamTarabayMais; Step 5 (package) done and waiting for approval.
-  See "Cleanup Step 2" to "Cleanup Step 5" under Test results.
+  team name TeamTarabayMais; Step 5 (package) approved; Step 6 (final test)
+  done and waiting for approval. It found wrong claims in the documents, so
+  the package was rebuilt from `c7e38b3`.
+  See "Cleanup Step 2" to "Cleanup Step 6" under Test results.
 
 ## Safety rule setup
 
@@ -933,21 +935,66 @@ node docs/tools/build-package.cjs --team TeamTarabayMais \
 | `02_Database/README.md` | Says the files are copies, `backend/prisma` is the source, and a live database gets only `migrate deploy` |
 | Backend and frontend tests | Not run again: no file in `backend/`, `frontend/` or `docker/` changed since Step 2's run. Step 6 runs them from the package. |
 
+### Cleanup Step 6: final test, 2026-12-22
+
+A copy of the Step 5 package (`2e311f1`) in a fresh folder, following only its
+README, with empty Docker volumes. The one difference from the README was the
+Compose project name (`-p tarabaymais-step6`) and `-d`, to leave the existing
+`tarabaymais_db-data` volume alone. It was on the team's computer, with
+Docker's build cache present.
+
+| Check | Result |
+| --- | --- |
+| Demo from the package | Up in 92 s; 20 migrations; demo data loaded; both missing-key warnings shown |
+| README's reset (`down -v`, then `up --build`) | Works, 52 s |
+| `schema.sql` into an empty database | 0 errors |
+| `tarabaymais_demo.sql` restored | 0 errors; 13 users, 11 farms, 12 cycles; `prisma migrate status` up to date |
+| `npm run db:migrate:deploy` into an empty database | All migrations applied |
+| The three databases | Same structure |
+| API: `npm ci`, type check, tests, build | OK; 204 of 204 |
+| Web app: `npm ci`, type check, lint, tests, build | OK; 235 of 235 |
+| The 12 checks of overview section 12, in a real browser | The functions work. Two of the documents' descriptions were wrong (7 and 9, below). |
+| Secret scan | Nothing found; only fictional phone numbers |
+
+Found, and written into the documents (`c7e38b3`). No application code changed:
+
+- **The farmer's bell is always empty.** `FarmerDashboardPage.tsx` passes it
+  empty lists. The API did save the notification (Pedro's went from 3 to 4).
+  README, overview and check 9 said it showed there.
+- **Push cannot work yet**, even with a real Firebase project: no screen asks
+  for permission and `firebase-messaging-sw.js` is missing. Found by reading
+  the code, not tried.
+- **The banner's send button leaves the card on "Tahanan" out of date.** The
+  record is sent exactly once; the card goes after leaving the screen. The
+  card's own button works. Repeated with a separate test for each button.
+- **Known security advisories** (`npm audit --omit=dev`): API 31 (3 critical,
+  13 high), web app 9 (1 critical, 8 high). Not updated.
+
+Rebuilt from `c7e38b3`: 475 files, 7.4 MB. The Step 5 package moved to
+`../TarabayMais_internal_archive/package-2026-12-22-step5/`. Compared by hash,
+only 6 files differ: the two READMEs, `docs/API.md`, the overview (.md and
+.pdf, now 19 pages) and the commit number in `schema.sql`. All code is
+identical to what was tested, so those tests were not repeated. The secret scan
+and link check were, and pass.
+
+Cleaned up: the test containers, images and volumes, and the test browsers.
+`tarabaymais_db-data` is still there.
+
 ### Final report: the 8 PA-ISD checks
 
-Section B of the official form, as far as the team can check it. PA-ISD
-verifies these itself; "pass" here means the evidence is in the package.
+Section B of the official form, as far as the team can check it, updated with
+Cleanup Step 6. PA-ISD verifies these itself.
 
 | # | Check | Status | Evidence |
 | --- | --- | --- | --- |
-| 1 | Complete and editable source code provided | **Pass** | `01_Source_Code/`: every committed file at `4b0b1bb`, TypeScript sources, lock files, Docker files, `.env.example`. A clean copy installs, builds and passes its tests (Phase 10). |
-| 2 | Required dependencies and software versions identified | **Pass** | README section 4 and overview section 2; Node 24 in `.nvmrc` and `engines`; lock files; pinned Docker images. The Docker build used exactly these. |
-| 3 | Database recreated or restored | **Pass** | Empty database: 20 migrations and demo data (Docker, Phase 9 and 10). `tarabaymais_demo.sql` restored with 0 errors (Phase 10). `schema.sql` and the Prisma route both rebuild it (Phase 5–7 second pass). |
-| 4 | Prototype installed and run in an independent test environment | **Pass on our side; PA-ISD to repeat** | From the package alone, with no `.env`: 5 min 28 s from nothing (Phase 9), 68 s with cache (Phase 10). "Independent" means PA-ISD's own machine. |
-| 5 | Major demonstrated functionalities operational | **Partly** | Without keys, everything works: sign-in, the farmer's 15 screens, the technician's 6 and the officer's 7 sections, offline save and send (Phase 9), 42 / 42 screen endpoints (Phase 10). **Not testable without real keys:** plant scanner, Maisy's answers, knowledge uploads, photo uploads, SMS, push. **Not done:** the real-phone test (`docs/Smoke_Test.md`, A12 offline reopening). **Unknown:** whether the production site (Render, Vercel) still works. |
-| 6 | Required access and credentials securely transferred or recreated | **Open (team and PA-ISD)** | By design the package has no credentials. `.env.example` and README sections 3 and 7 say what each key turns on, and "Secrets to rotate" above lists what to change. Which accounts move to PA-ISD, and which it recreates, is not decided. |
-| 7 | Known limitations and third-party restrictions documented | **Pass, with `TODO`s** | Overview section 9 (services, plans, Open-Meteo non-commercial terms, OpenStreetMap tile policy, licences including react-leaflet's Hippocratic License and Redis), section 10 (limitations), section 11 (open items). Still `TODO`: the plans in use, the project's licence, PA-ISD's legal review. |
-| 8 | Sufficient information provided to continue development | **Pass** | README (set-up, configuration, tests, deployment, troubleshooting), `docs/API.md` (63 endpoints, checked against the code by a script), `docs/Database.md`, `docs/UX_Guidelines.md`, scripts README, overview; 439 tests (204 API, 235 web app). |
+| 1 | Complete and editable source code provided | **Pass** | `01_Source_Code/` (446 files) from `c7e38b3`. A fresh copy installs, builds and passes its tests. |
+| 2 | Required dependencies and software versions identified | **Pass** | README section 4, overview section 2, `.nvmrc`, lock files, pinned Docker images. `npm ci` works from the lock files. |
+| 3 | Database recreated or restored | **Pass** | Three ways into empty databases (`schema.sql`, demo dump, migrations): 0 errors, same structure. |
+| 4 | Prototype installed and run in an independent test environment | **Pass on the team's computer; not testable by us on PA-ISD's** | Fresh folder, empty volumes, README only: up in 92 s with the build cache. PA-ISD repeats it on its own machine. |
+| 5 | Major demonstrated functionalities operational | **Partly** | The 12 checks work for all three roles without keys. **Fail:** the farmer's notifications (bell and push). **Not testable without real keys:** scanner answers, Maisy's answers, document and photo uploads, SMS. **Not done:** the real-phone test. |
+| 6 | Required access and credentials securely transferred or recreated | **Not testable yet** | The package has no credentials, by design. Which accounts PA-ISD receives is not decided. |
+| 7 | Known limitations and third-party restrictions documented | **Pass, with `TODO`s** | Overview sections 9 to 11, corrected in this step. Still `TODO`: plans in use, the project's license, PA-ISD's legal review. |
+| 8 | Sufficient information provided to continue development | **Pass** | README, `docs/API.md` (63 endpoints, checked against the code by a script), `docs/Database.md`, scripts README, overview; 439 tests. |
 
 On the form (typed in Phase 10):
 
