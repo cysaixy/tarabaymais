@@ -76,7 +76,8 @@ row-level security does not limit. No policies are needed.
    writes a new folder in `prisma/migrations/` and applies it.
 3. Commit the new folder with the schema change. Every deploy then applies it
    with `migrate deploy`.
-4. Run `node docs/tools/build-erd.cjs` to redraw the ERD.
+4. Update the ERD, `docs/diagrams/erd.svg`. The team redraws it with a script,
+   `build-erd.cjs`, kept in its Git repository and not in the turnover package.
 
 **Rules:**
 
@@ -87,8 +88,9 @@ row-level security does not limit. No policies are needed.
 - The production database differs slightly from `schema.prisma` because it
   was built before Prisma tracked it ("Production database drift (M7)" in the
   technical overview, [section 10](System_Technical_Overview.md#10-known-limitations)).
-  So never run `prisma migrate dev` or `prisma db push` against production:
-  they would try to "fix" those differences destructively. Write migrations
+  So never run `prisma migrate dev` or `prisma db push` against production or
+  any other live database: they would try to "fix" those differences
+  destructively. Use only `prisma migrate deploy` there. Write migrations
   for it by hand with `IF NOT EXISTS` guards, and test them first on a
   structure-only copy of production.
 

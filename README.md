@@ -213,28 +213,6 @@ Other documents, one per subject:
 | [`docs/API.md`](docs/API.md) | Every API endpoint: who may call it, what to send, what comes back |
 | [`docs/Database.md`](docs/Database.md) | Database setup, migrations, error P3005, backup and restore |
 | [`backend/src/scripts/README.md`](backend/src/scripts/README.md) | Every backend script and what it touches |
-| [`docs/tools/`](docs/tools/) | Scripts that build the turnover package, its PDFs and the ERD, and check `docs/API.md` against the code and the documents' links (below) |
-
-To build the turnover package (needs Edge or Chrome for the PDFs):
-
-```bash
-node docs/tools/build-package.cjs --team TeamTarabayMais --demo-dump tarabaymais_demo.sql \
-  --form PGC_DIC_2026_System_Turnover_Certification.pdf
-```
-
-It copies the committed files into `../TeamTarabayMais_TarabayMais/`, outside
-this folder (`01_Source_Code`, `02_Database`, `03_Documentation`), and never
-changes this folder. It leaves out `.env` files, keys, `node_modules`, builds,
-logs, uploads and AI coding-tool files (`AGENTS.md`, `.claude/`, …), then
-scans the copy for secrets and stops if it finds one.
-`--demo-dump` is optional: a `pg_dump` of a freshly seeded demo database.
-`--form` copies a turnover certification PDF unchanged into
-`03_Documentation/System_Turnover_Form.pdf`: the official PGC form, blank or
-with its header typed in. The signatures are added by hand at the handover.
-`node docs/tools/scan-package.cjs <folder>` runs the scan alone,
-`node docs/tools/check-api-doc.cjs` checks that `docs/API.md` lists every
-endpoint with the right roles, and `node docs/tools/check-links.cjs` checks
-every link and file path in the documents.
 
 ## 6. Running without Docker (development)
 

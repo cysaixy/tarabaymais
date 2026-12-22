@@ -264,8 +264,8 @@ PostgreSQL with the pgvector extension, managed by Prisma.
 
 ![TarabayMais database ERD](diagrams/erd.svg)
 
-The ERD is drawn from `schema.prisma` by `docs/tools/build-erd.cjs`. Run it
-again after a schema change.
+The ERD is drawn from `schema.prisma`. Update it after a schema change
+(`docs/Database.md`, section 3).
 
 | Table | Holds |
 | --- | --- |

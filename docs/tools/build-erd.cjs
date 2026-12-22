@@ -129,7 +129,7 @@ out.push(
   `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="Segoe UI, Arial, sans-serif">`,
   `<rect width="100%" height="100%" fill="#ffffff"/>`,
   `<text x="${MARGIN}" y="34" font-size="20" font-weight="700" fill="#1f2a1f">TarabayMais database (PostgreSQL)</text>`,
-  `<text x="${MARGIN}" y="54" font-size="12" fill="#4a554a">Drawn from backend/prisma/schema.prisma by docs/tools/build-erd.cjs. PK = primary key, U = unique. A line runs from a foreign key (dot) to the key it references (arrow); "→ users" marks a foreign key to users.id.</text>`,
+  `<text x="${MARGIN}" y="54" font-size="12" fill="#4a554a">Drawn from backend/prisma/schema.prisma. PK = primary key, U = unique. A line runs from a foreign key (dot) to the key it references (arrow); "→ users" marks a foreign key to users.id.</text>`,
   `<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5b7a99"/></marker></defs>`,
 );
 
