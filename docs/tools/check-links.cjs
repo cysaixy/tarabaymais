@@ -56,9 +56,10 @@ function anchorsOf(rel) {
   return anchors;
 }
 
-// Files a script reads only if they exist (build-package.cjs: a Markdown form,
-// used when no --form PDF is given).
-const OPTIONAL = new Set(["docs/System_Turnover_Form.md"]);
+// Paths that are right to name but need not exist: a Markdown form that
+// build-package.cjs uses when no --form PDF is given, and what the reader makes
+// (settings files, build output), which a fresh copy does not have.
+const OPTIONAL = new Set(["docs/System_Turnover_Form.md", "backend/.env", "frontend/.env", "backend/dist", "frontend/dist"]);
 const ROOTS = /^(backend|frontend|docker|docs)\//;
 const cleanPath = (p) => p.replace(/[),.;:]+$/, "").replace(/:\d+(-\d+)?$/, "").replace(/\/$/, "");
 const isPattern = (p) => /[*<>{}$\[\]…]/.test(p) || OPTIONAL.has(p);
