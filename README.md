@@ -143,7 +143,7 @@ with a clear Filipino message, and the start-up log names what is off.
 | Officer: adding knowledge-base documents | Gemini and Supabase Storage | Same message, or the storage one |
 | Photos on observations and damage reports | Supabase Storage | "…imbakan ng litrato at dokumento…" (`503 STORAGE_NOT_CONFIGURED`). Reports without photos still save. |
 | SMS to farmers (case results, announcements) | Semaphore | Off in the demo, by design |
-| Push notifications | Firebase Cloud Messaging (a real Firebase project) | Not available in the demo. In-app notifications work. |
+| Push notifications | Not finished in the web app, even with a real Firebase project | Farmers see a case's new status on the case itself. Their bell is always empty (technical overview, section 10). |
 | Weather card, map tiles | Internet only (Open-Meteo, OpenStreetMap); no key | Not shown without internet |
 
 To turn on the AI or photo features in the demo, put the keys in `.env` (see

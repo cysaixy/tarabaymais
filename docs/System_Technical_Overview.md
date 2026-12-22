@@ -117,7 +117,7 @@ Versions are the ones installed from the committed lock files
 | Damage report | `/farmer/disaster` | Typhoon, flood, drought, pests and similar: damage %, estimated loss, photos |
 | History | `/farmer/history` | Activities, observations and damage reports, with each case's status and messages |
 | Sync queue | `/farmer/history/sync-queue` | What is still waiting to be sent, with a "send now" button |
-| Notifications | bell icon | Case updates, answers and announcements |
+| Notifications | bell icon | **Not finished:** the farmer's bell is always empty (section 10). A case's status and answers show on the case itself. |
 
 ### Technician and officer (dashboard, one screen with tabs)
 
@@ -406,8 +406,10 @@ The Docker demo starts with no documents (README section 9).
 ![Case status changes](diagrams/case-status.svg)
 
 4. Each change adds a `case_events` row. The first response time is recorded.
-5. The farmer is notified in the app, by push, and by SMS when Semaphore is
-   set up and the case is resolved or rejected.
+5. The API saves a notification for the farmer, and sends an SMS when
+   Semaphore is set up and the case is resolved or rejected. The farmer sees
+   the new status on the case, under "Talaan". The app's bell and push do not
+   show it yet (section 10).
 6. Farmer and staff can exchange messages and photos on the case
    (`/case/:type/:id/messages`).
 
@@ -439,10 +441,13 @@ limited to their area.
 
 ### Notifications and announcements
 
-- Notifications are rows in `notifications`, shown under the bell icon. They
-  also go out by push (Firebase Cloud Messaging) on phones that allowed it.
-- Announcements reach farmers by push and optionally SMS, but only through the
-  API: no screen creates them yet (section 10).
+- The API saves notifications in `notifications`, and sends them by push
+  (Firebase Cloud Messaging) to phones that registered for it.
+- **The web app does not read them yet.** The farmer's bell is always empty, and
+  no phone registers for push (section 10). The bell on the staff dashboard
+  works: it lists the open cases.
+- Announcements go through the API only: no screen creates or shows them yet
+  (section 10). Until push is finished, SMS is the only way they reach farmers.
 
 ## 8. Security
 
@@ -521,8 +526,14 @@ code's ownership and terms.
   diagnosis. Staff review queues and accuracy numbers exist for this.
   - The knowledge base is only as good as its approved documents, and starts
     empty in a new installation.
-- **Push notifications** need a real Firebase project and the farmer's
-  permission. They don't work in the Docker demo; in-app notifications do.
+- **The farmer's notifications are not finished.** The API side works
+  (`docs/API.md`, section 7). In the web app:
+  - the farmer's bell is given empty lists, so it always says "Wala pang bagong
+    abiso" (`frontend/src/pages/farmer/FarmerDashboardPage.tsx`). It should
+    load `GET /notifications`;
+  - push does not work: no screen asks for permission, and the service worker
+    that Firebase needs (`firebase-messaging-sw.js`) is missing. This was found
+    by reading the code; it was not tried with a real Firebase project.
 
 **Offline and network**
 
@@ -560,6 +571,13 @@ code's ownership and terms.
 - **Main script size.** The main web-app file is 511 kB before compression,
   just above Vite's 500 kB warning. It was measured to be what the first
   screen needs.
+- **Packages with known security advisories.** On 2026-12-22, `npm audit
+  --omit=dev` reported 31 for the API (3 critical, 13 high) and 9 for the web
+  app (1 critical, 8 high). They were not updated for the turnover, and nobody
+  has checked which ones this app can really be attacked through.
+  - `npm audit fix` offers a fix for the critical and high ones, except those
+    that come with `exceljs` (API) and `firebase` (web app), which need another
+    major version. Run the tests after updating.
 - **Unused officer filter.** One officer filter component
   (`GlobalFilterProvider`) is still mounted but no longer read by anything.
 
@@ -568,6 +586,7 @@ code's ownership and terms.
 | Bug | Effect | Where |
 | --- | --- | --- |
 | The farmer's home and the staff dashboards use different day limits for the four stages (section 7, Crop timeline) | A field at day 20 is "Paglago" for the farmer and "Pagtatanim" for staff | `frontend/src/lib/farmerStage.ts`, `backend/src/lib/growthStage.ts` |
+| On "Tahanan", sending saved records with the button in the top banner does not refresh the card below it | The records are sent once, but the card still counts them as not sent until the farmer leaves "Tahanan" and comes back. The card's own button works. | `frontend/src/pages/farmer/FarmerDashboardPage.tsx` (`queueCount`) |
 | A healthy scan that the farmer sends to a technician is saved with high severity | For 14 days the farmer's home screen says "May problema sa mais mo: … Malusog ang mais" | `frontend/src/lib/maisyMood.ts` |
 | A photo over 5 MB, or a file that is not an image, is refused with status 500 | It should be 413 or 400. The app shrinks photos first, so farmers rarely meet it. | `backend/src/middlewares/uploadMiddleware.ts` |
 | `GET /officer/queue?history=false` turns history on | Any value counts as true. The app never sends it, so nothing visible changes. | `backend/src/controllers/officerAnalytics/farmsAndQueue.ts` |
@@ -584,6 +603,7 @@ Still open at the time of writing:
 | Real-phone test, including reopening the app offline | Team |
 | Render: no `NODE_VERSION` override, or one set to 24 | Team |
 | The Firebase, Supabase and Render plans in use | Team |
+| Update the packages with known security advisories (section 10) | Team, PA-ISD |
 
 ## 12. How to verify
 
@@ -612,9 +632,9 @@ Docker demo and its fictional data, so no outside account is needed.
 | 4 | Farmer | The yellow camera button | "Suriin ang Pananim", with large "Kuhanan" and "Pumili ng litrato" buttons. Without a Gemini key a scan answers "Hindi pa naka-set up ang AI…" |
 | 5 | Farmer | "Talaan" in the bottom bar | Activities, observations and damage reports, each case with its status |
 | 6 | Farmer, offline | Run `docker compose stop backend`. On "Tahanan" tap "Magtala ng Gawain", fill it in and tap "I-save ang Gawain" | It stays on the phone: "Tahanan" counts it as not sent ("hindi pa naipapadala"), and "Talaan", "Hindi pa naipapadala" lists it |
-| 7 | Farmer | Run `docker compose start backend`, then tap "Ipadala ngayon" on "Tahanan" | The activity is sent and leaves the list |
+| 7 | Farmer | Run `docker compose start backend`, then tap "Ipadala ngayon" on the orange card on "Tahanan" | The activity is sent and the card disappears. (With the button in the top banner it is sent too, but the card stays until you leave the screen: section 10.) |
 | 8 | Technician | Sign in | "Buod" for "Bayan ng Baggao" only: counts, cases waiting for an answer, a map of farms |
-| 9 | Technician | "Pinsala", choose a report, move it on (for example "Simulan ang pagsusuri") | The status changes, and the farmer gets a notification under the bell |
+| 9 | Technician | "Pinsala", choose a report, move it on (for example "Simulan ang pagsusuri") | The status changes. The farmer sees the new status under "Talaan", "Mga ulat ng pinsala". (The farmer's bell stays empty: section 10.) |
 | 10 | Technician | "Ulat", choose dates, "I-download ang Ulat" | An Excel, CSV or PDF file of Baggao's damage reports |
 | 11 | Officer | Sign in | "Buod" for "Lalawigan ng Cagayan", with more farms than the technician sees, and the "Kaalaman" tab |
 | 12 | Officer | "Mga Account", choose a person | The role can be changed; only an officer can. A technician can only confirm RSBSA numbers. |

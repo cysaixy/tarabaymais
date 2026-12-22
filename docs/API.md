@@ -496,8 +496,13 @@ sync-queue screen (`/farmer/history/sync-queue`).
 
 ## 7. Notifications
 
-Each notification is saved in the user's inbox and, when the phone allowed
-it, sent as a push message through Firebase Cloud Messaging. The push
+**The web app does not use these endpoints yet:** the farmer's bell stays empty
+and no phone registers for push (technical overview,
+[section 10](System_Technical_Overview.md#10-known-limitations)). The API side
+works as described here.
+
+Each notification is saved in the user's inbox and, when the phone registered
+for it, sent as a push message through Firebase Cloud Messaging. The push
 `data` always has a `type`:
 
 | `type` | Sent to | When |
