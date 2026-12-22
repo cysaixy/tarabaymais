@@ -165,9 +165,9 @@ below written before then use the old names: `TURNOVER_PROGRESS.md`,
 - 2026-12-22: package cleanup on `turnover/package-cleanup`, local only.
   Tag `v1.1-docker-ready` on `7c686be`, local only. Step 1 (inventory)
   approved; Step 2 (internal files out) approved; Step 3 (overview against
-  the official list) approved; Step 4 (turnover form) done, waiting for the
-  team name to be confirmed and for approval. See "Cleanup Step 2" to
-  "Cleanup Step 4" under Test results.
+  the official list) approved; Step 4 (turnover form) approved, with the
+  team name TeamTarabayMais; Step 5 (package) done and waiting for approval.
+  See "Cleanup Step 2" to "Cleanup Step 5" under Test results.
 
 ## Safety rule setup
 
@@ -522,6 +522,10 @@ Firebase web keys are public by design.
 | The overview keeps its numbering; a contents table maps each section to the official item, so no links break | Cleanup 3 |
 | Screenshots live in `docs/diagrams/screens/`, inside the approved `docs/diagrams/`; the three phone screens are one image so the PDF stays short | Cleanup 3 |
 | Bugs found while checking (the stage mismatch) are documented, not fixed: no application code in this cleanup | Cleanup 3 |
+| `API.md` and `Database.md` go in `01_Source_Code/docs/`, so the README's links work; `03_Documentation/` holds only the two PDFs (approved) | Cleanup 5 |
+| The packaging instructions moved from the README to `docs/tools/README.md`: nothing in the package may point to `docs/tools/` | Cleanup 5 |
+| `frontend/maisy-before-after.png` (an unused mascot sketch) stays in the repo and out of the package | Cleanup 5 |
+| The demo dump of 2026-12-21 is reused: migrations and seed files have not changed since | Cleanup 5 |
 
 ## Test results
 
@@ -887,7 +891,7 @@ certification (`2aeaa7ba…`) by a one-off script that appends an update: the
 
 | Field | On the form | Why |
 | --- | --- | --- |
-| Team Name | TeamTarabayMais | Registered name from Phase 10; to be confirmed by the user |
+| Team Name | TeamTarabayMais | Registered name from Phase 10; confirmed by the user on 2026-12-22 |
 | Project/System Title | TarabayMais - AI-Powered Agricultural Assistant for Corn Farmers | The team's draft form, as in Phase 10 |
 | Award/Rank | Champion | The user's choice in Phase 10 |
 | Turnover Date | Blank | Written on the day of the handover |
@@ -900,6 +904,34 @@ three values and four ticks were added, and no official text is missing.
 Two differences from the Phase 10 form: the title is 9.7 pt, not 10, because
 it ran past the end of its line; and the stream length is exact (it was one
 byte too long).
+
+### Cleanup Step 5: package, 2026-12-22
+
+`../TeamTarabayMais_TarabayMais/`, built from `2e311f1`: 475 files, 7.4 MB.
+Commits after it change only `docs/tools/` and this log, which are not in the
+package. The package of 2026-12-21 (496 files) moved to
+`../TarabayMais_internal_archive/old-package-2026-12-21/`.
+
+```sh
+node docs/tools/build-package.cjs --team TeamTarabayMais \
+  --demo-dump ../TarabayMais_internal_archive/old-package-2026-12-21/TeamTarabayMais_TarabayMais/02_Database/tarabaymais_demo.sql \
+  --form ../System_Turnover_Form.pdf
+```
+
+| Check | Result |
+| --- | --- |
+| Files | `01_Source_Code` 446, `02_Database` 26, `03_Documentation` 2, `README.md` |
+| Source code against the commit, by Git hash | 446 of 446 identical |
+| Left out | `docs/internal/`, `docs/tools/` (7 files), the mascot sketch |
+| `schema.prisma`, `migrations/` | Identical to `backend/prisma/`; `schema.sql` has all 20 migrations |
+| Demo dump, form | Identical to the dump tested in Phase 10 and to the approved form |
+| `.env`, keys, `.git`, `node_modules`, builds, logs, uploads, AI-tool files | None; only the three `.env.example` files |
+| Personal paths, internal file names | None; `.gitignore` names the AI-tool files it ignores |
+| Secret scan, phone numbers | Nothing found; only fictional numbers. The demo Firebase web key is the known, allowed item. |
+| Links and paths in the package | OK. The first run gave 6 false alarms for files the reader makes (`backend/.env`, `frontend/dist`); `check-links.cjs` now knows them. |
+| Overview PDF | 18 pages, all rendered and looked at |
+| `02_Database/README.md` | Says the files are copies, `backend/prisma` is the source, and a live database gets only `migrate deploy` |
+| Backend and frontend tests | Not run again: no file in `backend/`, `frontend/` or `docker/` changed since Step 2's run. Step 6 runs them from the package. |
 
 ### Final report: the 8 PA-ISD checks
 
