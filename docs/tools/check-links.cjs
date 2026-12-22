@@ -2,7 +2,8 @@
 /**
  * Checks the links and file paths in the documents and in code comments.
  *
- *   node docs/tools/check-links.cjs
+ *   node docs/tools/check-links.cjs            this repository
+ *   node docs/tools/check-links.cjs <folder>   a copy, such as the package's 01_Source_Code
  *
  * - Every committed Markdown file (except docs/internal/): each relative link
  *   and image must point to a file that exists, and each #anchor to a heading
@@ -17,11 +18,16 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 
-const repo = path.resolve(__dirname, "..", "..");
-const tracked = execFileSync("git", ["ls-files", "-z"], { cwd: repo, encoding: "utf8" })
-  .split("\0")
-  .filter(Boolean)
-  .filter((f) => fs.existsSync(path.join(repo, f)));
+const folder = process.argv[2];
+const repo = folder ? path.resolve(folder) : path.resolve(__dirname, "..", "..");
+const tracked = folder
+  ? fs.readdirSync(repo, { recursive: true, withFileTypes: true })
+      .filter((d) => d.isFile())
+      .map((d) => path.relative(repo, path.join(d.parentPath, d.name)).replace(/\\/g, "/"))
+  : execFileSync("git", ["ls-files", "-z"], { cwd: repo, encoding: "utf8" })
+      .split("\0")
+      .filter(Boolean)
+      .filter((f) => fs.existsSync(path.join(repo, f)));
 
 const problems = [];
 const exists = (rel) => fs.existsSync(path.join(repo, rel));

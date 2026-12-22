@@ -4,8 +4,8 @@
  *
  *   <Team>_TarabayMais/
  *     README.md               what is where, and how to start
- *     01_Source_Code/         every committed file (Docker files and .env.example included)
- *     02_Database/            schema.prisma, migrations, schema.sql, optional demo dump
+ *     01_Source_Code/         the committed files: backend, frontend, docker, docs, Compose, .env.example
+ *     02_Database/            copies: schema.prisma, migrations, schema.sql, optional demo dump
  *     03_Documentation/       System_Technical_Overview.pdf, System_Turnover_Form.pdf
  *
  *   node docs/tools/build-package.cjs [--team TeamTarabayMais] [--out <folder>]
@@ -19,10 +19,12 @@
  *
  * It copies the files as committed at HEAD (git), so local changes, ignored
  * files (.env, node_modules, builds, logs, uploads) and .git never enter the
- * package. A second filter drops secret-looking files anyway. It never moves,
+ * package. A second filter drops secret-looking files anyway, and the team's
+ * internal files (docs/internal/, docs/tools/, AI-tool files). It never moves,
  * changes or deletes anything in the source folder, and refuses an output
- * folder that already has files in it. At the end it scans the package for
- * secrets and phone numbers, and exits with code 1 if it finds a secret.
+ * folder that already has files in it. At the end it prints the folder tree and
+ * the file count, scans the package for secrets and phone numbers, and exits
+ * with code 1 if it finds a secret.
  */
 const fs = require("node:fs");
 const path = require("node:path");
@@ -93,8 +95,11 @@ const EXCLUDE = [
   [/\.log$/i, "log"],
   [/(^|\/)(node_modules|dist|dev-dist|build|coverage|uploads|\.git)\//, "generated or private folder"],
   [/(^|\/)opencode\.json$/, "personal tool config"],
-  // The team's turnover work log; internal, never handed over.
+  // The team's turnover work log and packaging scripts; internal, never handed over.
   [/^docs\/internal\//, "internal working file"],
+  [/^docs\/tools\//, "packaging script"],
+  // An early sketch of the mascot; nothing in the app uses it.
+  [/^frontend\/maisy-before-after\.png$/, "unused design sketch"],
   // AI coding-tool files: instructions and memory for the team's tools, not part
   // of the system. Git ignores them too; this keeps them out if one is committed.
   [/(^|\/)(AGENTS|CLAUDE|GEMINI)\.md$/, "AI tool instructions"],
@@ -140,7 +145,7 @@ const migrationSql = migrations
   .sort((a, b) => a.file.localeCompare(b.file));
 const header = [
   "-- TarabayMais database structure: every Prisma migration, in order.",
-  `-- Made by docs/tools/build-package.cjs from ${branch} @ ${commit.slice(0, 7)}.`,
+  `-- A generated copy (commit ${commit.slice(0, 7)}). The source is 01_Source_Code/backend/prisma/migrations/.`,
   "-- Needs PostgreSQL with the pgvector extension available (CREATE EXTENSION vector).",
   "-- Loading this by hand leaves no Prisma migration history: see README.md.",
   "",
@@ -160,8 +165,16 @@ write(
   path.join(db, "README.md"),
   `# Database
 
-PostgreSQL with the pgvector extension, managed by Prisma. The same files are
-in \`01_Source_Code/backend/prisma/\`; this folder gathers them.
+PostgreSQL with the pgvector extension, managed by Prisma.
+
+**These are generated copies, to read or to restore from.** The source of truth
+is \`01_Source_Code/backend/prisma/\`. Make every change there, not here.
+
+**On a live database, run only \`npx prisma migrate deploy\`** (or
+\`npm run db:migrate:deploy\`, the same command). **Never run
+\`prisma migrate dev\` or \`prisma db push\` against it:** they can drop tables,
+columns and data. Use \`migrate dev\` only on a local, throwaway database, to
+write a new migration.
 
 | File | What |
 | --- | --- |
@@ -205,12 +218,14 @@ names and phone numbers in it are fictional.
 fictional demo data (local or Docker databases only).
 `
 }
-## Before changing production
+## Before changing the live database
 
-The production database differs from \`schema.prisma\` in harmless ways. Read
-"Production database drift (M7)" in the System Technical Overview, section
-10, before writing a migration for it. Never run \`prisma migrate dev\` or
-\`prisma db push\` against production.
+1. Back it up (\`01_Source_Code/docs/Database.md\`, section 5).
+2. Read "Production database drift (M7)" in the System Technical Overview,
+   section 10. The team's production database differs from \`schema.prisma\` in
+   harmless ways, and a new migration has to allow for that.
+3. Test the migration on a copy, then apply it with
+   \`npx prisma migrate deploy\`.
 `,
 );
 console.log(`✓ 02_Database: schema.prisma, ${migrationSql.length} migrations, schema.sql${demoDump ? ", tarabaymais_demo.sql" : ""}`);
@@ -245,12 +260,12 @@ write(
   `# ${team}: TarabayMais turnover package
 
 TarabayMais, a corn-farming assistant for Cagayan, handed over to PA-ISD.
-Built on ${new Date().toLocaleDateString("en-CA")} from branch \`${branch}\`,
-commit \`${commit}\`.
+Built on ${new Date().toLocaleDateString("en-CA")} from commit
+\`${commit}\`.
 
 | Folder | What |
 | --- | --- |
-| \`01_Source_Code/\` | All source code, with the Docker files and \`.env.example\`. Its \`README.md\` is the full guide: installation, configuration, demo logins, troubleshooting. |
+| \`01_Source_Code/\` | All source code, with the Docker files and \`.env.example\`. Its \`README.md\` is the full guide: installation, configuration, demo logins, troubleshooting. \`docs/\` in it has the API and database guides. |
 | \`02_Database/\` | Database structure (Prisma schema, migrations, one SQL file)${demoDump ? " and a demo database copy" : ""}; see its \`README.md\` |
 | \`03_Documentation/\` | \`System_Technical_Overview.pdf\` (architecture, database, workflows, services, limitations) and \`System_Turnover_Form.pdf\`${formPdf ? " (the official certification form, signed by hand at the handover)" : ""} |
 
@@ -275,7 +290,28 @@ on.
 );
 
 // ── Report and secret scan ──────────────────────────────────────────────────
+const walk = (dir) =>
+  fs.readdirSync(dir, { withFileTypes: true })
+    .sort((a, b) => Number(b.isDirectory()) - Number(a.isDirectory()) || a.name.localeCompare(b.name))
+    .map((d) => {
+      const full = path.join(dir, d.name);
+      if (!d.isDirectory()) return { name: d.name, count: 1, size: fs.statSync(full).size };
+      const children = walk(full);
+      const sum = (key) => children.reduce((n, c) => n + c[key], 0);
+      return { name: d.name, children, count: sum("count"), size: sum("size") };
+    });
+const printTree = (nodes, depth, indent = "") =>
+  nodes.forEach((n, i) => {
+    const last = i === nodes.length - 1;
+    console.log(`${indent}${last ? "└── " : "├── "}${n.name}${n.children ? `/  (${n.count} files)` : ""}`);
+    if (n.children && depth > 1) printTree(n.children, depth - 1, indent + (last ? "    " : "│   "));
+  });
+const packed = walk(out);
 console.log("");
+console.log(`${path.basename(out)}/`);
+printTree(packed, 3);
+console.log("");
+console.log(`Total: ${packed.reduce((n, c) => n + c.count, 0)} files, ${(packed.reduce((n, c) => n + c.size, 0) / 1024 / 1024).toFixed(1)} MB`);
 console.log(`Package: ${out}`);
 if (excluded.length) console.log(`Left out of the package: ${excluded.join(", ")}`);
 if (missing.length) console.log(`! Missing: ${missing.join("; ")}`);
